@@ -33,7 +33,9 @@ export function ausEigener(x) {
   };
 }
 
-export function baueKatalog(grund, katalog, warm) {
+// ablaeufe: 3D-Abläufe nach Kennung. Wer dort einen Eintrag ergänzt, gibt der Übung ihre Bewegung.
+export function baueKatalog(grund, katalog, warm, ablaeufe = {}) {
+  const mit3D = (u) => (ablaeufe[u.id] ? { ...u, animation: ablaeufe[u.id] } : u);
   return [
     ...grund.map((u) => ({ ...u, geraet: u.geraete[0], quelle: 'eigen' })),
     ...katalog.uebungen.map((u) => ({
@@ -44,7 +46,7 @@ export function baueKatalog(grund, katalog, warm) {
       ...u, art: 'aufwaermen', geraete: [u.geraet], zusatz: `Aufwärmen, ${geraetName(u.geraet)}`, nameImProtokoll: u.name, messung: 'zeit', stufe: 1, quelle: 'eigen',
       muskeln: { haupt: ausGruppen(u.gruppen.slice(0, 1)), unterstuetzend: ausGruppen(u.gruppen.slice(1)) }, eingabe: { gewicht: 0, gewichtSchritt: 1, wiederholungen: 40 },
     })),
-  ];
+  ].map(mit3D);
 }
 
 // ---------- Suche und Filter

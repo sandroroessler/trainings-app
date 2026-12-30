@@ -5,7 +5,10 @@
 <body><div id="buehne"><header></header></div>
 <script type="module">
 import { erstelleFigur } from '../js/figur.js';
-const { uebungen } = await (await fetch('data/uebungen.json')).json();
+import { baueKatalog } from '../js/katalog.js';
+const hole = async (n) => (await fetch(`data/${n}.json`, { cache: 'no-store' })).json();
+const [grund, katalog, warm, ablaeufe] = await Promise.all(['uebungen', 'katalog', 'aufwaermen', 'ablaeufe'].map(hole));
+const uebungen = baueKatalog(grund.uebungen, katalog, warm.uebungen, ablaeufe).filter((u) => u.animation);
 const figur = await erstelleFigur(document.getElementById('buehne'), () => {});
 figur.setzeLaeuft(false);
 window.uebungen = uebungen;
@@ -13,6 +16,7 @@ window.zeige = async (id, anteil, winkel) => {
   const u = uebungen.find((x) => x.id === id);
   if (window.jetzt !== id) { figur.zeigeUebung(u); window.jetzt = id; }
   const ph = u.animation.phasen;
+  window.dauer = ph.reduce((s, p) => s + p.sekunden, 0);
   // anteil 0 = Ausgangslage, 1 = Ende der ersten Phase
   figur.zeigeStelle(ph[0].sekunden * anteil * 0.9999, winkel ?? u.animation.blickwinkel ?? 45);
   await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));

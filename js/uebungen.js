@@ -78,6 +78,7 @@ export function zeigeUebung(id) {
   if (!u) return false;
   uebung = u;
   $('uebung-name').textContent = u.name;
+  $('uebung-name').classList.toggle('lang', u.name.length > 22);
   $('uebung-zusatz').textContent = u.zusatz;
   for (const k of ['langsam', 'pause']) $(k).hidden = !u.animation;
   for (const k of ['figur-vorne', 'figur-hinten']) $(k).hidden = Boolean(u.animation);

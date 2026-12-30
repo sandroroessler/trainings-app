@@ -241,6 +241,34 @@
       }
     },
     {
+      "id": "kettlebell-schwung",
+      "englisch": "Kettlebell swing", "art": "kraft", "geraete": ["kettlebell"], "stufe": 2, "muster": "sw",
+      "fehler": "Die Kettlebell mit den Armen hochziehen statt mit der Hüfte.", "leichter": "Zuerst nur die Hüftbewegung ohne Gewicht üben.", "schwerer": "Schwerere Kettlebell bei gleich sauberer Bewegung.",
+      "gruppe": "Beine",
+      "name": "Kettlebell-Schwung",
+      "zusatz": "beidhändig",
+      "nameImProtokoll": "Kettlebell-Schwung, beidhändig",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Etwas breiter als hüftbreit, die Kettlebell mit beiden Händen fassen."},
+        {"titel": "Zurück", "text": "Einatmen, die Hüfte nach hinten schieben und die Kettlebell zwischen den Beinen nach hinten schwingen."},
+        {"titel": "Rücken", "text": "Bleibt von Kopf bis Becken gerade."},
+        {"titel": "Vor", "text": "Ausatmen und die Hüfte kräftig strecken. Der Schwung kommt aus der Hüfte, nicht aus den Armen."},
+        {"titel": "Oben", "text": "Etwa auf Brusthöhe, Gesäss und Bauch angespannt."},
+        {"titel": "Platz", "text": "Vor und hinter dir muss alles frei sein."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Gesäss", "figurTeile": ["gesaess"]}, {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]}],
+        "unterstuetzend": [
+          {"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]},
+          {"name": "Bauch", "figurTeile": ["bauch"]},
+          {"name": "Schultern", "figurTeile": ["schultern"]},
+          {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}
+        ]
+      },
+      "eingabe": {"gewicht": 12, "gewichtSchritt": 2, "wiederholungen": 12}
+    },
+    {
       "id": "beckenheben",
       "englisch": "Glute bridge", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "hh",
       "fehler": "Oben ins Hohlkreuz drücken.", "leichter": "Kleinerer Weg.", "schwerer": "Einbeinig oder mit Gewicht auf der Hüfte.",
@@ -697,7 +725,7 @@
           "neigung": 90,
           "ruecken": 0,
           "kopf": 0,
-          "bein": {"ober": [0.12, -0.02, -1], "unter": [0.03, -0.04, -1], "zehen": 0, "kippe": 90},
+          "bein": {"ober": [0.12, -0.02, -1], "unter": [0.03, -0.03, -1], "zehen": 0, "kippe": 155},
           "arm": {"ober": [0.3, -0.06, 1], "unter": [0.05, -0.1, 1], "flaeche": [0, -1, 0]}
         },
         "phasen": [

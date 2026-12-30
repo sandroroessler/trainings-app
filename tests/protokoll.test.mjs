@@ -72,6 +72,7 @@ test('Texte verwenden ss statt Eszett', () => {
 
 import * as k from '../js/katalog.js';
 const grosserKatalog = JSON.parse(readFileSync(new URL('../data/katalog.json', import.meta.url), 'utf8'));
+const ablaeufe = JSON.parse(readFileSync(new URL('../data/ablaeufe.json', import.meta.url), 'utf8'));
 const katalog = JSON.parse(readFileSync(new URL('../data/uebungen.json', import.meta.url), 'utf8'));
 
 test('Jede Übung ist vollständig, Vorlagen verweisen auf vorhandene Übungen', () => {
@@ -84,7 +85,7 @@ test('Jede Übung ist vollständig, Vorlagen verweisen auf vorhandene Übungen',
     assert.ok(u.technik.length >= 3 && u.technik.every((t) => t.titel && t.text), u.id);
     assert.ok(u.muskeln.haupt.length, u.id);
     for (const m of [...u.muskeln.haupt, ...u.muskeln.unterstuetzend]) for (const t of m.figurTeile) assert.ok(gruppen.includes(t), `${u.id}: ${t}`);
-    assert.ok(u.animation.phasen.every((x) => x.text && x.sekunden > 0), u.id);
+    if (u.animation) assert.ok(u.animation.phasen.every((x) => x.text && x.sekunden > 0), u.id);
     assert.ok(existsSync(new URL(`../data/vorschau/${u.id}.webp`, import.meta.url)), u.id);
   }
   for (const v of katalog.vorlagen) for (const u of v.uebungen) assert.ok(ids.includes(u.uebungId), u.uebungId);
@@ -292,7 +293,7 @@ test('Körperwerte und Planung überstehen Sicherung und Einlesen', () => {
   assert.deepEqual(p.fuehreZusammen(anders, p.leseSicherung(JSON.stringify(d))).daten.koerper, anders.koerper, 'vorhandener Tag bleibt');
 });
 
-const alleUebungen = k.baueKatalog(katalog.uebungen, grosserKatalog, warm);
+const alleUebungen = k.baueKatalog(katalog.uebungen, grosserKatalog, warm, ablaeufe);
 
 test('Grosse Übungsliste ist vollständig und ohne Doppelte', () => {
   const original = JSON.parse(readFileSync(new URL('../data/original.json', import.meta.url), 'utf8'));

@@ -36,7 +36,12 @@ export function mische(a, b, t, name) {
     if (!a) return b;
     return RICHTUNGEN.has(name) ? dreheRichtung(a, b, t) : b.map((w, i) => a[i] + (w - a[i]) * t);
   }
-  if (istObjekt(b)) return Object.fromEntries(Object.keys(b).map((k) => [k, mische(a?.[k], b[k], t, k)]));
+  if (istObjekt(b)) {
+    const aus = Object.fromEntries(Object.keys(b).map((k) => [k, mische(a?.[k], b[k], t, k)]));
+    // Winkel, die das Ziel nicht nennt, gehen ruhig auf null zurück statt zu springen
+    for (const [k, w] of Object.entries(a ?? {})) if (typeof w === 'number' && !(k in b)) aus[k] = w * (1 - t);
+    return aus;
+  }
   return b;
 }
 
@@ -51,6 +56,9 @@ export function posenVon(plan) {
     return ergaenze(start, ziel);
   })];
 }
+
+// Wo ein Griff in der Faust liegt, vom Handgelenk aus: entlang der Finger und in Richtung Handfläche
+export const FAUST = { laengs: 0.088, tief: 0.032 };
 
 export function baueBewegung(bau, knochen, ruhe) {
   const wurzel = knochen.root;
@@ -191,11 +199,47 @@ export function baueBewegung(bau, knochen, ruhe) {
       };
       let ellbogen;
       let hand;
-      if (a.ober) {
+      let finger = a.finger && drehR(a.finger).normalize();
+      let flaeche = a.flaeche && drehR(a.flaeche).normalize();
+      // Beide Hände an einer waagrechten Stange: Die Finger stehen immer rechtwinklig dazu.
+      // griff «ober» oder «unter», knick beugt das Handgelenk nach hinten, kante dreht die Hand für die SZ-Stange.
+      const greife = (unterarm) => {
+        finger = unterarm.clone().setX(0).normalize();
+        flaeche = X.clone().cross(finger).multiplyScalar(a.griff === 'unter' ? -1 : 1);
+        finger.applyAxisAngle(X, grad(a.knick) * (a.griff === 'unter' ? 1 : -1));
+        flaeche.applyAxisAngle(X, grad(a.knick) * (a.griff === 'unter' ? 1 : -1));
+        if (a.kante) flaeche.applyAxisAngle(finger, s * grad(a.kante));
+      };
+      const vomGriff = (p) => p.clone().addScaledVector(finger, -FAUST.laengs).addScaledVector(flaeche, -FAUST.tief);
+      if (a.stange || a.griffort) {
+        // Der Ort des Griffs ist vorgegeben, Ellbogen und Handgelenk richten sich danach
+        const griffort = a.stange ? drehR([a.breite, ...a.stange]) : drehR(a.griffort);
+        if (amRumpf) griffort.add(mitte);
+        for (const k of [arm, halb]) k.position.copy(t.schulter.arm);
+        arm.parent.updateMatrixWorld(true);
+        hebe(griffort.clone().sub(ort(r('upperarm01'))).normalize());
+        const schulter = ort(r('upperarm01'));
+        if (a.stange) greife(griffort.clone().sub(schulter));
+        for (let i = 0; i < (a.stange ? 6 : 1); i++) {
+          hand = vomGriff(griffort);
+          ellbogen = gelenk(schulter, hand, l.oberarm, l.unterarm, drehR(a.ellbogen));
+          if (a.stange) greife(hand.clone().sub(ellbogen));
+        }
+        hand = vomGriff(griffort);
+        ellbogen = gelenk(schulter, hand, l.oberarm, l.unterarm, drehR(a.ellbogen));
+        hand.sub(ellbogen).setLength(l.unterarm).add(ellbogen);
+      } else if (a.ober) {
         const o = drehR(a.ober).normalize();
         hebe(o);
         ellbogen = ort(r('upperarm01')).addScaledVector(o, l.oberarm);
-        hand = ellbogen.clone().addScaledVector(drehR(a.unter).normalize(), l.unterarm);
+        const u = drehR(a.unter).normalize();
+        if (a.breite !== undefined) {
+          // Griffbreite bleibt fest, der Unterarm richtet sich danach
+          const x = (a.breite - ellbogen.x * s) / l.unterarm;
+          u.setX(0).setLength(Math.sqrt(1 - x * x)).setX(x * s);
+          greife(u);
+        }
+        hand = ellbogen.clone().addScaledVector(u, l.unterarm);
       } else {
         hand = drehR(a.hand);
         if (amRumpf) hand.add(mitte);
@@ -208,7 +252,6 @@ export function baueBewegung(bau, knochen, ruhe) {
       const schulter = ort(r('upperarm01'));
       const oR = ellbogen.clone().sub(schulter).normalize();
       const uR = hand.clone().sub(ellbogen).normalize();
-      const flaeche = drehR(a.flaeche);
       const armPol = oR.clone().sub(uR);
       const ersatz = a.ellbogen ? drehR(a.ellbogen) : flaeche.clone().negate();
       if (armPol.length() < 0.25) armPol.lerp(ersatz.normalize(), 1 - armPol.length() * 4);
@@ -216,7 +259,7 @@ export function baueBewegung(bau, knochen, ruhe) {
       drehe(r('halbSchulter'), brust.clone().slerp(oberarm, 0.5));
       drehe(r('upperarm01'), oberarm);
       const unterarm = basis(uR, armPol).multiply(t.basisUnterarm);
-      const handLage = basis(a.finger ? drehR(a.finger) : uR, flaeche).multiply(t.basisHand);
+      const handLage = basis(finger ?? uR, flaeche).multiply(t.basisHand);
       // Die Drehung der Hand auf den Unterarm verteilen, wie bei Elle und Speiche
       const rest = handLage.clone().multiply(unterarm.clone().invert());
       let dreh = 2 * Math.atan2(rest.x * uR.x + rest.y * uR.y + rest.z * uR.z, rest.w);

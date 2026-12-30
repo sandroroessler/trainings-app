@@ -1,8 +1,8 @@
 // 3D-Figur. Die Bewegung steht in data/uebungen.json, das Aussehen in data/figur/.
 // Hier steht nur, wie das Skelett bewegt und alles gezeichnet wird.
 import * as T from '../lib/three.min.js';
-import { baueBewegung, posenVon, mische } from './bewegung.js';
-import { baueKurzhantel, baueBank, baueMatte } from './geraete.js';
+import { FAUST, baueBewegung, posenVon, mische } from './bewegung.js';
+import { baueKurzhantel, baueBank, baueMatte, baueLanghantel, baueSzStange, baueKettlebell, baueScheibe, baueStaender, baueKlimmzugstange, baueDipstaender, bauePfosten, baueBandstueck } from './geraete.js';
 import { teilFarbe, belastung } from './muskeln.js';
 
 const ORDNER = 'data/figur/';
@@ -10,6 +10,8 @@ const FARBE = { studio: 0x23272d, boden: 0x3a4048 };
 const ZAHLEN = { i1: Int8Array, i2: Int16Array, u1: Uint8Array, u2: Uint16Array };
 
 const weich = (t) => t * t * (3 - 2 * t);
+// Bewegungen über einen Zwischenpunkt laufen ohne Halt durch: erst schneller, dann langsamer werden
+const TAKT = { an: (t) => t * t, aus: (t) => t * (2 - t), gleich: (t) => t };
 const vek = (a) => new T.Vector3(...a);
 
 async function hole(datei, art) {
@@ -162,54 +164,83 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
   };
 
   const bewegung = baueBewegung(bau, knochen, ruhe);
+  // Mitte des Griffs in der Faust, dazu Richtung der Finger und der Handfläche
+  const griffVon = (t) => {
+    const k = knochen[t.r('wrist')];
+    const lage = k.getWorldQuaternion(new T.Quaternion());
+    const finger = t.handRichtung.clone().applyQuaternion(lage);
+    const flaeche = t.flaeche.clone().applyQuaternion(lage);
+    return { ort: k.getWorldPosition(new T.Vector3()).addScaledVector(finger, FAUST.laengs).addScaledVector(flaeche, FAUST.tief), finger, flaeche };
+  };
+  const beideHaende = () => {
+    const [l, r] = bewegung.seiten.map(griffVon);
+    const mittel = (w) => l[w].clone().add(r[w]).setX(0).normalize();
+    return { ort: l.ort.clone().add(r.ort).multiplyScalar(0.5), finger: mittel('finger'), flaeche: mittel('flaeche') };
+  };
+  const RECHTS = new T.Vector3(1, 0, 0);
+  // Achse x bleibt waagrecht, «oben» bestimmt die Drehung darum
+  const richteAus = (g, oben) => g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(RECHTS, oben, RECHTS.clone().cross(oben)));
+  // Fest mit dem Becken verbunden, Ort von der Hüfte aus
+  const amBecken = (h, position) => {
+    h.position.copy(ruhe.root).add(vek(position)).sub(ruhe.root);
+    wurzel.add(h);
+    return h;
+  };
+  const inSzene = (g, fuehre) => { szene.add(g); g.userData.fuehre = fuehre; return g; };
+
+  // Feste Geräte stehen im Raum. Alles, was gehalten wird, folgt bei jedem Bild den Händen.
+  const BAU = {
+    bank: (g) => inSzene(baueBank(g)),
+    matte: (g) => inSzene(baueMatte(g)),
+    staender: (g) => inSzene(baueStaender(g)),
+    klimmzugstange: (g) => inSzene(baueKlimmzugstange(g)),
+    dipstaender: (g) => inSzene(baueDipstaender(g)),
+    pfosten: (g) => inSzene(bauePfosten(g)),
+    langhantel: (g) => { const h = baueLanghantel(g); return inSzene(h, () => h.position.copy(beideHaende().ort)); },
+    sz: (g) => { const h = baueSzStange(g); return inSzene(h, () => { const b = beideHaende(); h.position.copy(b.ort); richteAus(h, b.flaeche); }); },
+    kettlebell: (g) => { const h = baueKettlebell(g); return inSzene(h, () => { const b = beideHaende(); h.position.copy(b.ort); richteAus(h, b.finger.negate()); }); },
+    scheibe: (g) => { const h = baueScheibe(g.radius); return inSzene(h, () => { const b = beideHaende(); h.position.copy(b.ort); richteAus(h, b.finger); }); },
+    'kettlebell-am-becken': (g) => { const h = amBecken(baueKettlebell(g), g.position); h.rotation.x = ((g.kipp ?? 0) * Math.PI) / 180; return h; },
+    'hantel-am-becken': (g) => { const h = amBecken(baueKurzhantel(g.laenge, g.radius), g.position); if (g.quer) h.rotation.z = Math.PI / 2; return h; },
+    // Der obere Kopf liegt auf den Handflächen, der Griff hängt zwischen den Händen
+    'hantel-in-beiden-haenden': (g) => {
+      const h = baueKurzhantel(g.laenge ?? 0.27, g.radius ?? 0.06);
+      return inSzene(h, () => {
+        const [l, r] = bewegung.seiten.map(griffVon);
+        const achse = l.flaeche.clone().add(r.flaeche).setX(0).normalize();
+        const ort = (x) => x.ort.addScaledVector(x.finger, -0.003).addScaledVector(x.flaeche, -0.002);
+        h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), achse);
+        h.position.copy(ort(l)).add(ort(r)).multiplyScalar(0.5).addScaledVector(achse, -0.055);
+      });
+    },
+    // Trainingsband zwischen Händen, Füssen oder festen Punkten [x, y, z]
+    band: (g) => g.stuecke.map(([von, bis]) => {
+      const punkt = (p) => {
+        if (Array.isArray(p)) return vek(p);
+        const t = bewegung.seiten.find((x) => x.n === p.at(-1));
+        return p.startsWith('hand') ? griffVon(t).ort : knochen[t.r('toe')].getWorldPosition(new T.Vector3()).setY(0.012);
+      };
+      const b = baueBandstueck();
+      return inSzene(b, () => b.spanne(punkt(von), punkt(bis)));
+    }),
+    kurzhanteln: (g) => bewegung.seiten.filter((t) => !g.seite || g.seite === t.n).map((t) => {
+      const h = baueKurzhantel(g.laenge, g.radius);
+      h.position.copy(t.handRichtung).multiplyScalar(FAUST.laengs).addScaledVector(t.flaeche, FAUST.tief);
+      h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), t.fingerAchse);
+      knochen[t.r('wrist')].add(h);
+      return h;
+    }),
+  };
+  BAU.kurzhantel = BAU.kurzhanteln;
   let geraete = [];
-  // Feste Geräte stehen im Raum, Hanteln hängen an Hand oder Becken und bewegen sich mit.
   const stelleBereit = (liste = []) => {
     for (const g of geraete) {
       g.removeFromParent();
       g.traverse((o) => o.geometry?.dispose());
     }
-    geraete = liste.flatMap((g) => {
-      if (g.typ === 'bank') { const b = baueBank(g); szene.add(b); return b; }
-      if (g.typ === 'matte') { const m = baueMatte(g); szene.add(m); return m; }
-      if (g.typ === 'hantel-am-becken') {
-        const h = baueKurzhantel(g.laenge, g.radius);
-        h.position.copy(ruhe.root).add(vek(g.position));
-        if (g.quer) h.rotation.z = Math.PI / 2;
-        h.position.sub(ruhe.root);
-        wurzel.add(h);
-        return h;
-      }
-      if (g.typ === 'hantel-in-beiden-haenden') {
-        const h = baueKurzhantel(g.laenge ?? 0.27, g.radius ?? 0.06);
-        h.userData.haelt = true;
-        szene.add(h);
-        return h;
-      }
-      return bewegung.seiten.filter((t) => g.typ === 'kurzhanteln' || g.seite === t.n).map((t) => {
-        const h = baueKurzhantel(g.laenge, g.radius);
-        h.position.copy(t.handRichtung).multiplyScalar(0.088).addScaledVector(t.flaeche, 0.032);
-        h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), t.fingerAchse);
-        knochen[t.r('wrist')].add(h);
-        return h;
-      });
-    });
+    geraete = liste.flatMap((g) => BAU[g.typ](g));
   };
-
-  // Eine Hantel in beiden Händen: Der obere Kopf liegt auf den Handflächen, der Griff hängt zwischen den Händen.
-  const fuehreHantel = () => {
-    const hantel = geraete.find((g) => g.userData.haelt);
-    if (!hantel) return;
-    const [l, r] = bewegung.seiten.map((t) => {
-      const k = knochen[t.r('wrist')];
-      const lage = k.getWorldQuaternion(new T.Quaternion());
-      const flaeche = t.flaeche.clone().applyQuaternion(lage);
-      return { ort: k.getWorldPosition(new T.Vector3()).add(t.handRichtung.clone().applyQuaternion(lage).multiplyScalar(0.085)).addScaledVector(flaeche, 0.03), flaeche };
-    });
-    const achse = l.flaeche.add(r.flaeche).setX(0).normalize();
-    hantel.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), achse);
-    hantel.position.copy(l.ort).add(r.ort).multiplyScalar(0.5).addScaledVector(achse, -0.055);
-  };
+  const fuehreGeraete = () => { for (const g of geraete) g.userData.fuehre?.(); };
 
   // Ablauf
   let plan;
@@ -225,7 +256,7 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
       phasenIndex = i;
       beiPhase(plan.phasen[i].text);
     }
-    return mische(posen[i], posen[i + 1], weich(Math.min(1, rest / plan.phasen[i].sekunden)));
+    return mische(posen[i], posen[i + 1], (TAKT[plan.phasen[i].takt] ?? weich)(Math.min(1, rest / plan.phasen[i].sekunden)));
   };
 
   // Drehen mit dem Finger, der Maus oder den Pfeiltasten
@@ -279,10 +310,13 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
         [o.x, o.y, o.z].forEach((w, i) => { kasten[2 * i] = Math.min(kasten[2 * i], w); kasten[2 * i + 1] = Math.max(kasten[2 * i + 1], w); });
       }
     }
+    for (const g of plan.geraete ?? []) if (g.typ === 'pfosten') { kasten[3] = Math.max(kasten[3], g.ort[1] - 0.12); kasten[4] = Math.min(kasten[4], g.ort[2]); kasten[5] = Math.max(kasten[5], g.ort[2]); }
     const [x0, x1, , y1, z0, z1] = kasten;
     ziel.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-    hoehe = Math.max(1.15, y1 + 0.36);
-    breite = Math.max(1.1, Math.hypot((x1 - x0) / 2, (z1 - z0) / 2) * 2 + 0.3);
+    const scheiben = plan.geraete?.some((g) => g.typ === 'langhantel');
+    hoehe = Math.max(1.15, y1 + (scheiben ? (y1 > 1.8 ? 0.7 : 0.46) : 0.36));
+    // Die Langhantel ist breiter als der Mensch
+    breite = Math.max(scheiben ? 2.3 : plan.geraete?.some((g) => g.typ === 'sz') ? 1.75 : 1.1, Math.hypot((x1 - x0) / 2, (z1 - z0) / 2) * 2 + 0.3);
   };
   const passeGroesseAn = () => {
     const { clientWidth: b, clientHeight: h } = buehne;
@@ -296,6 +330,9 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     const frei = Math.max(h * 0.5, h - titel);
     const meterHoch = Math.max((hoehe * h) / frei, breite / kamera.aspect);
     abstand = meterHoch / 2 / halb;
+    // Der Nebel beginnt immer erst hinter der Figur, auch wenn die Kamera weit weg steht
+    szene.fog.near = Math.max(5, abstand + 1);
+    szene.fog.far = szene.fog.near + 6;
     // Hohe Übungen füllen den freien Platz, flache liegen in dessen Mitte
     bildmitte = hoehe / 2 - 0.11 + ((h - frei) / 2) * (meterHoch / h);
     neuZeichnen = true;
@@ -325,7 +362,7 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     if ((!laeuft || steht) && !neuZeichnen) return;
     neuZeichnen = false;
     bewegung.setzePose(poseBei(zeit));
-    fuehreHantel();
+    fuehreGeraete();
     ziel.y = bildmitte;
     kamera.position.set(Math.sin(drehung) * Math.cos(kipp), Math.sin(kipp), Math.cos(drehung) * Math.cos(kipp)).multiplyScalar(abstand).add(ziel);
     kamera.lookAt(ziel);

@@ -57,8 +57,8 @@ async function start() {
       if (!antwort.ok) throw new Error(String(antwort.status));
       return antwort.json();
     };
-    const [grund, katalog, warm] = await Promise.all(['uebungen', 'katalog', 'aufwaermen'].map(lade));
-    Object.assign(zustand, { uebungen: baueKatalog(grund.uebungen, katalog, warm.uebungen), vorlagen: grund.vorlagen, aufwaermen: warm.uebungen });
+    const [grund, katalog, warm, ablaeufe] = await Promise.all(['uebungen', 'katalog', 'aufwaermen', 'ablaeufe'].map(lade));
+    Object.assign(zustand, { uebungen: baueKatalog(grund.uebungen, katalog, warm.uebungen, ablaeufe), vorlagen: grund.vorlagen, aufwaermen: warm.uebungen });
   } catch {
     $('ladefehler').hidden = false;
     return;
