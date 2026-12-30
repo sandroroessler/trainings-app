@@ -3,6 +3,7 @@
 import * as T from '../lib/three.min.js';
 import { baueBewegung, posenVon, mische } from './bewegung.js';
 import { baueKurzhantel, baueBank, baueMatte } from './geraete.js';
+import { teilFarbe, belastung } from './muskeln.js';
 
 const ORDNER = 'data/figur/';
 const FARBE = { studio: 0x23272d, boden: 0x3a4048 };
@@ -70,11 +71,11 @@ export async function erstelleFigur(buehne, beiPhase) {
   wurzel.updateMatrixWorld(true);
   const skelett = new T.Skeleton(liste);
 
-  // Netze. Jeder Punkt kennt seine Muskelgruppe, die Farben stehen in figur.json.
+  // Netze. Jeder Punkt kennt seine Muskelgruppe, die Farben stehen in muskeln.js.
   const uniforms = {
-    farben: { value: bau.gruppen.map((g) => new T.Color(g.farbe)) },
+    farben: { value: bau.gruppen.map((g) => new T.Color(teilFarbe(g.name) ?? g.farbe)) },
     betont: { value: bau.gruppen.map(() => 0) },
-    nurTrainierte: { value: 0 },
+    nurTrainierte: { value: 1 },
   };
   const material = new T.MeshStandardMaterial({ roughness: 0.5 });
   material.onBeforeCompile = (s) => {
@@ -142,6 +143,19 @@ export async function erstelleFigur(buehne, beiPhase) {
     m.receiveShadow = true;
     szene.add(m);
   }
+
+  // Beanspruchte Muskeln in ihrer Farbe, dunkel bis hell. Alle anderen bleiben grau.
+  let staerken = {};
+  let neuZeichnen = true;
+  let alleMuskeln = false;
+  const faerbe = () => {
+    bau.gruppen.forEach((g, i) => {
+      uniforms.farben.value[i].set(teilFarbe(g.name, alleMuskeln ? 'mittel' : staerken[g.name]) ?? g.farbe);
+      uniforms.betont.value[i] = Number(g.name in staerken);
+    });
+    uniforms.nurTrainierte.value = alleMuskeln ? 0 : 1;
+    neuZeichnen = true;
+  };
 
   const bewegung = baueBewegung(bau, knochen, ruhe);
   let geraete = [];
@@ -213,7 +227,6 @@ export async function erstelleFigur(buehne, beiPhase) {
   // Drehen mit dem Finger, der Maus oder den Pfeiltasten
   const leinwand = renderer.domElement;
   buehne.prepend(leinwand);
-  let neuZeichnen = true;
   let drehung = 0.8;
   let kipp = 0.1;
   let schwung = 0;
@@ -326,8 +339,8 @@ export async function erstelleFigur(buehne, beiPhase) {
       schwung = 0;
       drehung = ((plan.blickwinkel ?? 45) * Math.PI) / 180;
       kipp = 0.12;
-      const trainiert = uebung.muskeln.haupt.flatMap((m) => m.figurTeile);
-      uniforms.betont.value = bau.gruppen.map((g) => Number(trainiert.includes(g.name)));
+      staerken = belastung(uebung);
+      faerbe();
       bewegung.setzeGriff(plan.griff ?? 'locker');
       stelleBereit(plan.geraete);
       messeAusschnitt();
@@ -342,8 +355,7 @@ export async function erstelleFigur(buehne, beiPhase) {
     },
     setzeLaeuft(wert) { laeuft = wert; neuZeichnen = true; },
     setzeTempo(wert) { tempo = wert; },
-    farbe: (name) => bau.gruppen.find((g) => g.name === name).farbe,
-    setzeNurTrainierte(wert) { uniforms.nurTrainierte.value = wert ? 1 : 0; neuZeichnen = true; },
+    setzeAlleMuskeln(wert) { alleMuskeln = wert; faerbe(); },
   };
 }
 

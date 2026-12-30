@@ -21,7 +21,7 @@ for t in teile:
 
 # --- Muskelgruppen: Name -> Farbe (sRGB). Die erste passende Regel gilt.
 FARBEN = {
-    'knochen': '#e9dfc6', 'auge': '#f3f1ec', 'iris': '#33241b', 'natur': '#a8352b', 'sehne': '#eadfd0',
+    'knochen': '#e9dfc6', 'auge': '#f3f1ec', 'iris': '#33241b', 'natur': '#a08a80', 'sehne': '#eadfd0',
     'brust': '#f08c1e', 'schultern': '#dc2f27', 'bizeps': '#8e55c7', 'trizeps': '#63a92b', 'unterarme': '#2c9fe0',
     'trapez': '#f08c1e', 'latissimus': '#8e55c7', 'bauch': '#dc2f27', 'schraege': '#2b5bd7', 'ruecken_unten': '#dc2f27',
     'gesaess': '#63a92b', 'quadrizeps': '#8e55c7', 'adduktoren': '#f08c1e', 'beinbeuger': '#2c8fe0',

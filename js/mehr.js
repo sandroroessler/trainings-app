@@ -37,8 +37,8 @@ async function lies(datei) {
     return;
   }
   const neuStand = p.fuehreZusammen(zustand.daten, sicherung);
-  const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neuePlaene === 1 ? '1 neuer Plan' : `${neuStand.neuePlaene} neue Pläne`}`;
-  if (!neuStand.neueSaetze && !neuStand.neuePlaene) {
+  const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neueWorkouts === 1 ? '1 neues Workout' : `${neuStand.neueWorkouts} neue Workouts`}`;
+  if (!neuStand.neueSaetze && !neuStand.neueWorkouts && !neuStand.neueTrainings) {
     $('import-ergebnis').textContent = 'Alles aus dieser Sicherung ist schon in der App.';
     return;
   }

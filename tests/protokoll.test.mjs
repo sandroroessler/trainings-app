@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as p from '../js/protokoll.js';
 import { laden, speichern } from '../js/speicher.js';
+import * as m from '../js/modell.js';
+import { MUSKELN, teilFarbe, toene } from '../js/muskeln.js';
 
 const satz = (datum, gewicht, wiederholungen, uebungName = 'Kniebeuge') =>
   ({ id: `${datum}-${gewicht}-${wiederholungen}`, datum, gewicht, wiederholungen, uebungName, uebungId: uebungName });
@@ -47,7 +49,7 @@ test('Speicher: hin und zurück, defekte Daten bleiben als Kopie', () => {
   daten.saetze.push(satz('2026-12-30', 10, 10));
   speichern(daten, ablage);
   assert.deepEqual(laden(ablage), daten);
-  m.set('trainings-app.daten', '{kaputt');
+  m.set('trainings-app.daten.v2', '{kaputt');
   assert.deepEqual(laden(ablage).saetze, []);
   assert.ok([...m.entries()].some(([k, v]) => k.includes('defekt') && v === '{kaputt'));
 });
@@ -111,18 +113,102 @@ test('Reihenfolge im Plan ändern', () => {
   assert.deepEqual(p.verschiebe(['a', 'b'], 0, -1), ['a', 'b']);
 });
 
+const alteDaten = () => ({
+  version: 1, saetze: [satz('2026-12-29', 10, 10), { ...satz('2026-12-30', 12, 8), zeit: '2026-12-30T10:00:00.000Z' }],
+  plaene: [{ id: 'p1', name: 'Mein', uebungen: [{ uebungId: 'Kniebeuge', saetze: 2 }] }],
+  training: { name: 'Mein', uebungen: [{ uebungId: 'Kniebeuge', saetze: 2 }], stelle: 0, datum: '2026-12-30' },
+  einstellungen: { vault: 'A', notiz: 'N', pauseSekunden: 60 }, wartetAufBestaetigung: ['x'],
+});
+
+test('Alte Daten werden vollständig übernommen, das Original bleibt liegen', () => {
+  const alt = alteDaten();
+  const roh = JSON.stringify(alt);
+  const ablage = new Map([['trainings-app.daten', roh]]);
+  const zugriff = { getItem: (k) => ablage.get(k) ?? null, setItem: (k, v) => ablage.set(k, v) };
+  const neu = laden(zugriff);
+  assert.deepEqual(neu.saetze, alt.saetze);
+  assert.deepEqual(neu.einstellungen, alt.einstellungen);
+  assert.deepEqual(neu.wartetAufBestaetigung, ['x']);
+  assert.equal(neu.workouts[0].name, 'Mein');
+  assert.equal(neu.workouts[0].uebungen[0].saetze.length, 2);
+  assert.deepEqual(m.stand(neu.training, neu.saetze), { erledigt: 1, gesamt: 2 });
+  assert.equal(ablage.get('trainings-app.daten'), roh);
+  assert.deepEqual(laden(zugriff), neu, 'zweiter Start liefert dasselbe');
+});
+
+const uebung = { eingabe: { gewicht: 10, gewichtSchritt: 1, wiederholungen: 12 } };
+test('Vorausgefüllte Werte: Vorgabe, letztes Mal, heute, Startwert', () => {
+  const e = { uebungId: 'k', saetze: [{ art: 'aufwaermen' }, { art: 'normal' }, { art: 'normal' }, { art: 'normal', gewicht: 30 }] };
+  assert.equal(m.vorschlag(e, 1, uebung, [], 't').gewicht, 10);
+  assert.equal(m.vorschlag(e, 0, uebung, [], 't').gewicht, 5);
+  const alt = [{ id: 'a', uebungId: 'k', datum: '2026-12-01', trainingId: 'alt', gewicht: 20, wiederholungen: 8 }, { id: 'b', uebungId: 'k', datum: '2026-12-01', trainingId: 'alt', gewicht: 22, wiederholungen: 6 }];
+  assert.deepEqual([1, 2, 3].map((j) => m.vorschlag(e, j, uebung, alt, 't').gewicht), [20, 22, 30]);
+  assert.equal(m.vorschlag(e, 0, uebung, alt, 't').gewicht, 10);
+  const heute = [{ id: 'c', uebungId: 'k', datum: '2026-12-02', trainingId: 't', gewicht: 14, wiederholungen: 9 }];
+  e.saetze[1].satzId = 'c';
+  assert.equal(m.vorschlag(e, 2, uebung, heute, 't').gewicht, 14);
+});
+
+test('Supersatz: abwechselnd ohne Pause, nach der Runde Pause', () => {
+  const s = [];
+  const t = { uebungen: [{ saetze: [{}, {}] }, { mitVoriger: true, saetze: [{}, {}] }, { saetze: [{}] }] };
+  const hake = (i, j) => { t.uebungen[i].saetze[j].satzId = `${i}${j}`; s.push({ id: `${i}${j}` }); };
+  hake(0, 0); assert.equal(m.naechsteImSupersatz(t, 0, s), 1);
+  hake(1, 0); assert.equal(m.naechsteImSupersatz(t, 1, s), null);
+  hake(2, 0); assert.equal(m.naechsteImSupersatz(t, 2, s), null);
+});
+
+test('Training abschliessen und mit dem letzten Mal vergleichen', () => {
+  const d = m.leer();
+  const w = { id: 'w', name: 'A', uebungen: [m.neuerEintrag('k', 2)] };
+  const mache = (tag, gewicht) => {
+    d.training = m.beginne(w, tag, new Date(`${tag}T10:00:00Z`));
+    d.saetze.push({ id: tag, trainingId: d.training.id, datum: tag, zeit: `${tag}T10:05:00.000Z`, uebungId: 'k', uebungName: 'K', gewicht, wiederholungen: 10, messung: 'gewicht' });
+    d.training.uebungen[0].saetze[0].satzId = tag;
+    return m.schliesseAb(d, `${tag}T10:30:00.000Z`);
+  };
+  mache('2026-12-01', 10);
+  const b = m.bericht(d, mache('2026-12-03', 12));
+  assert.equal(b.minuten, 30);
+  assert.equal(b.volumen, 120);
+  assert.equal(b.vorher.volumen, 100);
+  assert.equal(b.uebungen[0].vergleich, 'mehr');
+  assert.equal(d.training, null);
+  assert.ok(!('satzId' in w.uebungen[0].saetze[0]), 'Workout bleibt unverändert');
+  d.training = m.beginne(w, '2026-12-04');
+  assert.equal(m.schliesseAb(d), null);
+  assert.equal(d.trainings.length, 2);
+});
+
+test('Aufwärmsätze zählen nicht als Bestwert, Notizen gehen an Obsidian mit', () => {
+  const s = [{ ...satz('2026-12-30', 50, 5), art: 'aufwaermen' }, { ...satz('2026-12-30', 40, 5), notiz: 'lief\ngut' }];
+  assert.equal(p.fortschritt(s, 'Kniebeuge', 'gewicht').bester.gewicht, 40);
+  assert.equal(p.obsidianText(s), '## 30.12.2026\n- Kniebeuge: 50 kg × 5 (Aufwärmen), 40 kg × 5 (lief gut)');
+});
+
+test('Jede Muskelgruppe hat eine eigene Farbe, jeder Übungsmuskel gehört zu einer', () => {
+  const farben = Object.values(MUSKELN).map((x) => x.farbe);
+  assert.equal(new Set(farben).size, 11);
+  assert.equal(toene('#808080', 'mittel'), '#808080');
+  for (const u of katalog.uebungen) for (const x of [...u.muskeln.haupt, ...u.muskeln.unterstuetzend]) for (const t of x.figurTeile) assert.ok(teilFarbe(t), t);
+});
+
 test('Sicherung einlesen ergänzt und überschreibt nie', () => {
-  const alt = { version: 1, saetze: [satz('2026-12-30', 10, 10)], plaene: [{ id: 'p1', name: 'Mein', uebungen: [] }], einstellungen: { vault: 'A', notiz: '', pauseSekunden: 60 } };
+  const alt = { ...m.leer(), saetze: [satz('2026-12-30', 10, 10)], workouts: [{ id: 'p1', name: 'Mein', archiviert: false, uebungen: [] }], einstellungen: { vault: 'A', notiz: '', pauseSekunden: 60 } };
   const datei = { version: 1, saetze: [{ ...satz('2026-12-30', 10, 10), wiederholungen: 99 }, satz('2026-12-29', 8, 12), { id: 'x', gewicht: 'viel' }],
     plaene: [{ id: 'p1', name: 'Fremd', uebungen: [] }, { id: 'p2', name: 'Neu', uebungen: [{ uebungId: 'crunch', saetze: 3, boese: 1 }] }], einstellungen: { vault: 'B', notiz: 'N' } };
   const s = p.leseSicherung(JSON.stringify(datei));
   assert.equal(s.uebersprungen, 1);
   const r = p.fuehreZusammen(alt, s);
   assert.equal(r.neueSaetze, 1);
-  assert.equal(r.neuePlaene, 1);
+  assert.equal(r.neueWorkouts, 1);
   assert.deepEqual(r.daten.saetze.map((x) => [x.datum, x.wiederholungen]), [['2026-12-29', 12], ['2026-12-30', 10]]);
-  assert.equal(r.daten.plaene[0].name, 'Mein');
-  assert.deepEqual(r.daten.plaene[1].uebungen, [{ uebungId: 'crunch', saetze: 3 }]);
+  assert.equal(r.daten.workouts[0].name, 'Mein');
+  assert.equal(r.daten.workouts[1].uebungen[0].uebungId, 'crunch');
+  assert.equal(r.daten.workouts[1].uebungen[0].saetze.length, 3);
+  const voll = JSON.stringify(r.daten);
+  const nochmals = p.fuehreZusammen(m.leer(), p.leseSicherung(voll)).daten;
+  assert.deepEqual(nochmals.workouts, r.daten.workouts, 'neue Sicherung geht verlustfrei hin und zurück');
   assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60 });
-  for (const x of ['kein json', '{}', '{"version":2,"saetze":[]}', 'null']) assert.throws(() => p.leseSicherung(x), x);
+  for (const x of ['kein json', '{}', '{"version":3,"saetze":[]}', 'null']) assert.throws(() => p.leseSicherung(x), x);
 });

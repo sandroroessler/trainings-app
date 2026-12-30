@@ -1,3 +1,6 @@
+import { migriere, neueId } from './modell.js';
+export { neueId };
+
 // Reine Protokoll-Logik ohne Bildschirm und ohne Speicher. Wird in tests/ geprüft.
 
 export function leseGewicht(text) {
@@ -52,11 +55,17 @@ export function gruppiereNachTag(saetze) {
     .map(([datum, uebungen]) => ({ datum, uebungen: [...uebungen.values()] }));
 }
 
+// Aufwärmsätze und Notizen kommen in Klammern dahinter
+function satzMitZusatz(s) {
+  const zusatz = [s.art === 'aufwaermen' && 'Aufwärmen', s.notiz?.replace(/\s+/g, ' ')].filter(Boolean).join(', ');
+  return satzText(s) + (zusatz ? ` (${zusatz})` : '');
+}
+
 export function obsidianText(saetze) {
   return gruppiereNachTag(saetze)
     .map(({ datum, uebungen }) => {
       const zeilen = uebungen.map(({ uebungName, saetze: liste }) =>
-        `- ${uebungName}: ${liste.map(satzText).join(', ')}`);
+        `- ${uebungName}: ${liste.map(satzMitZusatz).join(', ')}`);
       return `## ${formatiereDatum(datum)}\n${zeilen.join('\n')}`;
     })
     .join('\n\n');
@@ -77,7 +86,7 @@ export function obsidianAdresse({ vault, notiz }, text) {
 
 // Ein Wert pro Trainingstag. Mit Gewicht zählt das schwerste Gewicht, sonst die meisten Wiederholungen oder Sekunden.
 export function fortschritt(saetze, uebungId, messung) {
-  const eigene = saetze.filter((s) => s.uebungId === uebungId);
+  const eigene = saetze.filter((s) => s.uebungId === uebungId && s.art !== 'aufwaermen');
   const nachGewicht = messung === 'gewicht' || (messung === 'koerper' && eigene.some((s) => s.gewicht > 0));
   const wert = (s) => (nachGewicht ? s.gewicht : s.wiederholungen);
   const punkte = gruppiereNachTag(eigene).map(({ datum, uebungen }) => ({ datum, wert: Math.max(...uebungen[0].saetze.map(wert)) }));
@@ -93,9 +102,7 @@ export function wochenbeginn(datum) {
   return lokalesDatum(tag);
 }
 
-// ---------- Trainingspläne
-
-export const neueId = (jetzt = Date.now()) => `${jetzt}-${Math.random().toString(36).slice(2, 8)}`;
+// ---------- Reihenfolge
 
 export function verschiebe(liste, von, nach) {
   if (nach < 0 || nach >= liste.length) return liste;
@@ -109,24 +116,42 @@ export function verschiebe(liste, von, nach) {
 const istText = (w, max = 200) => typeof w === 'string' && w.length > 0 && w.length <= max;
 const istGanz = (w, von, bis) => Number.isInteger(w) && w >= von && w <= bis;
 
+const istZeit = (w) => istText(w) && !Number.isNaN(Date.parse(w));
+const istDatum = (w) => /^\d{4}-\d{2}-\d{2}$/.test(w);
+const istGewicht = (w) => typeof w === 'number' && w >= 0 && w <= 500;
+const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
+const liste = (w) => (Array.isArray(w) ? w.filter((x) => x && typeof x === 'object') : []);
+const ARTEN = ['normal', 'aufwaermen'];
+
 // Prüft eine Sicherungsdatei und behält nur bekannte, gültige Felder. Wirft einen Fehler, wenn es keine Sicherung ist.
+// Sicherungen der ersten Fassung (mit «plaene») werden dabei umgewandelt.
 export function leseSicherung(text) {
-  const roh = JSON.parse(text);
-  if (roh?.version !== 1 || !Array.isArray(roh.saetze)) throw new Error('Keine Sicherung dieser App');
-  const saetze = roh.saetze.filter((s) => s && istText(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.datum) && istText(s.uebungId) && istText(s.uebungName)
-    && typeof s.gewicht === 'number' && s.gewicht >= 0 && s.gewicht <= 500 && istGanz(s.wiederholungen, 1, 999))
-    .map(({ id, datum, zeit, uebungId, uebungName, gewicht, wiederholungen, messung, gesendet }) => ({
-      id, datum, ...(istText(zeit) && { zeit }), uebungId, uebungName, gewicht, wiederholungen,
-      ...(['gewicht', 'koerper', 'zeit'].includes(messung) && { messung }), gesendet: gesendet === true,
+  const datei = JSON.parse(text);
+  if (![1, 2].includes(datei?.version) || !Array.isArray(datei.saetze)) throw new Error('Keine Sicherung dieser App');
+  if (datei.version === 1) {
+    datei.training = null;
+    datei.plaene = liste(datei.plaene).map((x) => ({ ...x, uebungen: liste(x.uebungen).filter((u) => istGanz(u.saetze, 1, 20)) }));
+  }
+  const roh = migriere(datei);
+  const saetze = roh.saetze.filter((s) => s && istText(s.id) && istDatum(s.datum) && istText(s.uebungId) && istText(s.uebungName) && istGewicht(s.gewicht) && istGanz(s.wiederholungen, 1, 999))
+    .map(({ id, datum, zeit, uebungId, uebungName, gewicht, wiederholungen, messung, gesendet, art, notiz, trainingId }) => ({
+      id, datum, ...(istZeit(zeit) && { zeit }), uebungId, uebungName, gewicht, wiederholungen,
+      ...(['gewicht', 'koerper', 'zeit'].includes(messung) && { messung }), ...(art === 'aufwaermen' && { art }),
+      ...(istText(notiz, 1000) && { notiz }), ...(istText(trainingId) && { trainingId }), gesendet: gesendet === true,
     }));
-  const plaene = (Array.isArray(roh.plaene) ? roh.plaene : [])
-    .filter((x) => x && istText(x.id) && istText(x.name) && Array.isArray(x.uebungen))
-    .map(({ id, name, uebungen }) => ({
-      id, name, uebungen: uebungen.filter((u) => u && istText(u.uebungId) && istGanz(u.saetze, 1, 20)).map(({ uebungId, saetze: n }) => ({ uebungId, saetze: n })),
-    }));
-  const e = roh.einstellungen ?? {};
+  const workouts = liste(roh.workouts).filter((x) => istText(x.id) && istText(x.name)).map(({ id, name, archiviert, uebungen }) => ({
+    id, name, archiviert: archiviert === true,
+    uebungen: liste(uebungen).filter((u) => istText(u.uebungId) && liste(u.saetze).length).map((u, i) => ({
+      id: istText(u.id) ? u.id : neueId(), uebungId: u.uebungId, ...(istGanz(u.pause, 0, 3600) && { pause: u.pause }), ...(u.mitVoriger === true && i > 0 && { mitVoriger: true }),
+      saetze: liste(u.saetze).slice(0, 30).map((s) => ({ art: ARTEN.includes(s.art) ? s.art : 'normal', ...(istGewicht(s.gewicht) && { gewicht: s.gewicht }), ...(istGanz(s.wiederholungen, 1, 999) && { wiederholungen: s.wiederholungen }) })),
+    })),
+  }));
+  const trainings = liste(roh.trainings).filter((x) => istText(x.id) && istText(x.name) && istZeit(x.start) && istZeit(x.ende) && istDatum(x.datum)).map(({ id, workoutId, name, start, ende, datum, notizen }) => ({
+    id, workoutId: istText(workoutId) ? workoutId : null, name, start, ende, datum, notizen: Object.fromEntries(Object.entries(objekt(notizen)).filter(([, w]) => istText(w, 1000))),
+  }));
+  const e = objekt(roh.einstellungen);
   const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '' };
-  return { saetze, plaene, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
+  return { saetze, workouts, trainings, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
 // Ergänzt nur, was fehlt. Vorhandene Einträge bleiben immer unverändert.
@@ -136,15 +161,18 @@ export function fuehreZusammen(daten, sicherung) {
     return neu.filter((x) => !ids.has(x.id) && ids.add(x.id));
   };
   const saetze = fehlend(daten.saetze, sicherung.saetze);
-  const plaene = fehlend(daten.plaene, sicherung.plaene);
+  const workouts = fehlend(daten.workouts, sicherung.workouts);
+  const trainings = fehlend(daten.trainings, sicherung.trainings);
   const { vault, notiz } = daten.einstellungen;
   return {
     neueSaetze: saetze.length,
-    neuePlaene: plaene.length,
+    neueWorkouts: workouts.length,
+    neueTrainings: trainings.length,
     daten: {
       ...daten,
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
-      plaene: [...daten.plaene, ...plaene],
+      workouts: [...daten.workouts, ...workouts],
+      trainings: [...daten.trainings, ...trainings].sort((a, b) => a.start.localeCompare(b.start)),
       einstellungen: { ...daten.einstellungen, vault: vault || sicherung.einstellungen.vault, notiz: notiz || sicherung.einstellungen.notiz },
     },
   };

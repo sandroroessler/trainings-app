@@ -1,56 +1,39 @@
-// Start der App, Hauptmenü und Wechsel zwischen den Ansichten
-import * as p from './protokoll.js';
-import { $, neu, melde, zustand, heute, uebungMit } from './basis.js';
-import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin, starteTraining, beendeTraining } from './uebungen.js';
-import { zeigePlaene, zeigePlan, neuerPlan } from './plaene.js';
+// Start der App und Wechsel zwischen den Ansichten
+import { $, aendere, melde, zustand } from './basis.js';
+import { schliesseAb } from './modell.js';
+import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin } from './uebungen.js';
+import { zeigeWorkouts, zeigeWorkout, neuesWorkout } from './workouts.js';
+import { zeigeTraining, zeigeBericht, richteTrainingEin, haltWach } from './training.js';
+import { zeigeAnalyse } from './analyse.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
 import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
 import { richteTimerEin } from './timer.js';
 
-function zeigeStart() {
-  const { saetze, plaene, training } = zustand.daten;
-  const montag = p.wochenbeginn(heute());
-  const woche = saetze.filter((s) => s.datum >= montag && s.datum <= heute());
-  const tage = new Set(woche.map((s) => s.datum)).size;
-  $('start-woche').textContent = tage ? `Diese Woche: ${tage === 1 ? '1 Training' : `${tage} Trainings`}, ${woche.length === 1 ? '1 Satz' : `${woche.length} Sätze`}` : 'Diese Woche noch kein Training';
-
-  const block = $('start-training');
-  if (training) {
-    const u = uebungMit(training.uebungen[training.stelle].uebungId);
-    block.replaceChildren(neu('h2', {}, training.name), neu('p', {}, `Übung ${training.stelle + 1} von ${training.uebungen.length}: ${u.name}`),
-      neu('div', { class: 'reihe' }, neu('a', { class: 'knopf betont', href: `#/uebung/${u.id}` }, 'Training fortsetzen'), neu('button', { onclick: beendeTraining }, 'Beenden')));
-  } else if (plaene.length) {
-    block.replaceChildren(neu('h2', {}, 'Training starten'), ...plaene.map((plan) => neu('button', { class: 'plan-start', onclick: () => starteTraining(plan) },
-      neu('strong', {}, plan.name), neu('small', {}, plan.uebungen.length === 1 ? '1 Übung' : `${plan.uebungen.length} Übungen`))));
-  } else {
-    block.replaceChildren(neu('h2', {}, 'Dein erster Trainingsplan'), neu('p', {}, 'Stelle Übungen und Sätze selbst zusammen oder übernimm einen fertigen Vorschlag.'),
-      neu('div', { class: 'reihe' }, neu('button', { class: 'betont', onclick: neuerPlan }, 'Plan erstellen'), neu('a', { class: 'knopf', href: '#/plaene' }, 'Vorschläge')));
-  }
-  $('menue-uebungen').textContent = `${zustand.uebungen.length} Bewegungen in 3D`;
-  $('menue-plaene').textContent = plaene.length ? (plaene.length === 1 ? '1 Plan' : `${plaene.length} Pläne`) : 'Selbst zusammenstellen';
-}
-
 // Adresse #/uebung/kniebeuge … → Ansicht «uebung» mit Kennung
 const ANSICHTEN = {
-  start: { zeige: zeigeStart, reiter: 'start' },
+  workouts: { zeige: zeigeWorkouts, reiter: 'workouts' },
+  workout: { zeige: zeigeWorkout, reiter: 'workouts' },
+  training: { zeige: zeigeTraining, reiter: 'workouts' },
+  bericht: { zeige: zeigeBericht, reiter: 'verlauf' },
   uebungen: { zeige: zeigeListe, reiter: 'uebungen' },
-  uebung: { zeige: zeigeUebung, reiter: 'uebungen', zurueck: 'uebungen' },
-  plaene: { zeige: zeigePlaene, reiter: 'plaene' },
-  plan: { zeige: zeigePlan, reiter: 'plaene' },
+  uebung: { zeige: zeigeUebung, reiter: 'uebungen' },
   verlauf: { zeige: zeigeVerlauf, reiter: 'verlauf' },
+  analyse: { zeige: zeigeAnalyse, reiter: 'analyse' },
   mehr: { zeige: zeigeMehr, reiter: 'mehr' },
 };
 let aktuell = {};
 const rollstand = {};
 
 function wechsle(erstes = false) {
-  const [, name = 'start', id] = location.hash.split('/').map(decodeURIComponent);
-  const ansicht = Object.hasOwn(ANSICHTEN, name) ? name : 'start';
+  const [, name = 'workouts', id] = location.hash.split('/').map(decodeURIComponent);
+  const ansicht = Object.hasOwn(ANSICHTEN, name) ? name : 'workouts';
   if (aktuell.ansicht) rollstand[aktuell.ansicht] = scrollY;
   if (ansicht !== 'uebung') verlasseUebung();
+  haltWach(Boolean(zustand.daten.training));
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
   for (const e of document.querySelectorAll('[data-ansicht]')) e.hidden = e.dataset.ansicht !== ansicht;
   if (ANSICHTEN[ansicht].zeige(id) === false) {
-    location.replace(`#/${ansicht === 'plan' ? 'plaene' : 'uebungen'}`);
+    location.replace(`#/${{ uebung: 'uebungen', bericht: 'verlauf' }[ansicht] ?? 'workouts'}`);
     return;
   }
   aktuell = { ansicht, id };
@@ -59,7 +42,7 @@ function wechsle(erstes = false) {
     else a.removeAttribute('aria-current');
   }
   // In Listen dort weitermachen, wo man war. Alles andere beginnt oben.
-  scrollTo(0, ansicht === 'uebungen' ? rollstand.uebungen ?? 0 : 0);
+  scrollTo(0, ['uebungen', 'training'].includes(ansicht) ? rollstand[ansicht] ?? 0 : 0);
   if (!erstes) document.querySelector(`[data-ansicht="${ansicht}"] h1`).focus({ preventScroll: true });
 }
 
@@ -72,10 +55,12 @@ async function start() {
     $('ladefehler').hidden = false;
     return;
   }
-  // Ein vergessenes Training vom Vortag nicht weiterführen
-  if (zustand.daten.training && (zustand.daten.training.datum !== heute() || !zustand.daten.training.uebungen.every((u) => uebungMit(u.uebungId)))) zustand.daten.training = null;
-  $('neuer-plan').addEventListener('click', neuerPlan);
+  // Ein vergessenes Training nach 12 Stunden abschliessen. Eingetragene Sätze bleiben erhalten.
+  const { training } = zustand.daten;
+  if (training && Date.now() - Date.parse(training.start) > 12 * 3600e3) aendere((d) => { schliesseAb(d); });
+  $('neues-workout').addEventListener('click', neuesWorkout);
   $('auswahl-zu').addEventListener('click', () => $('auswahl').close());
+  richteTrainingEin();
   richteUebungEin();
   richteVerlaufEin();
   richteMehrEin();
@@ -85,7 +70,7 @@ async function start() {
     else if (aktuell.ansicht !== 'mehr') ANSICHTEN[aktuell.ansicht].zeige(aktuell.id);
   };
   document.addEventListener('daten-geaendert', frische);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) frische(); });
+  document.addEventListener('visibilitychange', () => { haltWach(Boolean(zustand.daten.training)); if (!document.hidden) frische(); });
   addEventListener('hashchange', () => wechsle());
   history.scrollRestoration = 'manual';
   wechsle(true);

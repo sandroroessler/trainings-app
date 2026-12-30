@@ -21,15 +21,55 @@
   <main>
     <p class="fehler ladefehler" id="ladefehler" role="alert" hidden>Die Übungen konnten nicht geladen werden. Prüfe die Internetverbindung und öffne die App nochmals.</p>
 
-    <div data-ansicht="start">
-      <header class="kopf"><h1 tabindex="-1">Training</h1><p id="start-woche"></p></header>
-      <section class="blickfang" id="start-training"></section>
-      <nav class="menue" aria-label="Hauptmenü">
-        <a href="#/uebungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span><strong>Übungen</strong><small id="menue-uebungen"></small></span></a>
-        <a href="#/plaene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span><strong>Trainingspläne</strong><small id="menue-plaene"></small></span></a>
-        <a href="#/verlauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span><strong>Verlauf</strong><small id="menue-verlauf">Fortschritt und Obsidian</small></span></a>
-        <a href="#/mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span><strong>Einstellungen</strong><small id="menue-mehr">Timer und Sicherung</small></span></a>
-      </nav>
+    <div data-ansicht="workouts">
+      <header class="kopf"><h1 tabindex="-1">Workouts</h1></header>
+      <section class="blickfang" id="weiter-training" hidden></section>
+      <section>
+        <div class="karten" id="workouts-liste"></div>
+        <button type="button" class="zweit" id="neues-workout">Neues Workout</button>
+        <button type="button" class="leise ruhig" id="workouts-sortieren" hidden>Sortieren</button>
+      </section>
+      <section>
+        <h2>Vorschläge</h2>
+        <div class="karten" id="vorlagen-liste"></div>
+      </section>
+      <section id="archiv" hidden>
+        <details><summary><strong id="archiv-titel">Archiv</strong></summary><div class="karten" id="archiv-liste"></div></details>
+      </section>
+    </div>
+
+    <div data-ansicht="workout" hidden>
+      <header class="kopf"><a class="zurueck" href="#/workouts">Alle Workouts</a><h1 tabindex="-1">Workout</h1></header>
+      <section>
+        <div class="feld"><label for="workout-name">Name</label><input id="workout-name" maxlength="60" autocomplete="off"></div>
+        <p class="hinweis" id="workout-summe"></p>
+        <button type="button" class="haupt" id="workout-starten">Training starten</button>
+        <ol class="plan-liste" id="workout-uebungen"></ol>
+        <button type="button" class="zweit" id="workout-hinzufuegen">Übung hinzufügen</button>
+        <button type="button" class="leise ruhig" id="workout-archivieren">Ins Archiv legen</button>
+        <button type="button" class="leise" id="workout-loeschen">Workout löschen</button>
+      </section>
+    </div>
+
+    <div data-ansicht="training" hidden>
+      <header class="kopf trainings-kopf">
+        <div><h1 id="training-name" tabindex="-1"></h1><p id="training-stand" aria-live="polite"></p></div>
+        <progress id="training-balken" aria-label="Fortschritt"></progress>
+      </header>
+      <div id="training-liste"></div>
+      <section>
+        <button type="button" class="zweit" id="training-uebung">Übung hinzufügen</button>
+        <button type="button" class="haupt" id="training-beenden">Training beenden</button>
+      </section>
+    </div>
+
+    <div data-ansicht="bericht" hidden>
+      <header class="kopf"><h1 id="bericht-name" tabindex="-1"></h1><p id="bericht-datum"></p></header>
+      <section>
+        <h2>Zusammenfassung</h2>
+        <div id="bericht-inhalt"></div>
+        <a class="zweit" href="#/verlauf">Zum Verlauf</a>
+      </section>
     </div>
 
     <div data-ansicht="uebungen" hidden>
@@ -45,7 +85,7 @@
           <h1 id="uebung-name" tabindex="-1"></h1>
           <p id="uebung-zusatz"></p>
         </header>
-        <button type="button" id="muskeln-zeigen" aria-pressed="false" hidden>Trainierte Muskeln</button>
+        <button type="button" id="muskeln-zeigen" aria-pressed="false" hidden>Alle Muskeln</button>
         <p class="buehne-fehler" id="lade-hinweis">Figur wird geladen …</p>
         <p class="buehne-fehler" id="buehne-fehler" hidden>Die 3D-Figur lässt sich auf diesem Gerät nicht anzeigen. Das Protokoll funktioniert trotzdem.</p>
       </section>
@@ -54,17 +94,17 @@
         <button type="button" id="langsam" aria-pressed="false">Langsam</button>
         <button type="button" id="pause">Pause</button>
       </div>
-      <div class="trainings-leiste" id="trainings-leiste" hidden></div>
+      <div class="trainings-leiste" id="trainings-leiste" hidden><strong id="trainings-name"></strong><a class="knopf" href="#/training">Zum Training</a></div>
 
-      <section aria-labelledby="satz-titel">
+      <section id="satz-bereich" aria-labelledby="satz-titel">
       <h2 id="satz-titel">Satz 1</h2>
       <p class="hinweis" id="letztes-mal"></p>
-      <form id="satz-formular" novalidate>
+      <form id="satz-formular" class="satz-formular" novalidate>
         <div class="feld">
           <label for="gewicht" id="gewicht-name">Gewicht in kg</label>
           <div class="zaehler">
             <button type="button" data-feld="gewicht" data-richtung="-1" aria-label="Gewicht verringern">−</button>
-            <input id="gewicht" inputmode="decimal" autocomplete="off" aria-describedby="satz-fehler">
+            <input id="gewicht" inputmode="decimal" autocomplete="off" aria-describedby="fehler">
             <button type="button" data-feld="gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
           </div>
         </div>
@@ -72,11 +112,11 @@
           <label for="wiederholungen" id="wiederholungen-name">Wiederholungen</label>
           <div class="zaehler">
             <button type="button" data-feld="wiederholungen" data-richtung="-1" aria-label="Wiederholungen verringern">−</button>
-            <input id="wiederholungen" inputmode="numeric" autocomplete="off" aria-describedby="satz-fehler">
+            <input id="wiederholungen" inputmode="numeric" autocomplete="off" aria-describedby="fehler">
             <button type="button" data-feld="wiederholungen" data-richtung="1" aria-label="Wiederholungen erhöhen">+</button>
           </div>
         </div>
-        <p class="fehler" id="satz-fehler" role="alert"></p>
+        <p class="fehler" id="fehler" role="alert"></p>
         <button class="haupt" type="submit">Satz speichern</button>
       </form>
       <div id="saetze-heute"></div>
@@ -94,43 +134,12 @@
         <h3>Hauptsächlich</h3>
         <ul class="muskeln" id="muskeln-haupt"></ul>
         <div id="neben-block"><h3>Unterstützend</h3><ul class="muskeln" id="muskeln-neben"></ul></div>
-        <p class="hinweis">Die Farben sind dieselben wie an der Figur. «Trainierte Muskeln» oben zeigt nur die hauptsächlich trainierten.</p>
-      </section>
-    </div>
-
-    <div data-ansicht="plaene" hidden>
-      <header class="kopf"><h1 tabindex="-1">Trainingspläne</h1></header>
-      <section>
-        <h2>Meine Pläne</h2>
-        <div class="karten" id="plaene-liste"></div>
-        <button type="button" class="haupt" id="neuer-plan">Neuen Plan erstellen</button>
-      </section>
-      <section>
-        <h2>Vorschläge</h2>
-        <div class="karten" id="vorlagen-liste"></div>
-      </section>
-    </div>
-
-    <div data-ansicht="plan" hidden>
-      <header class="kopf"><a class="zurueck" href="#/plaene">Alle Pläne</a><h1 tabindex="-1">Plan bearbeiten</h1></header>
-      <section>
-        <div class="feld"><label for="plan-name">Name</label><input id="plan-name" maxlength="60" autocomplete="off"></div>
-        <p class="hinweis" id="plan-summe"></p>
-        <ol class="plan-liste" id="plan-uebungen"></ol>
-        <button type="button" class="zweit" id="plan-hinzufuegen">Übung hinzufügen</button>
-        <button type="button" class="haupt" id="plan-starten">Training starten</button>
-        <button type="button" class="leise" id="plan-loeschen">Plan löschen</button>
+        <p class="hinweis">Dunkel heisst stark beansprucht, hell heisst unterstützend. Jede Muskelgruppe hat überall ihre eigene Farbe.</p>
       </section>
     </div>
 
     <div data-ansicht="verlauf" hidden>
       <header class="kopf"><h1 tabindex="-1">Verlauf</h1></header>
-      <section id="fortschritt" aria-labelledby="fortschritt-titel">
-        <h2 id="fortschritt-titel">Fortschritt</h2>
-        <label for="fortschritt-wahl">Übung</label>
-        <select id="fortschritt-wahl"></select>
-        <div id="fortschritt-inhalt"></div>
-      </section>
       <section>
         <h2>Trainings</h2>
         <div id="tage"></div>
@@ -147,6 +156,17 @@
             <button type="button" id="kopieren">Text kopieren</button>
           </div>
         </div>
+      </section>
+    </div>
+
+    <div data-ansicht="analyse" hidden>
+      <header class="kopf"><h1 tabindex="-1">Analyse</h1></header>
+      <p class="hinweis leer" id="analyse-leer">Sobald du Sätze eingetragen hast, siehst du hier deine Entwicklung.</p>
+      <section id="fortschritt" aria-labelledby="fortschritt-titel">
+        <h2 id="fortschritt-titel">Fortschritt</h2>
+        <label for="fortschritt-wahl">Übung</label>
+        <select id="fortschritt-wahl"></select>
+        <div id="fortschritt-inhalt"></div>
       </section>
     </div>
 
@@ -197,16 +217,50 @@
     <div id="auswahl-liste"></div>
   </dialog>
 
+  <dialog class="blatt" id="satz-blatt" aria-labelledby="blatt-titel">
+    <div class="auswahl-kopf"><h2 id="blatt-titel"></h2><button type="button" data-schliesst="satz-blatt">Schliessen</button></div>
+    <form id="blatt-formular" class="satz-formular" novalidate>
+        <div class="feld">
+          <label for="blatt-gewicht" id="blatt-gewicht-name">Gewicht</label>
+          <div class="zaehler">
+            <button type="button" data-feld="blatt-gewicht" data-richtung="-1" aria-label="Gewicht verringern">−</button>
+            <input id="blatt-gewicht" inputmode="decimal" autocomplete="off" aria-describedby="blatt-fehler">
+            <button type="button" data-feld="blatt-gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
+          </div>
+        </div>
+        <div class="feld">
+          <label for="blatt-wiederholungen" id="blatt-wiederholungen-name">Wiederholungen</label>
+          <div class="zaehler">
+            <button type="button" data-feld="blatt-wiederholungen" data-richtung="-1" aria-label="Wiederholungen verringern">−</button>
+            <input id="blatt-wiederholungen" inputmode="numeric" autocomplete="off" aria-describedby="blatt-fehler">
+            <button type="button" data-feld="blatt-wiederholungen" data-richtung="1" aria-label="Wiederholungen erhöhen">+</button>
+          </div>
+        </div>
+        <div class="feld breit"><label for="blatt-notiz">Notiz zum Satz</label><input id="blatt-notiz" maxlength="500" autocomplete="off"></div>
+        <p class="fehler" id="blatt-fehler" role="alert"></p>
+        <button class="haupt" type="submit" id="blatt-speichern">Satz speichern</button>
+        <button class="leise breit" type="button" id="blatt-loeschen"></button>
+    </form>
+  </dialog>
+
+  <dialog class="blatt" id="notiz-blatt" aria-labelledby="notiz-titel">
+    <div class="auswahl-kopf"><h2 id="notiz-titel"></h2><button type="button" data-schliesst="notiz-blatt">Schliessen</button></div>
+    <form id="notiz-formular" novalidate>
+      <textarea id="notiz-text" rows="4" maxlength="1000" aria-labelledby="notiz-titel"></textarea>
+      <button class="haupt" type="submit">Notiz speichern</button>
+    </form>
+  </dialog>
+
   <div class="timer" id="timer" hidden>
     <p><span id="timer-text">Pause</span><strong id="timer-zeit" role="timer"></strong></p>
     <button type="button" id="timer-plus">+30 s</button>
     <button type="button" id="timer-ende">Schliessen</button>
   </div>
-  <nav class="reiter" id="reiter" aria-label="Bereiche">
-    <a href="#/start" data-reiter="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Start</span></a>
+  <nav class="reiter" id="reiter" aria-label="Hauptmenü">
+    <a href="#/workouts" data-reiter="workouts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Workouts</span></a>
     <a href="#/uebungen" data-reiter="uebungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Übungen</span></a>
-    <a href="#/plaene" data-reiter="plaene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Pläne</span></a>
-    <a href="#/verlauf" data-reiter="verlauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Verlauf</span></a>
+    <a href="#/verlauf" data-reiter="verlauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Verlauf</span></a>
+    <a href="#/analyse" data-reiter="analyse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Analyse</span></a>
     <a href="#/mehr" data-reiter="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Mehr</span></a>
   </nav>
   <p class="meldung" id="meldung" role="status"></p>

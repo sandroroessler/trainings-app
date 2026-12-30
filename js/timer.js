@@ -58,8 +58,8 @@ function verstecke() {
   $('timer').hidden = true;
 }
 
-export function startePause() {
-  const sekunden = zustand.daten.einstellungen.pauseSekunden;
+// Ohne Angabe gilt die Pause aus den Einstellungen
+export function startePause(sekunden = zustand.daten.einstellungen.pauseSekunden) {
   if (!sekunden) return;
   beende();
   bereiteTonVor();
