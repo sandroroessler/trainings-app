@@ -67,6 +67,7 @@ def gelenk(t):
     if 'thumb' in k: return f"finger1-{2 if 'proximal' in k else 3}.{s}"
     if k == 'first metacarpal bone': return f'finger1-1.{s}'
     if re.search(r'metacarpal|capitate|hamate|lunate|pisiform|scaphoid|trapez|triquetr', k): return f'wrist.{s}'
+    if re.search(r'phalanx.*toe', k): return f'toe.{s}'
     if re.search(r'toe|metatars|calcaneus|cuboid|cuneiform|talus|navicular', k): return f'foot.{s}'
     if k in ('radius', 'ulna'): return f'lowerarm01.{s}'
     if k == 'humerus': return f'upperarm01.{s}'
@@ -95,6 +96,7 @@ okopf = oben(hum, .045 * M)
 L = {'halbHuefte': mitte(kopf), 'upperleg01': mitte(kopf)}
 L['halbKnie'] = L['lowerleg01'] = mitte(unten(fem, .035 * M))
 L['foot'] = mitte(oben(b('Left talus'), .018 * M))
+mfk = b('Left second metatarsal bone'); L['toe'] = mfk[mfk[:, 2] > mfk[:, 2].max() - .01].mean(0)
 L['halbSchulter'] = L['upperarm01'] = mitte(okopf)
 ell = mitte(unten(hum, .022 * M))
 L['halbEllbogen'] = L['lowerarm01'] = ell
@@ -106,21 +108,21 @@ for f, n in ZAHL.items():
 L['finger1-1'] = oben(b('Left first metacarpal bone'), .01).mean(0)
 L['finger1-2'] = oben(b('Proximal phalanx of left thumb'), .008).mean(0)
 L['finger1-3'] = oben(b('Distal phalanx of left thumb'), .008).mean(0)
-ELTERN = {'halbHuefte': 'root', 'upperleg01': 'root', 'halbKnie': 'upperleg01', 'lowerleg01': 'upperleg01', 'foot': 'lowerleg01',
-          'halbSchulter': 'root', 'upperarm01': 'root', 'halbEllbogen': 'upperarm01', 'lowerarm01': 'upperarm01',
+ELTERN = {'halbHuefte': 'root', 'upperleg01': 'root', 'halbKnie': 'upperleg01', 'lowerleg01': 'upperleg01', 'foot': 'lowerleg01', 'toe': 'foot',
+          'halbSchulter': 'brust', 'upperarm01': 'brust', 'halbEllbogen': 'upperarm01', 'lowerarm01': 'upperarm01',
           'lowerarm02': 'lowerarm01', 'wrist': 'lowerarm02'}
 for n in range(1, 6):
     for g in (1, 2, 3): ELTERN[f'finger{n}-{g}'] = 'wrist' if g == 1 else f'finger{n}-{g - 1}'
 O = {'root': np.array([0, L['upperleg01'][1], L['upperleg01'][2]])}
 knochen = [('root', None)]
 def wirbel(n): p = mitte(b(n)); return np.array([0, p[1], p[2]])
-for n, e, w in [('neck01', 'root', 'Seventh cervical vertebra'), ('neck02', 'neck01', 'Fifth cervical vertebra'),
+for n, e, w in [('lende', 'root', 'Third lumbar vertebra'), ('brust', 'lende', 'Eleventh thoracic vertebra'), ('neck01', 'brust', 'Seventh cervical vertebra'), ('neck02', 'neck01', 'Fifth cervical vertebra'),
                 ('neck03', 'neck02', 'Third cervical vertebra'), ('head', 'neck03', 'Atlas')]:
     O[n] = wirbel(w); knochen.append((n, e))
 for s, v in (('L', 1), ('R', -1)):
     for n, e in ELTERN.items():
-        O[f'{n}.{s}'] = L[n] * [v, 1, 1]; knochen.append((f'{n}.{s}', e if e == 'root' else f'{e}.{s}'))
-zehe = mitte(b('Left second metatarsal bone')) - L['foot']; FUSS = round(float(np.arctan2(zehe[0], zehe[2])), 4)
+        O[f'{n}.{s}'] = L[n] * [v, 1, 1]; knochen.append((f'{n}.{s}', e if e in ('root', 'brust') else f'{e}.{s}'))
+zehe = L['toe'] - L['foot']; FUSS = round(float(np.arctan2(zehe[0], zehe[2])), 4)
 NR = {n: i for i, (n, _) in enumerate(knochen)}
 print({k: v.round(3).tolist() for k, v in L.items() if 'finger' not in k})
 
@@ -202,11 +204,27 @@ def angleichen(gruppe, sigma):
         k = np.exp(-((p[a:a + 500, None] - p[None]) ** 2).sum(-1) / (2 * sigma ** 2)); neu[a:a + 500] = k @ H / k.sum(1, keepdims=True)
     G[:, s] = neu; n = 0
     for t in gruppe: t['G'] = G[n:n + len(t['p'])]; n += len(t['p'])
+def nachteilen(t):
+    """Rumpf auf Becken, Lende und Brustkorb verteilen, Fuss auf Mittelfuss und Zehen"""
+    G, p = t['G'], t['p']; w = G[:, NR['root']].copy(); y = p[:, 1]
+    if t.get('zone') not in ('bein', 'unterbein') and w.any():
+        a, c = weich((y - 1.0) / .16), weich((y - 1.15) / .18)
+        G[:, NR['root']] = w * (1 - a); G[:, NR['lende']] = w * a * (1 - c); G[:, NR['brust']] = w * a * c
+    if t.get('zone') == 'arm':  # Sehnen folgen den Fingern
+        h = NR[f"wrist.{t['s']}"]; m = np.flatnonzero(G[:, h] > .05); namen = [f"wrist.{t['s']}"] + [f"finger{n}-{g}.{t['s']}" for n in range(1, 6) for g in (1, 2, 3)]
+        if len(m):
+            d = np.stack([abstand(p[m], wolken[n]) for n in namen], 1); v = 1 / (d + .002) ** 4; v /= v.sum(1, keepdims=True); w = G[m, h].copy(); G[m, h] = 0
+            G[np.ix_(m, [NR[n] for n in namen])] += v * w[:, None]
+    if t['s'] and t['schicht'] != 'skeleton':
+        f = NR[f"foot.{t['s']}"]; w = G[:, f].copy(); m = O[f"toe.{t['s']}"]; ri = m - O[f"foot.{t['s']}"]; ri = ri * [1, 0, 1]; ri /= np.linalg.norm(ri)
+        a = weich(((p - m) @ ri + .015) / .03); G[:, f] = w * (1 - a); G[:, NR[f"toe.{t['s']}"]] += w * a
 for t in teile:
     if t['schicht'] != 'skeleton': t['gruppe'], t['zone'] = next((gn, z) for m, gn, z in REGELN if m.search(t['k']))
     t['G'] = gewichte(t)
 for s in 'LR':
     angleichen([t for t in teile if t.get('zone') in ('bein', 'unterbein') and t['s'] == s], .022)
+    
+for t in teile: nachteilen(t)
 
 aus = []
 for t in teile:

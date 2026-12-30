@@ -1,7 +1,14 @@
 // Speichert alles nur auf diesem Gerät (localStorage). Es gibt keinen Server.
 const SCHLUESSEL = 'trainings-app.daten';
 
-const leer = () => ({ version: 1, saetze: [], einstellungen: { vault: '', notiz: '' }, wartetAufBestaetigung: [] });
+const leer = () => ({
+  version: 1,
+  saetze: [],
+  plaene: [],
+  training: null, // laufendes Training: { name, uebungen, stelle, datum }
+  einstellungen: { vault: '', notiz: '', pauseSekunden: 90 },
+  wartetAufBestaetigung: [],
+});
 
 export function laden(ablage = localStorage) {
   const roh = ablage.getItem(SCHLUESSEL);
@@ -9,7 +16,8 @@ export function laden(ablage = localStorage) {
   try {
     const daten = JSON.parse(roh);
     if (daten?.version !== 1 || !Array.isArray(daten.saetze)) throw new Error('Unbekanntes Format');
-    return { ...leer(), ...daten };
+    const basis = leer();
+    return { ...basis, ...daten, einstellungen: { ...basis.einstellungen, ...daten.einstellungen } };
   } catch {
     // Unlesbare Daten nicht verlieren: Kopie behalten, bevor neu begonnen wird.
     ablage.setItem(`${SCHLUESSEL}.defekt.${Date.now()}`, roh);

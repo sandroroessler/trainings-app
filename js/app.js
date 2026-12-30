@@ -1,286 +1,95 @@
+// Start der App, Hauptmenü und Wechsel zwischen den Ansichten
 import * as p from './protokoll.js';
-import { laden, speichern } from './speicher.js';
+import { $, neu, melde, zustand, heute, uebungMit } from './basis.js';
+import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin, starteTraining, beendeTraining } from './uebungen.js';
+import { zeigePlaene, zeigePlan, neuerPlan } from './plaene.js';
+import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
+import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
+import { richteTimerEin } from './timer.js';
 
-const $ = (id) => document.getElementById(id);
-const neu = (tag, text, klasse) => {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (klasse) e.className = klasse;
-  return e;
+function zeigeStart() {
+  const { saetze, plaene, training } = zustand.daten;
+  const montag = p.wochenbeginn(heute());
+  const woche = saetze.filter((s) => s.datum >= montag && s.datum <= heute());
+  const tage = new Set(woche.map((s) => s.datum)).size;
+  $('start-woche').textContent = tage ? `Diese Woche: ${tage === 1 ? '1 Training' : `${tage} Trainings`}, ${woche.length === 1 ? '1 Satz' : `${woche.length} Sätze`}` : 'Diese Woche noch kein Training';
+
+  const block = $('start-training');
+  if (training) {
+    const u = uebungMit(training.uebungen[training.stelle].uebungId);
+    block.replaceChildren(neu('h2', {}, training.name), neu('p', {}, `Übung ${training.stelle + 1} von ${training.uebungen.length}: ${u.name}`),
+      neu('div', { class: 'reihe' }, neu('a', { class: 'knopf betont', href: `#/uebung/${u.id}` }, 'Training fortsetzen'), neu('button', { onclick: beendeTraining }, 'Beenden')));
+  } else if (plaene.length) {
+    block.replaceChildren(neu('h2', {}, 'Training starten'), ...plaene.map((plan) => neu('button', { class: 'plan-start', onclick: () => starteTraining(plan) },
+      neu('strong', {}, plan.name), neu('small', {}, plan.uebungen.length === 1 ? '1 Übung' : `${plan.uebungen.length} Übungen`))));
+  } else {
+    block.replaceChildren(neu('h2', {}, 'Dein erster Trainingsplan'), neu('p', {}, 'Stelle Übungen und Sätze selbst zusammen oder übernimm einen fertigen Vorschlag.'),
+      neu('div', { class: 'reihe' }, neu('button', { class: 'betont', onclick: neuerPlan }, 'Plan erstellen'), neu('a', { class: 'knopf', href: '#/plaene' }, 'Vorschläge')));
+  }
+  $('menue-uebungen').textContent = `${zustand.uebungen.length} Bewegungen in 3D`;
+  $('menue-plaene').textContent = plaene.length ? (plaene.length === 1 ? '1 Plan' : `${plaene.length} Pläne`) : 'Selbst zusammenstellen';
+}
+
+// Adresse #/uebung/kniebeuge … → Ansicht «uebung» mit Kennung
+const ANSICHTEN = {
+  start: { zeige: zeigeStart, reiter: 'start' },
+  uebungen: { zeige: zeigeListe, reiter: 'uebungen' },
+  uebung: { zeige: zeigeUebung, reiter: 'uebungen', zurueck: 'uebungen' },
+  plaene: { zeige: zeigePlaene, reiter: 'plaene' },
+  plan: { zeige: zeigePlan, reiter: 'plaene' },
+  verlauf: { zeige: zeigeVerlauf, reiter: 'verlauf' },
+  mehr: { zeige: zeigeMehr, reiter: 'mehr' },
 };
+let aktuell = {};
+const rollstand = {};
 
-let daten = laden();
-let uebung;
-
-let meldungsUhr;
-function melde(text) {
-  $('meldung').textContent = text;
-  clearTimeout(meldungsUhr);
-  meldungsUhr = setTimeout(() => { $('meldung').textContent = ''; }, 3500);
-}
-
-// Erst speichern, dann übernehmen. So zeigt die App nie etwas an, das nicht gespeichert ist.
-function aendere(aenderung) {
-  const kopie = structuredClone(daten);
-  aenderung(kopie);
-  try {
-    speichern(kopie);
-  } catch {
-    melde('Speichern hat nicht geklappt. Ist der Gerätespeicher voll?');
-    return false;
-  }
-  daten = kopie;
-  zeige();
-  return true;
-}
-
-const heute = () => p.lokalesDatum();
-const ungesendet = () => daten.saetze.filter((s) => !s.gesendet);
-
-function zeigeUebung() {
-  $('uebung-name').textContent = uebung.name;
-  $('uebung-zusatz').textContent = uebung.zusatz;
-  for (const { titel, text } of uebung.technik) $('technik').append(neu('dt', titel), neu('dd', text));
-  for (const [liste, muskeln] of [['muskeln-haupt', uebung.muskeln.haupt], ['muskeln-neben', uebung.muskeln.unterstuetzend]]) {
-    for (const { name, figurTeile } of muskeln) {
-      const zeile = neu('li');
-      const punkte = neu('span', undefined, 'punkte');
-      for (const teil of figurTeile) {
-        const punkt = neu('i');
-        punkt.dataset.teil = teil;
-        punkte.append(punkt);
-      }
-      zeile.append(punkte, neu('span', name));
-      $(liste).append(zeile);
-    }
-  }
-
-  const letzter = daten.saetze.filter((s) => s.uebungId === uebung.id).at(-1) ?? uebung.eingabe;
-  $('gewicht').value = p.formatiereZahl(letzter.gewicht);
-  $('wiederholungen').value = letzter.wiederholungen;
-  $('vault').value = daten.einstellungen.vault;
-  $('notiz').value = daten.einstellungen.notiz;
-}
-
-function satzListe(saetze) {
-  const liste = neu('ol');
-  saetze.forEach((satz, i) => {
-    const zeile = neu('li');
-    const wert = `${p.formatiereZahl(satz.gewicht)} kg × ${satz.wiederholungen}`;
-    const loeschen = neu('button', 'Löschen');
-    loeschen.type = 'button';
-    loeschen.setAttribute('aria-label', `Satz ${i + 1}, ${wert}, löschen`);
-    loeschen.addEventListener('click', () => {
-      if (!confirm(`${wert} löschen?`)) return;
-      aendere((d) => { d.saetze = d.saetze.filter((s) => s.id !== satz.id); });
-    });
-    zeile.append(neu('span', `Satz ${i + 1}`, 'nr'), neu('span', wert, 'wert'), loeschen);
-    liste.append(zeile);
-  });
-  return liste;
-}
-
-function zeige() {
-  const tage = p.gruppiereNachTag(daten.saetze);
-  const saetzeHeute = daten.saetze.filter((s) => s.datum === heute() && s.uebungId === uebung.id);
-  $('satz-titel').textContent = `Satz ${saetzeHeute.length + 1}`;
-
-  const verlauf = $('verlauf');
-  const warOffen = verlauf.querySelector('details')?.open ?? false;
-  verlauf.replaceChildren();
-  if (saetzeHeute.length) verlauf.append(neu('h3', 'Heute'), satzListe(saetzeHeute));
-  const frueher = tage.filter((t) => t.datum !== heute()).reverse();
-  if (frueher.length) {
-    const block = neu('details');
-    block.open = warOffen;
-    block.append(neu('summary', 'Frühere Trainings'));
-    for (const tag of frueher) {
-      for (const u of tag.uebungen) block.append(neu('h3', `${p.formatiereDatum(tag.datum)}, ${u.uebungName}`), satzListe(u.saetze));
-    }
-    verlauf.append(block);
-  }
-
-  // Obsidian
-  const offen = ungesendet();
-  const { vault, notiz } = daten.einstellungen;
-  const bereit = Boolean(vault && notiz);
-  const wartet = daten.wartetAufBestaetigung.length > 0;
-  const knopf = $('obsidian');
-  const aktiv = offen.length > 0 && bereit && !wartet;
-  knopf.setAttribute('aria-disabled', String(!aktiv));
-  if (aktiv) knopf.href = p.obsidianAdresse(daten.einstellungen, p.obsidianText(offen));
-  else knopf.removeAttribute('href');
-  $('rueckfrage').hidden = !wartet;
-  $('obsidian-hinweis').textContent = wartet ? ''
-    : !bereit ? 'Trage zuerst ganz unten das Obsidian-Ziel ein.'
-    : offen.length ? `${offen.length === 1 ? '1 Satz wird' : `${offen.length} Sätze werden`} an «${notiz}» angehängt.`
-    : daten.saetze.length ? 'Alles ist bereits gesendet.' : 'Speichere zuerst einen Satz.';
-}
-
-function verbindeBedienung() {
-  for (const knopf of document.querySelectorAll('.zaehler button')) {
-    knopf.addEventListener('click', () => {
-      const istGewicht = knopf.dataset.feld === 'gewicht';
-      const feld = $(knopf.dataset.feld);
-      const jetzt = (istGewicht ? p.leseGewicht : p.leseWiederholungen)(feld.value) ?? 0;
-      const schritt = Number(knopf.dataset.richtung) * (istGewicht ? uebung.eingabe.gewichtSchritt : 1);
-      const wert = Math.min(istGewicht ? 500 : 999, Math.max(istGewicht ? 0 : 1, Math.round((jetzt + schritt) * 100) / 100));
-      feld.value = p.formatiereZahl(wert);
-    });
-  }
-
-  $('satz-formular').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const gewicht = p.leseGewicht($('gewicht').value);
-    const wiederholungen = p.leseWiederholungen($('wiederholungen').value);
-    $('satz-fehler').textContent = gewicht === null ? 'Gib das Gewicht als Zahl von 0 bis 500 ein, zum Beispiel 12,5.'
-      : wiederholungen === null ? 'Gib die Wiederholungen als ganze Zahl von 1 bis 999 ein.' : '';
-    if (gewicht === null || wiederholungen === null) {
-      $(gewicht === null ? 'gewicht' : 'wiederholungen').focus();
-      return;
-    }
-    document.activeElement?.blur();
-    const jetzt = new Date();
-    const gespeichert = aendere((d) => d.saetze.push({
-      id: `${jetzt.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
-      datum: p.lokalesDatum(jetzt), zeit: jetzt.toISOString(),
-      uebungId: uebung.id, uebungName: uebung.nameImProtokoll, gewicht, wiederholungen, gesendet: false,
-    }));
-    if (gespeichert) melde('Satz gespeichert');
-  });
-
-  $('obsidian').addEventListener('click', (e) => {
-    if ($('obsidian').getAttribute('aria-disabled') === 'true') {
-      e.preventDefault();
-      if (!daten.einstellungen.vault || !daten.einstellungen.notiz) $('vault').focus();
-      return;
-    }
-    // Der Link öffnet Obsidian selbst. Die Rückfrage erscheint erst danach, damit er noch gültig ist.
-    const ids = ungesendet().map((s) => s.id);
-    setTimeout(() => aendere((d) => { d.wartetAufBestaetigung = ids; }), 0);
-  });
-  $('angekommen').addEventListener('click', () => aendere((d) => {
-    const ids = new Set(d.wartetAufBestaetigung);
-    for (const s of d.saetze) if (ids.has(s.id)) s.gesendet = true;
-    d.wartetAufBestaetigung = [];
-  }));
-  $('nicht-angekommen').addEventListener('click', () => {
-    if (aendere((d) => { d.wartetAufBestaetigung = []; })) melde('Prüfe das Obsidian-Ziel und sende nochmals.');
-  });
-  $('kopieren').addEventListener('click', async () => {
-    const ids = new Set(daten.wartetAufBestaetigung);
-    try {
-      await navigator.clipboard.writeText(p.obsidianText(daten.saetze.filter((s) => ids.has(s.id))));
-      melde('Kopiert. Füge den Text in deine Notiz ein.');
-    } catch {
-      melde('Kopieren hat nicht geklappt.');
-    }
-  });
-
-  $('einstellungen').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const vault = $('vault').value.trim();
-    const notiz = p.bereinigeNotizpfad($('notiz').value);
-    $('einstellungen-fehler').textContent = vault && notiz ? '' : 'Fülle beide Felder aus.';
-    if (!vault || !notiz) return;
-    document.activeElement?.blur();
-    if (aendere((d) => { d.einstellungen = { vault, notiz }; })) {
-      $('notiz').value = notiz;
-      melde('Ziel gespeichert');
-    }
-  });
-
-  $('export').addEventListener('click', exportiere);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) zeige(); });
-}
-
-async function exportiere() {
-  const name = `training-sicherung-${heute()}.json`;
-  const datei = new File([JSON.stringify({ exportiertAm: new Date().toISOString(), ...daten }, null, 2)], name, { type: 'application/json' });
-  // Auf dem iPhone öffnet sich das Teilen-Menü mit «In Dateien sichern», sonst ein normaler Download.
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) {
-    try {
-      await navigator.share({ files: [datei] });
-      return;
-    } catch (fehler) {
-      if (fehler.name === 'AbortError') return;
-    }
-  }
-  const link = neu('a');
-  link.href = URL.createObjectURL(datei);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  melde('Sicherung erstellt');
-}
-
-async function starteFigur() {
-  const { erstelleFigur } = await import('./figur.js');
-  const figur = await erstelleFigur($('buehne'), uebung, (text) => { $('phase').textContent = text; });
-  let laeuft = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const setze = () => {
-    figur.setzeLaeuft(laeuft);
-    $('pause').textContent = laeuft ? 'Pause' : 'Weiter';
-  };
-  setze();
-  $('pause').addEventListener('click', () => { laeuft = !laeuft; setze(); });
-  $('lade-hinweis').hidden = true;
-  for (const punkt of document.querySelectorAll('[data-teil]')) punkt.style.background = figur.farbe(punkt.dataset.teil);
-  $('muskeln-zeigen').hidden = false;
-  $('muskeln-zeigen').addEventListener('click', () => {
-    const an = $('muskeln-zeigen').getAttribute('aria-pressed') !== 'true';
-    $('muskeln-zeigen').setAttribute('aria-pressed', String(an));
-    figur.setzeNurTrainierte(an);
-  });
-  $('langsam').addEventListener('click', () => {
-    const an = $('langsam').getAttribute('aria-pressed') !== 'true';
-    $('langsam').setAttribute('aria-pressed', String(an));
-    figur.setzeTempo(an ? 0.4 : 1);
-  });
-}
-
-async function richteOfflineEin() {
-  const status = $('offline-status');
-  // Vorschau am PC: nichts zwischenspeichern, damit Änderungen sofort sichtbar sind.
-  if (location.hostname === 'localhost') {
-    status.textContent = 'Vorschau am PC, ohne Offline-Speicher.';
+function wechsle(erstes = false) {
+  const [, name = 'start', id] = location.hash.split('/').map(decodeURIComponent);
+  const ansicht = Object.hasOwn(ANSICHTEN, name) ? name : 'start';
+  if (aktuell.ansicht) rollstand[aktuell.ansicht] = scrollY;
+  if (ansicht !== 'uebung') verlasseUebung();
+  for (const e of document.querySelectorAll('[data-ansicht]')) e.hidden = e.dataset.ansicht !== ansicht;
+  if (ANSICHTEN[ansicht].zeige(id) === false) {
+    location.replace(`#/${ansicht === 'plan' ? 'plaene' : 'uebungen'}`);
     return;
   }
-  if (!('serviceWorker' in navigator)) {
-    status.textContent = 'Offline-Betrieb geht nur über eine https-Adresse.';
-    return;
+  aktuell = { ansicht, id };
+  for (const a of document.querySelectorAll('#reiter a')) {
+    if (a.dataset.reiter === ANSICHTEN[ansicht].reiter) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   }
-  try {
-    await navigator.serviceWorker.register('sw.js');
-    await navigator.serviceWorker.ready;
-    status.textContent = 'Bereit für den Offline-Betrieb.';
-  } catch {
-    status.textContent = 'Offline-Betrieb konnte nicht eingerichtet werden. Öffne die App nochmals mit Internet.';
-  }
-  navigator.storage?.persist?.().catch(() => {});
+  // In Listen dort weitermachen, wo man war. Alles andere beginnt oben.
+  scrollTo(0, ansicht === 'uebungen' ? rollstand.uebungen ?? 0 : 0);
+  if (!erstes) document.querySelector(`[data-ansicht="${ansicht}"] h1`).focus({ preventScroll: true });
 }
 
 async function start() {
   try {
     const antwort = await fetch('data/uebungen.json');
     if (!antwort.ok) throw new Error(String(antwort.status));
-    uebung = (await antwort.json()).uebungen[0];
+    Object.assign(zustand, await antwort.json());
   } catch {
-    melde('Die Übung konnte nicht geladen werden. Öffne die App nochmals mit Internet.');
+    $('ladefehler').hidden = false;
     return;
   }
-  zeigeUebung();
-  zeige();
-  verbindeBedienung();
+  // Ein vergessenes Training vom Vortag nicht weiterführen
+  if (zustand.daten.training && (zustand.daten.training.datum !== heute() || !zustand.daten.training.uebungen.every((u) => uebungMit(u.uebungId)))) zustand.daten.training = null;
+  $('neuer-plan').addEventListener('click', neuerPlan);
+  $('auswahl-zu').addEventListener('click', () => $('auswahl').close());
+  richteUebungEin();
+  richteVerlaufEin();
+  richteMehrEin();
+  richteTimerEin();
+  const frische = () => {
+    if (aktuell.ansicht === 'uebung') zeigeSaetze();
+    else if (aktuell.ansicht !== 'mehr') ANSICHTEN[aktuell.ansicht].zeige(aktuell.id);
+  };
+  document.addEventListener('daten-geaendert', frische);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) frische(); });
+  addEventListener('hashchange', () => wechsle());
+  history.scrollRestoration = 'manual';
+  wechsle(true);
   richteOfflineEin();
-  try {
-    await starteFigur();
-  } catch (fehler) {
-    console.error(fehler);
-    $('buehne-fehler').hidden = false;
-    $('lade-hinweis').hidden = true;
-    document.querySelector('.steuerung').hidden = true;
-  }
 }
 
-start();
+start().catch((fehler) => { console.error(fehler); melde('Etwas ist schiefgelaufen. Öffne die App nochmals.'); });

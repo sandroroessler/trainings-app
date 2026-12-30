@@ -1,13 +1,14 @@
 // 3D-Figur. Die Bewegung steht in data/uebungen.json, das Aussehen in data/figur/.
 // Hier steht nur, wie das Skelett bewegt und alles gezeichnet wird.
 import * as T from '../lib/three.min.js';
+import { baueBewegung, posenVon, mische } from './bewegung.js';
+import { baueKurzhantel, baueBank, baueMatte } from './geraete.js';
 
 const ORDNER = 'data/figur/';
-const FARBE = { studio: 0x23272d, boden: 0x3a4048, eisen: 0x15181b, griff: 0xc4c8c9 };
+const FARBE = { studio: 0x23272d, boden: 0x3a4048 };
 const ZAHLEN = { i1: Int8Array, i2: Int16Array, u1: Uint8Array, u2: Uint16Array };
 
 const weich = (t) => t * t * (3 - 2 * t);
-const mische = (a, b, t) => a + (b - a) * t;
 const vek = (a) => new T.Vector3(...a);
 
 async function hole(datei, art) {
@@ -16,8 +17,7 @@ async function hole(datei, art) {
   return antwort[art]();
 }
 
-export async function erstelleFigur(buehne, uebung, beiPhase) {
-  const plan = uebung.animation;
+export async function erstelleFigur(buehne, beiPhase) {
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -71,10 +71,9 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
   const skelett = new T.Skeleton(liste);
 
   // Netze. Jeder Punkt kennt seine Muskelgruppe, die Farben stehen in figur.json.
-  const trainiert = uebung.muskeln.haupt.flatMap((m) => m.figurTeile);
   const uniforms = {
     farben: { value: bau.gruppen.map((g) => new T.Color(g.farbe)) },
-    betont: { value: bau.gruppen.map((g) => Number(trainiert.includes(g.name))) },
+    betont: { value: bau.gruppen.map(() => 0) },
     nurTrainierte: { value: 0 },
   };
   const material = new T.MeshStandardMaterial({ roughness: 0.5 });
@@ -144,149 +143,71 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
     szene.add(m);
   }
 
-  // Ruhelage der Glieder ausmessen
-  const HUEFTE = new T.Vector3(0, ruhe['upperleg01.L'].y, ruhe['upperleg01.L'].z);
-  const basis = (y, z) => {
-    const b = y.clone().normalize();
-    const c = z.clone().addScaledVector(b, -z.dot(b)).normalize();
-    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(b.clone().cross(c), b, c));
-  };
-  const zwischen = (a, b) => ruhe[b].clone().sub(ruhe[a]);
-  const VORNE = new T.Vector3(0, 0, 1);
-  const seiten = ['L', 'R'].map((n) => {
-    const s = n === 'L' ? 1 : -1;
-    const r = (k) => `${k}.${n}`;
-    const oberarm = zwischen(r('upperarm01'), r('lowerarm01'));
-    const unterarm = zwischen(r('lowerarm01'), r('wrist'));
-    const arm = oberarm.clone().add(unterarm);
-    const ellbogenPol = oberarm.clone().addScaledVector(arm, -oberarm.dot(arm) / arm.lengthSq());
-    const handRichtung = zwischen(r('wrist'), r('finger3-1')).normalize();
-    const quer = zwischen(r('finger5-1'), r('finger2-1'));
-    const flaeche = handRichtung.clone().cross(quer).normalize();
-    if (flaeche.dot(zwischen(r('finger3-1'), r('finger3-3'))) < 0) flaeche.negate();
-    return {
-      s, r, oberarm, unterarm, handRichtung, flaeche, quer,
-      laengen: {
-        oberarm: oberarm.length(), unterarm: unterarm.length(),
-        oberschenkel: zwischen(r('upperleg01'), r('lowerleg01')).length(),
-        unterschenkel: zwischen(r('lowerleg01'), r('foot')).length(),
-      },
-      basisOberarm: basis(oberarm, ellbogenPol).invert(),
-      basisUnterarm: basis(unterarm, ellbogenPol).invert(),
-      basisHand: basis(handRichtung, flaeche).invert(),
-      basisOberschenkel: basis(zwischen(r('upperleg01'), r('lowerleg01')), VORNE).invert(),
-      basisUnterschenkel: basis(zwischen(r('lowerleg01'), r('foot')), VORNE).invert(),
-      fussWinkel: s * bau.fussWinkel,
-      fingerAchse: handRichtung.clone().cross(flaeche).normalize(),
-    };
-  });
-
-  const rumpf = new T.Group(); // bewegt sich starr mit Becken und Brustkorb
-  szene.add(rumpf);
-  if (plan.geraet?.typ === 'kurzhantel-senkrecht') rumpf.add(baueKurzhantel(plan.geraet));
-
-  // Dreht einen Knochen auf eine Lage im Raum
-  const eltern = new T.Quaternion();
-  const drehe = (name, lage) => {
-    const k = knochen[name];
-    k.parent.getWorldQuaternion(eltern);
-    k.quaternion.copy(eltern.invert()).multiply(lage);
-    k.updateMatrixWorld(true);
-  };
-  const ort = (name) => knochen[name].getWorldPosition(new T.Vector3());
-  // Knie oder Ellbogen zwischen zwei festen Punkten
-  const gelenk = (a, b, l1, l2, pol) => {
-    const achse = b.clone().sub(a);
-    const d = Math.min(achse.length(), l1 + l2 - 1e-4);
-    achse.normalize();
-    const quer = pol.clone().addScaledVector(achse, -pol.dot(achse)).normalize();
-    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
-    return a.clone().addScaledVector(achse, x).addScaledVector(quer, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
-  };
-  const X = new T.Vector3(1, 0, 0);
-  const Y = new T.Vector3(0, 1, 0);
-
-  for (const t of seiten) {
-    const beuge = new T.Quaternion().setFromAxisAngle(t.fingerAchse, (plan.haende.griffGrad * Math.PI) / 180);
-    // Daumen neben die Handfläche stellen, damit er den Hantelkopf umfasst
-    const seitlich = t.fingerAchse.clone().multiplyScalar(Math.sign(t.fingerAchse.dot(t.quer)));
-    const drehsinn = Math.sign(t.flaeche.clone().cross(seitlich).dot(t.handRichtung));
-    knochen[t.r('finger1-1')].quaternion.setFromAxisAngle(t.handRichtung, (drehsinn * plan.haende.daumenGrad * Math.PI) / 180);
-    for (const f of [2, 3, 4, 5]) for (const g of [1, 2, 3]) knochen[t.r(`finger${f}-${g}`)].quaternion.copy(beuge);
-  }
-
-  const setzePose = (pose) => {
-    const neigung = (pose.neigungGrad * Math.PI) / 180;
-    const lage = new T.Quaternion().setFromAxisAngle(X, neigung);
-    rumpf.position.set(0, pose.huefteHoehe, pose.huefteTiefe);
-    rumpf.quaternion.copy(lage);
-    rumpf.updateMatrixWorld(true);
-    wurzel.quaternion.copy(lage);
-    wurzel.position.copy(ruhe.root).sub(HUEFTE).applyQuaternion(lage).add(rumpf.position);
-    // Der Blick bleibt nach vorne gerichtet
-    for (const [name, anteil] of [['neck01', 0.2], ['neck02', 0.2], ['neck03', 0.15], ['head', 0.2]]) {
-      knochen[name].quaternion.setFromAxisAngle(X, -neigung * anteil);
+  const bewegung = baueBewegung(bau, knochen, ruhe);
+  let geraete = [];
+  // Feste Geräte stehen im Raum, Hanteln hängen an Hand oder Becken und bewegen sich mit.
+  const stelleBereit = (liste = []) => {
+    for (const g of geraete) {
+      g.removeFromParent();
+      g.traverse((o) => o.geometry?.dispose());
     }
-    wurzel.updateMatrixWorld(true);
-    const imRumpf = (a, s) => new T.Vector3(a[0] * s, a[1], a[2]).applyQuaternion(lage);
+    geraete = liste.flatMap((g) => {
+      if (g.typ === 'bank') { const b = baueBank(g); szene.add(b); return b; }
+      if (g.typ === 'matte') { const m = baueMatte(g); szene.add(m); return m; }
+      if (g.typ === 'hantel-am-becken') {
+        const h = baueKurzhantel(g.laenge, g.radius);
+        h.position.copy(ruhe.root).add(vek(g.position));
+        if (g.quer) h.rotation.z = Math.PI / 2;
+        h.position.sub(ruhe.root);
+        wurzel.add(h);
+        return h;
+      }
+      if (g.typ === 'hantel-in-beiden-haenden') {
+        const h = baueKurzhantel(g.laenge ?? 0.27, g.radius ?? 0.06);
+        h.userData.haelt = true;
+        szene.add(h);
+        return h;
+      }
+      return bewegung.seiten.filter((t) => g.typ === 'kurzhanteln' || g.seite === t.n).map((t) => {
+        const h = baueKurzhantel(g.laenge, g.radius);
+        h.position.copy(t.handRichtung).multiplyScalar(0.088).addScaledVector(t.flaeche, 0.032);
+        h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), t.fingerAchse);
+        knochen[t.r('wrist')].add(h);
+        return h;
+      });
+    });
+  };
 
-    for (const t of seiten) {
-      const { s, r, laengen } = t;
-      const winkel = (s * plan.fuesse.drehungGrad * Math.PI) / 180;
-      const zehen = new T.Vector3(Math.sin(winkel), 0, Math.cos(winkel));
-      const knoechel = new T.Vector3((s * plan.fuesse.abstand) / 2, ruhe[r('foot')].y, ruhe[r('foot')].z);
-      const huefte = ort(r('upperleg01'));
-      const knie = gelenk(huefte, knoechel, laengen.oberschenkel, laengen.unterschenkel, zehen);
-      const vorne = zehen.clone().add(new T.Vector3(0, 0.9 * (1 - (pose.huefteHoehe - 0.45) * 2), 0));
-      const ober = basis(knie.clone().sub(huefte), vorne).multiply(t.basisOberschenkel);
-      drehe(r('halbHuefte'), lage.clone().slerp(ober, 0.5));
-      drehe(r('upperleg01'), ober);
-      const unter = basis(knoechel.clone().sub(knie), zehen).multiply(t.basisUnterschenkel);
-      drehe(r('halbKnie'), ober.clone().slerp(unter, 0.5));
-      drehe(r('lowerleg01'), unter);
-      drehe(r('foot'), new T.Quaternion().setFromAxisAngle(Y, winkel - t.fussWinkel));
-
-      const schulter = ort(r('upperarm01'));
-      const hand = imRumpf(plan.haende.position, s).add(rumpf.position);
-      const pol = imRumpf(plan.haende.ellbogenRichtung, s);
-      const ellbogen = gelenk(schulter, hand, laengen.oberarm, laengen.unterarm, pol);
-      const armPol = ellbogen.clone().sub(schulter).normalize().sub(hand.clone().sub(ellbogen).normalize());
-      const oberarm = basis(ellbogen.clone().sub(schulter), armPol).multiply(t.basisOberarm);
-      drehe(r('halbSchulter'), lage.clone().slerp(oberarm, 0.5));
-      drehe(r('upperarm01'), oberarm);
-      const unterRichtung = hand.clone().sub(ellbogen).normalize();
-      const unterarm = basis(unterRichtung, armPol).multiply(t.basisUnterarm);
-      const handLage = basis(imRumpf(plan.haende.richtung, s), imRumpf(plan.haende.handflaeche, s)).multiply(t.basisHand);
-      // Verdrehung der Hand zur Hälfte auf den Unterarm verteilen, wie bei Elle und Speiche
-      const rest = handLage.clone().multiply(unterarm.clone().invert());
-      const laengs = rest.x * unterRichtung.x + rest.y * unterRichtung.y + rest.z * unterRichtung.z;
-      let dreh = 2 * Math.atan2(laengs, rest.w);
-      if (dreh > Math.PI) dreh -= 2 * Math.PI;
-      if (dreh < -Math.PI) dreh += 2 * Math.PI;
-      const verdreht = (anteil) => new T.Quaternion().setFromAxisAngle(unterRichtung, dreh * anteil).multiply(unterarm);
-      drehe(r('halbEllbogen'), oberarm.clone().slerp(verdreht(0.15), 0.5));
-      drehe(r('lowerarm01'), verdreht(0.15));
-      drehe(r('lowerarm02'), verdreht(0.75));
-      drehe(r('wrist'), handLage);
-    }
+  // Eine Hantel in beiden Händen: Der obere Kopf liegt auf den Handflächen, der Griff hängt zwischen den Händen.
+  const fuehreHantel = () => {
+    const hantel = geraete.find((g) => g.userData.haelt);
+    if (!hantel) return;
+    const [l, r] = bewegung.seiten.map((t) => {
+      const k = knochen[t.r('wrist')];
+      const lage = k.getWorldQuaternion(new T.Quaternion());
+      const flaeche = t.flaeche.clone().applyQuaternion(lage);
+      return { ort: k.getWorldPosition(new T.Vector3()).add(t.handRichtung.clone().applyQuaternion(lage).multiplyScalar(0.085)).addScaledVector(flaeche, 0.03), flaeche };
+    });
+    const achse = l.flaeche.add(r.flaeche).setX(0).normalize();
+    hantel.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), achse);
+    hantel.position.copy(l.ort).add(r.ort).multiplyScalar(0.5).addScaledVector(achse, -0.055);
   };
 
   // Ablauf
-  const dauer = plan.phasen.reduce((summe, p) => summe + p.sekunden, 0);
+  let plan;
+  let posen;
+  let dauer = 1;
   let zeit = 0;
   let phasenIndex = -1;
   const poseBei = (sekunden) => {
     let rest = sekunden % dauer;
     let i = 0;
     while (rest >= plan.phasen[i].sekunden && i < plan.phasen.length - 1) rest -= plan.phasen[i++].sekunden;
-    const von = i === 0 ? plan.start : plan.phasen[i - 1].ziel;
-    const nach = plan.phasen[i].ziel;
-    const anteil = weich(Math.min(1, rest / plan.phasen[i].sekunden));
     if (i !== phasenIndex) {
       phasenIndex = i;
       beiPhase(plan.phasen[i].text);
     }
-    return Object.fromEntries(Object.keys(nach).map((k) => [k, mische(von[k], nach[k], anteil)]));
+    return mische(posen[i], posen[i + 1], weich(Math.min(1, rest / plan.phasen[i].sekunden)));
   };
 
   // Drehen mit dem Finger, der Maus oder den Pfeiltasten
@@ -318,7 +239,6 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
   leinwand.addEventListener('pointercancel', loslassen);
   leinwand.tabIndex = 0;
   leinwand.setAttribute('role', 'img');
-  leinwand.setAttribute('aria-label', `3D-Figur zeigt: ${uebung.nameImProtokoll}. Mit Finger oder Pfeiltasten drehen.`);
   leinwand.addEventListener('keydown', (e) => {
     const schritt = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
     if (!schritt) return;
@@ -329,7 +249,24 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
   });
 
   let abstand = 5;
-  let mitte = 0.86;
+  const ziel = new T.Vector3(0, 0.86, 0);
+  let bildmitte = 0.86;
+  let hoehe = 2;
+  let breite = 1.15;
+  // Bildausschnitt so wählen, dass die ganze Bewegung aus jeder Richtung Platz hat
+  const messeAusschnitt = () => {
+    const kasten = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+    for (const p of posen) {
+      bewegung.setzePose(p);
+      for (const o of bewegung.umfang()) {
+        [o.x, o.y, o.z].forEach((w, i) => { kasten[2 * i] = Math.min(kasten[2 * i], w); kasten[2 * i + 1] = Math.max(kasten[2 * i + 1], w); });
+      }
+    }
+    const [x0, x1, , y1, z0, z1] = kasten;
+    ziel.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    hoehe = Math.max(1.15, y1 + 0.36);
+    breite = Math.max(1.1, Math.hypot((x1 - x0) / 2, (z1 - z0) / 2) * 2 + 0.3);
+  };
   const passeGroesseAn = () => {
     const { clientWidth: b, clientHeight: h } = buehne;
     if (!b || !h) return;
@@ -340,9 +277,10 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
     // Die Figur füllt den Platz unter dem Titel, der Titel bleibt frei.
     const titel = buehne.querySelector('header').getBoundingClientRect().bottom - buehne.getBoundingClientRect().top;
     const frei = Math.max(h * 0.5, h - titel);
-    const meterHoch = Math.max((2.0 * h) / frei, 1.15 / kamera.aspect);
+    const meterHoch = Math.max((hoehe * h) / frei, breite / kamera.aspect);
     abstand = meterHoch / 2 / halb;
-    mitte = 0.86 + ((h - frei) / 2) * (meterHoch / h);
+    // Hohe Übungen füllen den freien Platz, flache liegen in dessen Mitte
+    bildmitte = hoehe / 2 - 0.11 + ((h - frei) / 2) * (meterHoch / h);
     neuZeichnen = true;
   };
   new ResizeObserver(passeGroesseAn).observe(buehne);
@@ -358,7 +296,7 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
   renderer.setAnimationLoop((jetzt) => {
     const schritt = Math.min(0.1, (jetzt - letzte) / 1000);
     letzte = jetzt;
-    if (!sichtbar) return;
+    if (!sichtbar || !plan) return;
     if (!finger && Math.abs(schwung) > 0.0005) {
       drehung += schwung;
       schwung *= 0.92;
@@ -367,48 +305,46 @@ export async function erstelleFigur(buehne, uebung, beiPhase) {
     if (laeuft) zeit += schritt * tempo;
     if (!laeuft && !neuZeichnen) return;
     neuZeichnen = false;
-    setzePose(poseBei(zeit));
-    kamera.position.set(
-      Math.sin(drehung) * Math.cos(kipp) * abstand,
-      mitte + Math.sin(kipp) * abstand,
-      Math.cos(drehung) * Math.cos(kipp) * abstand,
-    );
-    kamera.lookAt(0, mitte, 0);
+    bewegung.setzePose(poseBei(zeit));
+    fuehreHantel();
+    ziel.y = bildmitte;
+    kamera.position.set(Math.sin(drehung) * Math.cos(kipp), Math.sin(kipp), Math.cos(drehung) * Math.cos(kipp)).multiplyScalar(abstand).add(ziel);
+    kamera.lookAt(ziel);
+    sonne.position.set(ziel.x + 2, 4.2, ziel.z + 2.8);
+    sonne.target.position.set(ziel.x, 0.3, ziel.z);
+    sonne.target.updateMatrixWorld();
     renderer.render(szene, kamera);
   });
 
   return {
+    zeigeUebung(uebung) {
+      plan = uebung.animation;
+      posen = posenVon(plan);
+      dauer = plan.phasen.reduce((summe, p) => summe + p.sekunden, 0);
+      zeit = 0;
+      phasenIndex = -1;
+      schwung = 0;
+      drehung = ((plan.blickwinkel ?? 45) * Math.PI) / 180;
+      kipp = 0.12;
+      const trainiert = uebung.muskeln.haupt.flatMap((m) => m.figurTeile);
+      uniforms.betont.value = bau.gruppen.map((g) => Number(trainiert.includes(g.name)));
+      bewegung.setzeGriff(plan.griff ?? 'locker');
+      stelleBereit(plan.geraete);
+      messeAusschnitt();
+      passeGroesseAn();
+      leinwand.setAttribute('aria-label', `3D-Figur zeigt: ${uebung.nameImProtokoll}. Mit Finger oder Pfeiltasten drehen.`);
+    },
+    // Für Tests und Vorschaubilder: eine bestimmte Stelle der Bewegung zeigen
+    zeigeStelle(sekunden, winkelGrad) {
+      zeit = sekunden;
+      if (winkelGrad !== undefined) drehung = (winkelGrad * Math.PI) / 180;
+      neuZeichnen = true;
+    },
     setzeLaeuft(wert) { laeuft = wert; neuZeichnen = true; },
     setzeTempo(wert) { tempo = wert; },
     farbe: (name) => bau.gruppen.find((g) => g.name === name).farbe,
     setzeNurTrainierte(wert) { uniforms.nurTrainierte.value = wert ? 1 : 0; neuZeichnen = true; },
   };
-}
-
-function baueKurzhantel({ position, laenge, radius }) {
-  const hantel = new T.Group();
-  hantel.position.set(...position);
-  const eisen = new T.MeshStandardMaterial({ color: FARBE.eisen, roughness: 0.55, metalness: 0.15 });
-  const chrom = new T.MeshStandardMaterial({ color: FARBE.griff, roughness: 0.28, metalness: 0.9 });
-  const teil = (g, m, y) => {
-    const n = new T.Mesh(g, m);
-    n.position.y = y;
-    n.castShadow = true;
-    n.receiveShadow = true;
-    hantel.add(n);
-  };
-  const kopf = laenge * 0.29;
-  const griff = laenge / 2 - kopf;
-  teil(new T.LatheGeometry([[0.0135, -griff], [0.0135, -griff * 0.75], [0.0165, 0], [0.0135, griff * 0.75], [0.0135, griff]]
-    .map(([r, y]) => new T.Vector2(r, y)), 24), chrom, 0);
-  // Sechskant-Köpfe mit gebrochenen Kanten
-  const k = kopf / 2;
-  const f = radius * 0.16;
-  const form = new T.LatheGeometry([[0, -k], [radius - f, -k], [radius - f, -k], [radius, -k + f], [radius, -k + f],
-    [radius, k - f], [radius, k - f], [radius - f, k], [radius - f, k], [0, k]].map(([r, y]) => new T.Vector2(r, y)), 6);
-  eisen.flatShading = true;
-  for (const y of [-1, 1]) teil(form, eisen, y * (griff + k));
-  return hantel;
 }
 
 // Dunkles Studio: Der Boden läuft ohne sichtbare Kante in den Hintergrund aus.

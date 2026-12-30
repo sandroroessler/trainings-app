@@ -1,0 +1,101 @@
+// Einstellungen, Sicherung und Offline-Betrieb
+import * as p from './protokoll.js';
+import { $, neu, aendere, melde, zustand, heute } from './basis.js';
+
+export function zeigeMehr() {
+  const { vault, notiz, pauseSekunden } = zustand.daten.einstellungen;
+  $('vault').value = vault;
+  $('notiz').value = notiz;
+  $('pause-dauer').value = String(pauseSekunden);
+}
+
+async function exportiere() {
+  const name = `training-sicherung-${heute()}.json`;
+  const datei = new File([JSON.stringify({ exportiertAm: new Date().toISOString(), ...zustand.daten }, null, 2)], name, { type: 'application/json' });
+  // Auf dem iPhone öffnet sich das Teilen-Menü mit «In Dateien sichern», sonst ein normaler Download.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) {
+    try {
+      await navigator.share({ files: [datei] });
+      return;
+    } catch (fehler) {
+      if (fehler.name === 'AbortError') return;
+    }
+  }
+  const link = neu('a', { href: URL.createObjectURL(datei), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  melde('Sicherung erstellt');
+}
+
+async function lies(datei) {
+  let sicherung;
+  try {
+    if (datei.size > 20e6) throw new Error('zu gross');
+    sicherung = p.leseSicherung(await datei.text());
+  } catch {
+    $('import-ergebnis').textContent = 'Diese Datei ist keine Sicherung dieser App. Es wurde nichts geändert.';
+    return;
+  }
+  const neuStand = p.fuehreZusammen(zustand.daten, sicherung);
+  const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neuePlaene === 1 ? '1 neuer Plan' : `${neuStand.neuePlaene} neue Pläne`}`;
+  if (!neuStand.neueSaetze && !neuStand.neuePlaene) {
+    $('import-ergebnis').textContent = 'Alles aus dieser Sicherung ist schon in der App.';
+    return;
+  }
+  if (!confirm(`${anzahl} gefunden. Hinzufügen? Deine vorhandenen Einträge bleiben unverändert.`)) return;
+  if (aendere(() => neuStand.daten)) {
+    $('import-ergebnis').textContent = `${anzahl} hinzugefügt.${sicherung.uebersprungen ? ` ${sicherung.uebersprungen} unlesbare Einträge wurden ausgelassen.` : ''}`;
+  }
+}
+
+export function richteMehrEin() {
+  $('export').addEventListener('click', exportiere);
+  $('import').addEventListener('click', () => $('import-datei').click());
+  $('import-datei').addEventListener('change', async (e) => {
+    const [datei] = e.target.files;
+    if (datei) await lies(datei);
+    e.target.value = '';
+  });
+  $('pause-dauer').addEventListener('change', (e) => {
+    if (aendere((d) => { d.einstellungen.pauseSekunden = Number(e.target.value); })) melde('Pausendauer gespeichert');
+  });
+  $('einstellungen').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const vault = $('vault').value.trim();
+    const notiz = p.bereinigeNotizpfad($('notiz').value);
+    $('einstellungen-fehler').textContent = vault && notiz ? '' : 'Fülle beide Felder aus.';
+    if (!vault || !notiz) return;
+    document.activeElement?.blur();
+    if (aendere((d) => { Object.assign(d.einstellungen, { vault, notiz }); })) melde('Ziel gespeichert');
+  });
+}
+
+export async function richteOfflineEin() {
+  const status = $('offline-status');
+  // Vorschau am PC: nichts zwischenspeichern, damit Änderungen sofort sichtbar sind.
+  if (location.hostname === 'localhost') {
+    status.textContent = 'Vorschau am PC, ohne Offline-Speicher.';
+    return;
+  }
+  if (!('serviceWorker' in navigator)) {
+    status.textContent = 'Offline-Betrieb geht nur über eine https-Adresse.';
+    return;
+  }
+  try {
+    const anmeldung = await navigator.serviceWorker.register('sw.js');
+    anmeldung.addEventListener('updatefound', () => {
+      const neue = anmeldung.installing;
+      neue?.addEventListener('statechange', () => {
+        if (neue.state === 'installed' && navigator.serviceWorker.controller) {
+          status.textContent = 'Eine neue Version ist geladen. Schliesse die App ganz und öffne sie nochmals.';
+          melde('Neue Version geladen. App schliessen und neu öffnen.');
+        }
+      });
+    });
+    await navigator.serviceWorker.ready;
+    status.textContent = 'Bereit für den Offline-Betrieb.';
+  } catch {
+    status.textContent = 'Offline-Betrieb konnte nicht eingerichtet werden. Öffne die App nochmals mit Internet.';
+  }
+  navigator.storage?.persist?.().catch(() => {});
+}

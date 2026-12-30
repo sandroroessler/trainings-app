@@ -1,8 +1,9 @@
 # Training
 
-Kleine Trainings-App fürs iPhone. Testversion mit einer Übung.
+Kleine Trainings-App fürs iPhone: 26 Übungen mit 3D-Figur, eigene Trainingspläne, Pausen-Timer, Fortschritt und Sicherung. Läuft offline und ohne Konto.
 
-- **Übungen:** stehen in `data/uebungen.json`, getrennt vom Code. Die Testversion zeigt nur die erste. Vor weiteren Übungen braucht die App noch eine Auswahl.
+- **Übungen:** stehen in `data/uebungen.json`, getrennt vom Code. Jede Übung hat Technik, Muskeln, Eingabeart (`messung`: `gewicht`, `koerper` oder `zeit`) und Bewegung (`start` und `phasen`). Das Format der Haltungen erklärt `js/bewegung.js`. Am Ende stehen die Vorschläge für Trainingspläne.
+- **Neue Übung:** in `data/uebungen.json` ergänzen, unter `werkzeuge/pruefen.html` ansehen, ein Vorschaubild `data/vorschau/<id>.webp` (160 × 160) ablegen und dieses in die Liste in `sw.js` eintragen.
 - **Nach jeder Änderung:** in `sw.js` die Zahl bei `VERSION` um 1 erhöhen. Sonst zeigt das iPhone die alte Fassung.
 - **Trainingsdaten:** bleiben auf dem Gerät. Sie gehören nie in diesen Ordner.
 - **Figur:** `data/figur/` entsteht aus `ecorche.glb` mit `werkzeuge/1_vereinfachen.mjs` und danach `werkzeuge/2_figur_bauen.py`. Die Farben der Muskelgruppen stehen in `data/figur/figur.json`.

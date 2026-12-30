@@ -2,48 +2,1106 @@
   "uebungen": [
     {
       "id": "kniebeuge-kurzhantel-brust",
+      "gruppe": "Beine",
       "name": "Kniebeuge",
       "zusatz": "Kurzhantel vor der Brust",
-      "nameImProtokoll": "Kniebeuge mit Kurzhantel vor der Brust",
+      "nameImProtokoll": "Kniebeuge, Kurzhantel vor der Brust",
+      "messung": "gewicht",
       "technik": [
-        { "titel": "Stand", "text": "Füsse etwa schulterbreit, Zehen leicht nach aussen." },
-        { "titel": "Hantel", "text": "Senkrecht und nah an der Brust halten, Ellbogen zeigen nach unten." },
-        { "titel": "Runter", "text": "Einatmen, Bauch anspannen, Hüfte nach hinten und unten führen." },
-        { "titel": "Knie", "text": "Sie zeigen in dieselbe Richtung wie die Zehen und fallen nicht nach innen." },
-        { "titel": "Tiefe", "text": "Nur so tief, wie die Fersen am Boden bleiben und der Rücken gerade bleibt." },
-        { "titel": "Hoch", "text": "Über den ganzen Fuss hochdrücken und dabei ausatmen." }
+        {"titel": "Stand", "text": "Füsse etwa schulterbreit, Zehen leicht nach aussen."},
+        {"titel": "Hantel", "text": "Senkrecht und nah an der Brust halten, Ellbogen zeigen nach unten."},
+        {"titel": "Runter", "text": "Einatmen, Bauch anspannen, Hüfte nach hinten und unten führen."},
+        {"titel": "Knie", "text": "Sie zeigen in dieselbe Richtung wie die Zehen und fallen nicht nach innen."},
+        {"titel": "Tiefe", "text": "Nur so tief, wie die Fersen am Boden bleiben und der Rücken gerade bleibt."},
+        {"titel": "Hoch", "text": "Über den ganzen Fuss hochdrücken und dabei ausatmen."}
       ],
       "muskeln": {
-        "haupt": [
-          { "name": "Oberschenkel vorne (Quadrizeps)", "figurTeile": ["quadrizeps"] },
-          { "name": "Gesäss", "figurTeile": ["gesaess"] }
-        ],
+        "haupt": [{"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]}, {"name": "Gesäss", "figurTeile": ["gesaess"]}],
         "unterstuetzend": [
-          { "name": "Oberschenkel innen", "figurTeile": ["adduktoren"] },
-          { "name": "Bauch und unterer Rücken", "figurTeile": ["bauch", "schraege", "ruecken_unten"] },
-          { "name": "Oberer Rücken und Arme (Hantel halten)", "figurTeile": ["trapez", "bizeps", "unterarme"] }
+          {"name": "Oberschenkel innen", "figurTeile": ["adduktoren"]},
+          {"name": "Bauch", "figurTeile": ["bauch"]},
+          {"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]},
+          {"name": "Oberarm vorne (Bizeps)", "figurTeile": ["bizeps"]},
+          {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}
         ]
       },
-      "eingabe": { "gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10 },
+      "eingabe": {"gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10},
       "animation": {
-        "fuesse": { "abstand": 0.38, "drehungGrad": 20 },
-        "geraet": { "typ": "kurzhantel-senkrecht", "position": [0, 0.315, 0.225], "laenge": 0.27, "radius": 0.068 },
-        "haende": {
-          "position": [0.09, 0.3, 0.185],
-          "richtung": [-0.1, 0.9, 0.28],
-          "handflaeche": [-1, 0, 0],
-          "ellbogenRichtung": [0.3, -1, -0.2],
-          "griffGrad": 14,
-          "daumenGrad": 40
+        "griff": "kopf",
+        "geraete": [{"typ": "hantel-am-becken", "laenge": 0.27, "radius": 0.068, "position": [0, 0.315, 0.225]}],
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 1,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.225, 0, 0.12], "zehen": 20, "knie": [0.36, 0, 1]},
+          "arm": {"bezug": "rumpf", "hand": [0.09, 0.3, 0.185], "ellbogen": [0.3, -1, -0.2], "finger": [-0.1, 0.9, 0.28], "flaeche": [-1, 0, 0]}
         },
-        "start": { "huefteHoehe": 0.945, "huefteTiefe": 0, "neigungGrad": 1 },
         "phasen": [
-          { "text": "Runter, einatmen", "sekunden": 2.2, "ziel": { "huefteHoehe": 0.48, "huefteTiefe": -0.21, "neigungGrad": 27 } },
-          { "text": "Kurz halten", "sekunden": 0.5, "ziel": { "huefteHoehe": 0.48, "huefteTiefe": -0.21, "neigungGrad": 27 } },
-          { "text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": { "huefteHoehe": 0.945, "huefteTiefe": 0, "neigungGrad": 1 } },
-          { "text": "Aufrecht stehen", "sekunden": 0.7, "ziel": { "huefteHoehe": 0.945, "huefteTiefe": 0, "neigungGrad": 1 } }
+          {"text": "Runter, einatmen", "sekunden": 2.2, "ziel": {"becken": [0.47, -0.21], "neigung": 27, "kopf": -20}},
+          {"text": "Kurz halten", "sekunden": 0.5, "ziel": {"becken": [0.47, -0.21], "neigung": 27, "kopf": -20}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": {}},
+          {"text": "Aufrecht stehen", "sekunden": 0.7, "ziel": {}}
         ]
       }
+    },
+    {
+      "id": "kniebeuge-frei",
+      "gruppe": "Beine",
+      "name": "Kniebeuge",
+      "zusatz": "ohne Gewicht",
+      "nameImProtokoll": "Kniebeuge, ohne Gewicht",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Stand", "text": "Füsse etwa schulterbreit, Zehen leicht nach aussen."},
+        {"titel": "Arme", "text": "Beim Absenken nach vorne strecken, das hilft beim Gleichgewicht."},
+        {"titel": "Runter", "text": "Einatmen und die Hüfte nach hinten führen, wie auf einen Stuhl."},
+        {"titel": "Knie", "text": "Sie zeigen in Richtung der Zehen."},
+        {"titel": "Hoch", "text": "Ausatmen und über den ganzen Fuss hochdrücken."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]}, {"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Oberschenkel innen", "figurTeile": ["adduktoren"]},
+          {"name": "Bauch", "figurTeile": ["bauch"]},
+          {"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]}
+        ]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 15},
+      "animation": {
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.225, 0, 0.12], "zehen": 20, "knie": [0.36, 0, 1]},
+          "arm": {"ober": [0.1, -1, 0.05], "unter": [0.05, -1, 0.15], "flaeche": [-0.6, -0.8, 0]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 2, "ziel": {"becken": [0.47, -0.22], "neigung": 34, "kopf": -24, "arm": {"ober": [0.12, 0.1, 1], "unter": [0, 0.05, 1]}}},
+          {"text": "Kurz halten", "sekunden": 0.4, "ziel": {"becken": [0.47, -0.22], "neigung": 34, "kopf": -24, "arm": {"ober": [0.12, 0.1, 1], "unter": [0, 0.05, 1]}}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {}},
+          {"text": "Aufrecht stehen", "sekunden": 0.6, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "ausfallschritt-rueckwaerts",
+      "gruppe": "Beine",
+      "name": "Ausfallschritt rückwärts",
+      "zusatz": "mit Kurzhanteln",
+      "nameImProtokoll": "Ausfallschritt rückwärts, mit Kurzhanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Aufrecht, Füsse hüftbreit, Hanteln seitlich hängen lassen."},
+        {"titel": "Schritt", "text": "Einen grossen Schritt nach hinten machen und auf dem Fussballen aufsetzen."},
+        {"titel": "Runter", "text": "Senkrecht absenken, bis das hintere Knie knapp über dem Boden ist."},
+        {"titel": "Vorne", "text": "Der vordere Fuss bleibt ganz am Boden, das Knie zeigt zu den Zehen."},
+        {"titel": "Hoch", "text": "Über den vorderen Fuss hochdrücken, dann Seite wechseln."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]}, {"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]},
+          {"name": "Oberschenkel innen", "figurTeile": ["adduktoren"]},
+          {"name": "Waden", "figurTeile": ["waden"]},
+          {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}
+        ]
+      },
+      "eingabe": {"gewicht": 8, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 65,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.1, 0, 0.12], "zehen": 4, "knie": [0.05, 0, 1]},
+          "arm": {"ober": [0.1, -1, -0.02], "unter": [0.05, -1, 0.1], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {
+            "text": "Zurück und runter, einatmen",
+            "sekunden": 2,
+            "ziel": {"becken": [0.5, -0.22], "neigung": 8, "beinL": {}, "beinR": {"fuss": [0.1, 0, -0.55], "zehen": 0, "kippe": 62}}
+          },
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.5, -0.22], "neigung": 8, "beinL": {}, "beinR": {"fuss": [0.1, 0, -0.55], "zehen": 0, "kippe": 62}}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": {}},
+          {"text": "Seite wechseln", "sekunden": 0.5, "ziel": {}},
+          {
+            "text": "Zurück und runter, einatmen",
+            "sekunden": 2,
+            "ziel": {"becken": [0.5, -0.22], "neigung": 8, "beinR": {}, "beinL": {"fuss": [0.1, 0, -0.55], "zehen": 0, "kippe": 62}}
+          },
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.5, -0.22], "neigung": 8, "beinR": {}, "beinL": {"fuss": [0.1, 0, -0.55], "zehen": 0, "kippe": 62}}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": {}},
+          {"text": "Seite wechseln", "sekunden": 0.5, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "bulgarische-kniebeuge",
+      "gruppe": "Beine",
+      "name": "Bulgarische Kniebeuge",
+      "zusatz": "hinterer Fuss auf der Bank",
+      "nameImProtokoll": "Bulgarische Kniebeuge, hinterer Fuss auf der Bank",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Einen grossen Schritt vor die Bank stellen, den hinteren Fussrücken auf die Bank legen."},
+        {"titel": "Gewicht", "text": "Liegt fast ganz auf dem vorderen Bein."},
+        {"titel": "Runter", "text": "Langsam senkrecht absenken, Oberkörper leicht nach vorne geneigt."},
+        {"titel": "Knie", "text": "Das vordere Knie zeigt zu den Zehen."},
+        {"titel": "Hoch", "text": "Über den vorderen Fuss hochdrücken. Danach Seite wechseln."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]}, {"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]},
+          {"name": "Oberschenkel innen", "figurTeile": ["adduktoren"]},
+          {"name": "Waden", "figurTeile": ["waden"]},
+          {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}
+        ]
+      },
+      "eingabe": {"gewicht": 6, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}, {"typ": "bank", "mitte": [0, -0.78], "quer": true}],
+        "blickwinkel": 60,
+        "start": {
+          "becken": [0.87, -0.06],
+          "neigung": 8,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
+          "arm": {"ober": [0.1, -1, -0.02], "unter": [0.05, -1, 0.1], "flaeche": [-1, 0, 0]},
+          "beinL": {"fuss": [0.1, 0, 0.22], "zehen": 4, "knie": [0.05, 0, 1]},
+          "beinR": {"fuss": null, "knoechel": [0.1, 0.53, -0.62], "kippe": 100, "zehen": 0, "knie": [0.05, -0.3, 1]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 2, "ziel": {"becken": [0.53, -0.1], "neigung": 16, "kopf": -8}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.53, -0.1], "neigung": 16, "kopf": -8}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": {}},
+          {"text": "Oben ruhig stehen", "sekunden": 0.5, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "rumaenisches-kreuzheben",
+      "gruppe": "Beine",
+      "name": "Rumänisches Kreuzheben",
+      "zusatz": "mit Kurzhanteln",
+      "nameImProtokoll": "Rumänisches Kreuzheben, mit Kurzhanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Hüftbreit, Hanteln vor den Oberschenkeln, Knie leicht gebeugt."},
+        {"titel": "Runter", "text": "Hüfte weit nach hinten schieben, die Hanteln nah an den Beinen führen."},
+        {"titel": "Rücken", "text": "Bleibt von Kopf bis Becken gerade."},
+        {"titel": "Tiefe", "text": "Bis du eine Dehnung hinten am Oberschenkel spürst, meist bis Mitte Schienbein."},
+        {"titel": "Hoch", "text": "Hüfte nach vorne bringen, Gesäss anspannen und ausatmen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]}, {"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]},
+          {"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]},
+          {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}
+        ]
+      },
+      "eingabe": {"gewicht": 12, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 75,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.1, 0, 0.12], "zehen": 4, "knie": [0.05, 0, 1]},
+          "arm": {"ober": [0.02, -1, 0.14], "unter": [-0.05, -1, 0.2], "flaeche": [0, 0, -1]}
+        },
+        "phasen": [
+          {"text": "Hüfte zurück, einatmen", "sekunden": 2.2, "ziel": {"becken": [0.87, -0.2], "neigung": 74, "arm": {"ober": [0.03, -1, 0.02], "unter": [0, -1, 0.02]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.87, -0.2], "neigung": 74, "arm": {"ober": [0.03, -1, 0.02], "unter": [0, -1, 0.02]}}},
+          {"text": "Aufrichten, ausatmen", "sekunden": 1.5, "ziel": {}},
+          {"text": "Aufrecht stehen", "sekunden": 0.6, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "beckenheben",
+      "gruppe": "Beine",
+      "name": "Beckenheben",
+      "zusatz": "am Boden",
+      "nameImProtokoll": "Beckenheben, am Boden",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Auf dem Rücken, Knie gebeugt, Füsse hüftbreit nah am Gesäss."},
+        {"titel": "Hoch", "text": "Ausatmen und das Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden."},
+        {"titel": "Oben", "text": "Gesäss fest anspannen und den Rücken nicht überstrecken."},
+        {"titel": "Runter", "text": "Langsam absenken und einatmen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]},
+          {"name": "Bauch", "figurTeile": ["bauch"]},
+          {"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]}
+        ]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 15},
+      "animation": {
+        "griff": "flach",
+        "geraete": [{"typ": "matte", "mitte": [0, -0.2]}],
+        "blickwinkel": 78,
+        "start": {
+          "neigung": -90,
+          "ruecken": 0,
+          "kopf": 5,
+          "becken": [0.13, 0],
+          "bein": {"fuss": [0.12, 0, 0.5], "zehen": 4, "knie": [0.02, 1, 0.3]},
+          "arm": {"hand": [0.32, 0.05, -0.08], "ellbogen": [0.4, 0.15, 0], "finger": [0.05, -0.05, 1], "flaeche": [0, -1, 0]}
+        },
+        "phasen": [
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {"becken": [0.37, 0.09], "neigung": -117, "ruecken": 0, "kopf": 22}},
+          {"text": "Oben halten", "sekunden": 0.8, "ziel": {"becken": [0.37, 0.09], "neigung": -117, "ruecken": 0, "kopf": 22}},
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {}},
+          {"text": "Kurz ablegen", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "hueftheben-bank",
+      "gruppe": "Beine",
+      "name": "Hüftheben an der Bank",
+      "zusatz": "Kurzhantel auf der Hüfte",
+      "nameImProtokoll": "Hüftheben an der Bank, Kurzhantel auf der Hüfte",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Schulterblätter an der Bankkante, Füsse hüftbreit am Boden."},
+        {"titel": "Hantel", "text": "Quer auf die Hüfte legen und mit den Händen halten. Ein Handtuch darunter schont die Hüfte."},
+        {"titel": "Hoch", "text": "Ausatmen und die Hüfte heben, bis Oberkörper und Oberschenkel eine Linie bilden."},
+        {"titel": "Oben", "text": "Kinn leicht zur Brust, Gesäss anspannen."},
+        {"titel": "Runter", "text": "Langsam absenken, die Bank bleibt an derselben Stelle am Rücken."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]},
+          {"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]},
+          {"name": "Bauch", "figurTeile": ["bauch"]}
+        ]
+      },
+      "eingabe": {"gewicht": 12, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "bank", "mitte": [0, -0.46], "quer": true}, {"typ": "hantel-am-becken", "laenge": 0.3, "radius": 0.06, "position": [0, 0.01, 0.145], "quer": true}],
+        "blickwinkel": 72,
+        "start": {
+          "becken": [0.24, 0.02],
+          "neigung": -52,
+          "ruecken": 0,
+          "kopf": 22,
+          "bein": {"fuss": [0.15, 0, 0.55], "zehen": 8, "knie": [0.1, 1, 0.3]},
+          "arm": {"bezug": "rumpf", "hand": [0.2, 0.06, 0.1], "ellbogen": [1, 0, -0.4], "finger": [-0.4, -0.5, 0.7], "flaeche": [-0.5, -0.4, -0.6]}
+        },
+        "phasen": [
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {"becken": [0.5, 0], "neigung": -90, "kopf": 32}},
+          {"text": "Oben halten", "sekunden": 0.7, "ziel": {"becken": [0.5, 0], "neigung": -90, "kopf": 32}},
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {}},
+          {"text": "Unten bleiben", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "wadenheben",
+      "gruppe": "Beine",
+      "name": "Wadenheben",
+      "zusatz": "im Stehen",
+      "nameImProtokoll": "Wadenheben, im Stehen",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Hüftbreit, Hanteln seitlich, Knie fast gestreckt."},
+        {"titel": "Hoch", "text": "Fersen so hoch wie möglich heben, das Gewicht liegt auf dem Grosszehenballen."},
+        {"titel": "Oben", "text": "Eine Sekunde halten."},
+        {"titel": "Runter", "text": "Langsam absenken. Wackelst du, halte dich mit einer Hand fest."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Waden", "figurTeile": ["waden"]}],
+        "unterstuetzend": [{"name": "Schienbein", "figurTeile": ["schienbein"]}, {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}]
+      },
+      "eingabe": {"gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 15},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 65,
+        "start": {
+          "becken": [0.932, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.09, 0, 0.12], "zehen": 4, "kippe": 0, "knie": [0.05, 0, 1]},
+          "arm": {"ober": [0.1, -1, -0.02], "unter": [0.05, -1, 0.1], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {"text": "Fersen hoch, ausatmen", "sekunden": 1, "ziel": {"becken": [1, 0.055], "bein": {"kippe": 38}}},
+          {"text": "Oben halten", "sekunden": 0.7, "ziel": {"becken": [1, 0.055], "bein": {"kippe": 38}}},
+          {"text": "Langsam runter, einatmen", "sekunden": 1.6, "ziel": {}},
+          {"text": "Kurz stehen", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "liegestuetz",
+      "gruppe": "Brust",
+      "name": "Liegestütz",
+      "zusatz": "",
+      "nameImProtokoll": "Liegestütz",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Hände etwas breiter als die Schultern, Körper von Kopf bis Fersen in einer Linie."},
+        {"titel": "Spannung", "text": "Bauch und Gesäss fest, das Becken hängt nicht durch."},
+        {"titel": "Runter", "text": "Einatmen, Ellbogen schräg nach hinten, bis die Brust knapp über dem Boden ist."},
+        {"titel": "Hoch", "text": "Ausatmen und den Boden wegdrücken."},
+        {"titel": "Leichter", "text": "Hände erhöht auf die Bank stellen oder die Knie ablegen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Brust", "figurTeile": ["brust"]}, {"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}],
+        "unterstuetzend": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Bauch", "figurTeile": ["bauch"]}]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "flach",
+        "geraete": [{"typ": "matte", "mitte": [0, -0.1]}],
+        "blickwinkel": 68,
+        "start": {
+          "becken": [0.416, -0.098],
+          "neigung": 72,
+          "ruecken": 0,
+          "kopf": -8,
+          "bein": {"fuss": [0.07, 0, -0.93], "zehen": 0, "kippe": 72, "knie": [0, -1, 0.1]},
+          "arm": {"hand": [0.26, 0.05, 0.356], "ellbogen": [0.8, 0.2, -0.8], "finger": [0.05, 0, 1], "flaeche": [0, -1, 0]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {"becken": [0.218, -0.059], "neigung": 85.5, "arm": {"ellbogen": [0.8, 0.5, -0.8]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.218, -0.059], "neigung": 85.5, "arm": {"ellbogen": [0.8, 0.5, -0.8]}}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.3, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "liegestuetz-erhoeht",
+      "gruppe": "Brust",
+      "name": "Liegestütz erhöht",
+      "zusatz": "Hände auf der Bank",
+      "nameImProtokoll": "Liegestütz erhöht, Hände auf der Bank",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Hände schulterbreit auf die Bankkante, Körper in einer Linie."},
+        {"titel": "Bank", "text": "Sie muss fest stehen und darf nicht wegrutschen."},
+        {"titel": "Runter", "text": "Einatmen und die Brust zur Bankkante führen."},
+        {"titel": "Hoch", "text": "Ausatmen und die Bank wegdrücken."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Brust", "figurTeile": ["brust"]}, {"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}],
+        "unterstuetzend": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Bauch", "figurTeile": ["bauch"]}]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "flach",
+        "geraete": [{"typ": "bank", "mitte": [0, 0.303], "quer": true}],
+        "blickwinkel": 66,
+        "start": {
+          "becken": [0.663, -0.219],
+          "neigung": 53,
+          "ruecken": 0,
+          "kopf": -8,
+          "bein": {"fuss": [0.07, 0, -0.87], "zehen": 0, "kippe": 50, "knie": [0, -1, 0.3]},
+          "arm": {"hand": [0.24, 0.49, 0.233], "ellbogen": [0.8, 0.2, -0.8], "finger": [0.05, 0, 1], "flaeche": [0, -1, 0]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {"becken": [0.482, -0.115], "neigung": 67, "arm": {"ellbogen": [0.8, 0.5, -0.8]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.482, -0.115], "neigung": 67, "arm": {"ellbogen": [0.8, 0.5, -0.8]}}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.3, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "bankdruecken",
+      "gruppe": "Brust",
+      "name": "Bankdrücken",
+      "zusatz": "mit Kurzhanteln",
+      "nameImProtokoll": "Bankdrücken, mit Kurzhanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Kopf, Schulterblätter und Gesäss auf der Bank, Füsse fest am Boden."},
+        {"titel": "Schultern", "text": "Schulterblätter nach hinten und unten ziehen."},
+        {"titel": "Runter", "text": "Einatmen, Hanteln neben die Brust senken, Ellbogen schräg zum Körper."},
+        {"titel": "Hoch", "text": "Ausatmen und die Hanteln über die Brust drücken."},
+        {"titel": "Sicherheit", "text": "Zum Ablegen die Hanteln auf die Oberschenkel nehmen und damit aufsitzen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Brust", "figurTeile": ["brust"]}, {"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}],
+        "unterstuetzend": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}]
+      },
+      "eingabe": {"gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}, {"typ": "bank", "mitte": [0, -0.22]}],
+        "blickwinkel": 60,
+        "start": {
+          "neigung": -90,
+          "ruecken": 0,
+          "kopf": 8,
+          "becken": [0.565, 0.18],
+          "bein": {"fuss": [0.24, 0, 0.5], "zehen": 12, "knie": [0.3, 1, 0.4]},
+          "arm": {"ober": [0.12, 1, 0.08], "unter": [-0.06, 1, 0.02], "flaeche": [0, 0, 1]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 2, "ziel": {"arm": {"ober": [1, -0.28, 0.55], "unter": [-0.12, 1, 0.02]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"arm": {"ober": [1, -0.28, 0.55], "unter": [-0.12, 1, 0.02]}}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "fliegende",
+      "gruppe": "Brust",
+      "name": "Fliegende",
+      "zusatz": "auf der Bank",
+      "nameImProtokoll": "Fliegende, auf der Bank",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Wie beim Bankdrücken, Hanteln über der Brust, Handflächen zueinander."},
+        {"titel": "Runter", "text": "Einatmen und die Arme im weiten Bogen öffnen, Ellbogen bleiben leicht gebeugt."},
+        {"titel": "Tiefe", "text": "Etwa bis auf Brusthöhe, ohne Ziehen in der Schulter."},
+        {"titel": "Hoch", "text": "Ausatmen und im gleichen Bogen schliessen."},
+        {"titel": "Gewicht", "text": "Deutlich leichter wählen als beim Bankdrücken."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Brust", "figurTeile": ["brust"]}],
+        "unterstuetzend": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Oberarm vorne (Bizeps)", "figurTeile": ["bizeps"]}]
+      },
+      "eingabe": {"gewicht": 6, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}, {"typ": "bank", "mitte": [0, -0.22]}],
+        "blickwinkel": 40,
+        "start": {
+          "neigung": -90,
+          "ruecken": 0,
+          "kopf": 8,
+          "becken": [0.565, 0.18],
+          "bein": {"fuss": [0.24, 0, 0.5], "zehen": 12, "knie": [0.3, 1, 0.4]},
+          "arm": {"ober": [0.2, 1, 0.06], "unter": [-0.16, 1, 0.02], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {"text": "Öffnen, einatmen", "sekunden": 2.2, "ziel": {"arm": {"ober": [1, -0.1, 0.12], "unter": [0.85, 0.55, 0.05], "flaeche": [-0.5, 0.85, 0]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"arm": {"ober": [1, -0.1, 0.12], "unter": [0.85, 0.55, 0.05], "flaeche": [-0.5, 0.85, 0]}}},
+          {"text": "Schliessen, ausatmen", "sekunden": 1.6, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "rudern-einarmig",
+      "gruppe": "Rücken",
+      "name": "Rudern einarmig",
+      "zusatz": "auf der Bank abgestützt",
+      "nameImProtokoll": "Rudern einarmig, auf der Bank abgestützt",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Eine Hand und das Knie derselben Seite auf die Bank, der andere Fuss steht am Boden."},
+        {"titel": "Rücken", "text": "Gerade und fast waagrecht, Schultern auf gleicher Höhe."},
+        {"titel": "Ziehen", "text": "Ausatmen und den Ellbogen nah am Körper nach hinten oben führen."},
+        {"titel": "Runter", "text": "Langsam ablassen, bis der Arm gestreckt ist."},
+        {"titel": "Seite", "text": "Nach dem Satz die Seite wechseln."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Breiter Rückenmuskel", "figurTeile": ["latissimus"]}, {"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]}],
+        "unterstuetzend": [
+          {"name": "Schultern", "figurTeile": ["schultern"]},
+          {"name": "Oberarm vorne (Bizeps)", "figurTeile": ["bizeps"]},
+          {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}
+        ]
+      },
+      "eingabe": {"gewicht": 12, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhantel", "seite": "R"}, {"typ": "bank", "mitte": [0.13, 0.12]}],
+        "blickwinkel": -55,
+        "start": {
+          "becken": [0.86, -0.2],
+          "neigung": 78,
+          "ruecken": 0,
+          "kopf": -6,
+          "beinL": {"ober": [0.1, -1, 0.02], "unter": [0, -0.03, -1], "zehen": 0, "kippe": 85},
+          "beinR": {"fuss": [0.24, 0, 0], "zehen": 8, "knie": [0.1, 0, 1]},
+          "armL": {"hand": [0.17, 0.5, 0.42], "ellbogen": [0.3, 0.1, -1], "finger": [0, 0, 1], "flaeche": [0, -1, 0]},
+          "armR": {"ober": [0.02, -1, 0.03], "unter": [0, -1, 0.05], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {"text": "Ziehen, ausatmen", "sekunden": 1.3, "ziel": {"armR": {"ober": [0.12, 0.38, -1], "unter": [0, -1, 0.06]}}},
+          {"text": "Oben halten", "sekunden": 0.5, "ziel": {"armR": {"ober": [0.12, 0.38, -1], "unter": [0, -1, 0.06]}}},
+          {"text": "Ablassen, einatmen", "sekunden": 1.8, "ziel": {}},
+          {"text": "Unten strecken", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "rudern-vorgebeugt",
+      "gruppe": "Rücken",
+      "name": "Rudern vorgebeugt",
+      "zusatz": "mit beiden Hanteln",
+      "nameImProtokoll": "Rudern vorgebeugt, mit beiden Hanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Knie leicht gebeugt, Hüfte nach hinten, Oberkörper weit nach vorne geneigt."},
+        {"titel": "Rücken", "text": "Bleibt gerade, Bauch angespannt."},
+        {"titel": "Ziehen", "text": "Ausatmen, Ellbogen nach hinten führen und die Schulterblätter zusammenziehen."},
+        {"titel": "Runter", "text": "Langsam ablassen und einatmen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Breiter Rückenmuskel", "figurTeile": ["latissimus"]}, {"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]}],
+        "unterstuetzend": [
+          {"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]},
+          {"name": "Schultern", "figurTeile": ["schultern"]},
+          {"name": "Oberarm vorne (Bizeps)", "figurTeile": ["bizeps"]},
+          {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]}
+        ]
+      },
+      "eingabe": {"gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 62,
+        "start": {
+          "becken": [0.84, -0.2],
+          "neigung": 66,
+          "ruecken": 0,
+          "kopf": -6,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 8, "knie": [0.12, 0, 1]},
+          "arm": {"ober": [0.04, -1, 0.04], "unter": [0, -1, 0.05], "flaeche": [-1, 0, -0.3]}
+        },
+        "phasen": [
+          {"text": "Ziehen, ausatmen", "sekunden": 1.3, "ziel": {"arm": {"ober": [0.4, 0.3, -1], "unter": [0, -1, 0.1]}}},
+          {"text": "Oben halten", "sekunden": 0.5, "ziel": {"arm": {"ober": [0.4, 0.3, -1], "unter": [0, -1, 0.1]}}},
+          {"text": "Ablassen, einatmen", "sekunden": 1.8, "ziel": {}},
+          {"text": "Unten strecken", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "ueberzug",
+      "gruppe": "Rücken",
+      "name": "Überzug",
+      "zusatz": "eine Kurzhantel auf der Bank",
+      "nameImProtokoll": "Überzug, eine Kurzhantel auf der Bank",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Rücken auf der Bank, Hantel mit beiden Händen über der Brust halten."},
+        {"titel": "Zurück", "text": "Einatmen und die Hantel im Bogen hinter den Kopf führen, Ellbogen leicht gebeugt."},
+        {"titel": "Rippen", "text": "Bauch angespannt lassen, damit der untere Rücken nicht hochkommt."},
+        {"titel": "Hoch", "text": "Ausatmen und im gleichen Bogen zurückführen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Breiter Rückenmuskel", "figurTeile": ["latissimus"]}, {"name": "Brust", "figurTeile": ["brust"]}],
+        "unterstuetzend": [{"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}, {"name": "Bauch", "figurTeile": ["bauch"]}]
+      },
+      "eingabe": {"gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "kopf",
+        "geraete": [{"typ": "hantel-in-beiden-haenden"}, {"typ": "bank", "mitte": [0, -0.22]}],
+        "blickwinkel": 75,
+        "start": {
+          "neigung": -90,
+          "ruecken": 0,
+          "kopf": 8,
+          "becken": [0.565, 0.18],
+          "bein": {"fuss": [0.24, 0, 0.5], "zehen": 12, "knie": [0.3, 1, 0.4]},
+          "arm": {"ober": [0, 1, 0.12], "unter": [-0.28, 1, -0.05], "finger": [-0.45, 1, 0], "flaeche": [-0.5, 0.85, 0]}
+        },
+        "phasen": [
+          {"text": "Hinter den Kopf, einatmen", "sekunden": 2.2, "ziel": {"arm": {"ober": [0.12, 0.28, -1], "unter": [-0.25, 0.1, -1]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"arm": {"ober": [0.12, 0.28, -1], "unter": [-0.25, 0.1, -1]}}},
+          {"text": "Zurück, ausatmen", "sekunden": 1.6, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "rueckenstrecker",
+      "gruppe": "Rücken",
+      "name": "Rückenstrecker",
+      "zusatz": "in Bauchlage",
+      "nameImProtokoll": "Rückenstrecker, in Bauchlage",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Auf dem Bauch, Arme nach vorne gestreckt, Blick zum Boden."},
+        {"titel": "Hoch", "text": "Ausatmen und Arme, Brust und Beine ein wenig vom Boden heben."},
+        {"titel": "Oben", "text": "Ein bis zwei Sekunden halten, Gesäss anspannen."},
+        {"titel": "Höhe", "text": "Nur so weit heben, wie es im unteren Rücken angenehm ist."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]}, {"name": "Gesäss", "figurTeile": ["gesaess"]}],
+        "unterstuetzend": [
+          {"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]},
+          {"name": "Schultern", "figurTeile": ["schultern"]},
+          {"name": "Oberschenkel hinten", "figurTeile": ["beinbeuger"]}
+        ]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "flach",
+        "geraete": [{"typ": "matte", "mitte": [0, 0]}],
+        "blickwinkel": 72,
+        "start": {
+          "becken": [0.125, -0.1],
+          "neigung": 90,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"ober": [0.12, -0.02, -1], "unter": [0.03, -0.04, -1], "zehen": 0, "kippe": 90},
+          "arm": {"ober": [0.3, -0.06, 1], "unter": [0.05, -0.1, 1], "flaeche": [0, -1, 0]}
+        },
+        "phasen": [
+          {
+            "text": "Heben, ausatmen",
+            "sekunden": 1.2,
+            "ziel": {"ruecken": -22, "kopf": -6, "arm": {"ober": [0.3, 0.32, 1], "unter": [0.05, 0.3, 1]}, "bein": {"ober": [0.12, 0.2, -1], "unter": [0.05, 0.14, -1]}}
+          },
+          {
+            "text": "Oben halten",
+            "sekunden": 1.2,
+            "ziel": {"ruecken": -22, "kopf": -6, "arm": {"ober": [0.3, 0.32, 1], "unter": [0.05, 0.3, 1]}, "bein": {"ober": [0.12, 0.2, -1], "unter": [0.05, 0.14, -1]}}
+          },
+          {"text": "Senken, einatmen", "sekunden": 1.4, "ziel": {}},
+          {"text": "Kurz ablegen", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "schulterdruecken",
+      "gruppe": "Schultern",
+      "name": "Schulterdrücken",
+      "zusatz": "im Stehen",
+      "nameImProtokoll": "Schulterdrücken, im Stehen",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Hüftbreit, Bauch und Gesäss angespannt."},
+        {"titel": "Start", "text": "Hanteln auf Schulterhöhe, Unterarme senkrecht."},
+        {"titel": "Hoch", "text": "Ausatmen und die Hanteln über den Kopf drücken."},
+        {"titel": "Rücken", "text": "Nicht ins Hohlkreuz ausweichen."},
+        {"titel": "Runter", "text": "Langsam bis auf Schulterhöhe senken und einatmen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}],
+        "unterstuetzend": [{"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]}, {"name": "Bauch", "figurTeile": ["bauch"]}]
+      },
+      "eingabe": {"gewicht": 8, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 28,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
+          "arm": {"ober": [0.85, -0.62, 0.32], "unter": [0.08, 1, 0.04], "flaeche": [0, 0, 1]}
+        },
+        "phasen": [
+          {"text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": {"arm": {"ober": [0.22, 1, 0.08], "unter": [-0.12, 1, 0]}}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {"arm": {"ober": [0.22, 1, 0.08], "unter": [-0.12, 1, 0]}}},
+          {"text": "Runter, einatmen", "sekunden": 1.9, "ziel": {}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "seitheben",
+      "gruppe": "Schultern",
+      "name": "Seitheben",
+      "zusatz": "mit Kurzhanteln",
+      "nameImProtokoll": "Seitheben, mit Kurzhanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Hüftbreit, Hanteln seitlich, Ellbogen leicht gebeugt."},
+        {"titel": "Hoch", "text": "Ausatmen und die Arme seitlich bis auf Schulterhöhe heben."},
+        {"titel": "Schultern", "text": "Tief lassen, nicht zu den Ohren ziehen."},
+        {"titel": "Runter", "text": "Langsam senken, ohne Schwung zu holen."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Schultern", "figurTeile": ["schultern"]}],
+        "unterstuetzend": [{"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]}, {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}]
+      },
+      "eingabe": {"gewicht": 5, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 22,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
+          "arm": {"ober": [0.16, -1, 0.02], "unter": [0.08, -1, 0.16], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {"arm": {"ober": [1, -0.06, 0.16], "unter": [1, -0.1, 0.42], "flaeche": [0, -1, 0]}}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {"arm": {"ober": [1, -0.06, 0.16], "unter": [1, -0.1, 0.42], "flaeche": [0, -1, 0]}}},
+          {"text": "Runter, einatmen", "sekunden": 1.9, "ziel": {}},
+          {"text": "Unten hängen", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "seitheben-vorgebeugt",
+      "gruppe": "Schultern",
+      "name": "Seitheben vorgebeugt",
+      "zusatz": "mit Kurzhanteln",
+      "nameImProtokoll": "Seitheben vorgebeugt, mit Kurzhanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Lage", "text": "Oberkörper mit geradem Rücken weit nach vorne neigen, Knie leicht gebeugt."},
+        {"titel": "Hoch", "text": "Ausatmen und die Arme seitlich heben, Ellbogen leicht gebeugt."},
+        {"titel": "Oben", "text": "Schulterblätter zusammenziehen."},
+        {"titel": "Runter", "text": "Langsam senken und einatmen."},
+        {"titel": "Gewicht", "text": "Leicht wählen, sonst übernimmt der Schwung."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Oberer Rücken und Nacken", "figurTeile": ["trapez"]}],
+        "unterstuetzend": [{"name": "Unterer Rücken", "figurTeile": ["ruecken_unten"]}, {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}]
+      },
+      "eingabe": {"gewicht": 4, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 40,
+        "start": {
+          "becken": [0.84, -0.2],
+          "neigung": 66,
+          "ruecken": 0,
+          "kopf": -6,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 8, "knie": [0.12, 0, 1]},
+          "arm": {"ober": [0.08, -1, 0.04], "unter": [-0.06, -1, 0.05], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {"arm": {"ober": [1, 0.1, 0.1], "unter": [1, -0.22, 0.2]}}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {"arm": {"ober": [1, 0.1, 0.1], "unter": [1, -0.22, 0.2]}}},
+          {"text": "Runter, einatmen", "sekunden": 1.9, "ziel": {}},
+          {"text": "Unten hängen", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "bizepscurl",
+      "gruppe": "Arme",
+      "name": "Bizepscurl",
+      "zusatz": "mit Kurzhanteln",
+      "nameImProtokoll": "Bizepscurl, mit Kurzhanteln",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Aufrecht, Arme gestreckt, Handflächen nach vorne."},
+        {"titel": "Hoch", "text": "Ausatmen und nur die Unterarme beugen."},
+        {"titel": "Ellbogen", "text": "Bleiben seitlich am Körper."},
+        {"titel": "Runter", "text": "Langsam bis fast zur Streckung senken, ohne Schwung."}
+      ],
+      "muskeln": {"haupt": [{"name": "Oberarm vorne (Bizeps)", "figurTeile": ["bizeps"]}], "unterstuetzend": [{"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}]},
+      "eingabe": {"gewicht": 8, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 50,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
+          "arm": {"ober": [0.1, -1, 0], "unter": [0.12, -1, 0.14], "flaeche": [0, 0, 1]}
+        },
+        "phasen": [
+          {"text": "Beugen, ausatmen", "sekunden": 1.4, "ziel": {"arm": {"ober": [0.1, -1, 0.12], "unter": [0.05, 0.9, 0.6], "flaeche": [0, 0.55, -0.85]}}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {"arm": {"ober": [0.1, -1, 0.12], "unter": [0.05, 0.9, 0.6], "flaeche": [0, 0.55, -0.85]}}},
+          {"text": "Strecken, einatmen", "sekunden": 1.9, "ziel": {}},
+          {"text": "Unten hängen", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "hammercurl",
+      "gruppe": "Arme",
+      "name": "Hammercurl",
+      "zusatz": "Handflächen zueinander",
+      "nameImProtokoll": "Hammercurl, Handflächen zueinander",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Stand", "text": "Aufrecht, Arme gestreckt, Handflächen zeigen zueinander."},
+        {"titel": "Hoch", "text": "Ausatmen und die Unterarme beugen, die Daumen zeigen nach oben."},
+        {"titel": "Ellbogen", "text": "Bleiben seitlich am Körper."},
+        {"titel": "Runter", "text": "Langsam senken."}
+      ],
+      "muskeln": {"haupt": [{"name": "Oberarm vorne (Bizeps)", "figurTeile": ["bizeps"]}, {"name": "Unterarme und Griff", "figurTeile": ["unterarme"]}], "unterstuetzend": []},
+      "eingabe": {"gewicht": 8, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "kurzhanteln"}],
+        "blickwinkel": 50,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
+          "arm": {"ober": [0.1, -1, -0.02], "unter": [0.05, -1, 0.1], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [
+          {"text": "Beugen, ausatmen", "sekunden": 1.4, "ziel": {"arm": {"ober": [0.1, -1, 0.12], "unter": [0, 0.9, 0.6]}}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {"arm": {"ober": [0.1, -1, 0.12], "unter": [0, 0.9, 0.6]}}},
+          {"text": "Strecken, einatmen", "sekunden": 1.9, "ziel": {}},
+          {"text": "Unten hängen", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "trizepsstrecken",
+      "gruppe": "Arme",
+      "name": "Trizepsstrecken über Kopf",
+      "zusatz": "eine Kurzhantel mit beiden Händen",
+      "nameImProtokoll": "Trizepsstrecken über Kopf, eine Kurzhantel mit beiden Händen",
+      "messung": "gewicht",
+      "technik": [
+        {"titel": "Start", "text": "Hantel mit beiden Händen über den Kopf halten, Daumen um den Griff."},
+        {"titel": "Runter", "text": "Einatmen und nur die Unterarme hinter den Kopf senken."},
+        {"titel": "Ellbogen", "text": "Zeigen nach oben und bleiben nah am Kopf."},
+        {"titel": "Hoch", "text": "Ausatmen und die Arme strecken."},
+        {"titel": "Rücken", "text": "Bauch anspannen, kein Hohlkreuz."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}],
+        "unterstuetzend": [{"name": "Schultern", "figurTeile": ["schultern"]}, {"name": "Bauch", "figurTeile": ["bauch"]}]
+      },
+      "eingabe": {"gewicht": 8, "gewichtSchritt": 1, "wiederholungen": 12},
+      "animation": {
+        "griff": "kopf",
+        "geraete": [{"typ": "hantel-in-beiden-haenden"}],
+        "blickwinkel": 70,
+        "start": {
+          "becken": [0.93, 0],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
+          "arm": {"ober": [0.02, 1, 0.12], "unter": [-0.3, 1, -0.04], "finger": [-0.4, 1, 0], "flaeche": [-0.5, 0.85, 0]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {"arm": {"unter": [-0.3, -0.4, -0.85], "finger": [-0.4, -0.5, -0.85], "flaeche": [-0.5, -0.5, -0.5]}}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"arm": {"unter": [-0.3, -0.4, -0.85], "finger": [-0.4, -0.5, -0.85], "flaeche": [-0.5, -0.5, -0.5]}}},
+          {"text": "Strecken, ausatmen", "sekunden": 1.4, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "dips-bank",
+      "gruppe": "Arme",
+      "name": "Dips an der Bank",
+      "zusatz": "",
+      "nameImProtokoll": "Dips an der Bank",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Hände schulterbreit auf der Bankkante, Finger nach vorne, Gesäss knapp vor der Bank."},
+        {"titel": "Runter", "text": "Einatmen und die Ellbogen nach hinten beugen, höchstens bis sie rechtwinklig sind."},
+        {"titel": "Hoch", "text": "Ausatmen und die Arme strecken."},
+        {"titel": "Leichter", "text": "Die Füsse näher zur Bank stellen."}
+      ],
+      "hinweis": "Die Übung dehnt die Schulter stark. Bei Schulterproblemen besser weglassen.",
+      "muskeln": {
+        "haupt": [{"name": "Oberarm hinten (Trizeps)", "figurTeile": ["trizeps"]}],
+        "unterstuetzend": [{"name": "Brust", "figurTeile": ["brust"]}, {"name": "Schultern", "figurTeile": ["schultern"]}]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "flach",
+        "geraete": [{"typ": "bank", "mitte": [0, -0.12], "quer": true}],
+        "blickwinkel": 68,
+        "start": {
+          "becken": [0.47, 0.16],
+          "neigung": 0,
+          "ruecken": 0,
+          "kopf": 0,
+          "bein": {"fuss": [0.1, 0, 0.78], "zehen": 4, "knie": [0.05, 1, 0.5]},
+          "arm": {"hand": [0.21, 0.49, -0.03], "ellbogen": [0.12, 0.1, -1], "finger": [0, -0.3, 1], "flaeche": [0, -1, -0.2]}
+        },
+        "phasen": [
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {"becken": [0.27, 0.16]}},
+          {"text": "Kurz halten", "sekunden": 0.3, "ziel": {"becken": [0.27, 0.16]}},
+          {"text": "Hoch, ausatmen", "sekunden": 1.3, "ziel": {}},
+          {"text": "Oben halten", "sekunden": 0.4, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "unterarmstuetz",
+      "gruppe": "Rumpf",
+      "name": "Unterarmstütz",
+      "zusatz": "",
+      "nameImProtokoll": "Unterarmstütz",
+      "messung": "zeit",
+      "technik": [
+        {"titel": "Lage", "text": "Unterarme am Boden, Ellbogen unter den Schultern, Füsse auf den Zehen."},
+        {"titel": "Linie", "text": "Kopf, Rücken, Becken und Fersen bilden eine Gerade."},
+        {"titel": "Spannung", "text": "Bauch und Gesäss fest anspannen."},
+        {"titel": "Atmen", "text": "Ruhig weiteratmen und aufhören, bevor das Becken durchhängt."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Bauch", "figurTeile": ["bauch"]}, {"name": "Seitlicher Bauch", "figurTeile": ["schraege"]}],
+        "unterstuetzend": [
+          {"name": "Gesäss", "figurTeile": ["gesaess"]},
+          {"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]},
+          {"name": "Schultern", "figurTeile": ["schultern"]}
+        ]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 30},
+      "animation": {
+        "griff": "faust",
+        "geraete": [{"typ": "matte", "mitte": [0, -0.1]}],
+        "blickwinkel": 70,
+        "start": {
+          "becken": [0.284, -0.082],
+          "neigung": 81,
+          "ruecken": 0,
+          "kopf": -4,
+          "bein": {"fuss": [0.07, 0, -0.95], "zehen": 0, "kippe": 74, "knie": [0, -1, 0.1]},
+          "arm": {"ober": [0.05, -1, 0.02], "unter": [-0.15, -0.04, 1], "flaeche": [-1, 0, 0]}
+        },
+        "phasen": [{"text": "Halten, einatmen", "sekunden": 2, "ziel": {"becken": [0.29, -0.083], "neigung": 80.6}}, {"text": "Halten, ausatmen", "sekunden": 2.4, "ziel": {}}]
+      }
+    },
+    {
+      "id": "dead-bug",
+      "gruppe": "Rumpf",
+      "name": "Dead Bug",
+      "zusatz": "Käfer in Rückenlage",
+      "nameImProtokoll": "Dead Bug, Käfer in Rückenlage",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Auf dem Rücken, Arme senkrecht nach oben, Hüfte und Knie rechtwinklig gebeugt."},
+        {"titel": "Rücken", "text": "Den unteren Rücken sanft an den Boden drücken und dort halten."},
+        {"titel": "Strecken", "text": "Ausatmen, einen Arm nach hinten und das Bein der Gegenseite nach vorne strecken."},
+        {"titel": "Zurück", "text": "Einatmen, zurück zur Mitte und Seite wechseln."},
+        {"titel": "Leichter", "text": "Nur die Beine bewegen oder das Bein weniger tief senken."}
+      ],
+      "muskeln": {
+        "haupt": [{"name": "Bauch", "figurTeile": ["bauch"]}, {"name": "Seitlicher Bauch", "figurTeile": ["schraege"]}],
+        "unterstuetzend": [{"name": "Oberschenkel vorne", "figurTeile": ["quadrizeps"]}, {"name": "Schultern", "figurTeile": ["schultern"]}]
+      },
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 10},
+      "animation": {
+        "griff": "locker",
+        "geraete": [{"typ": "matte", "mitte": [0, 0.05]}],
+        "blickwinkel": 68,
+        "start": {
+          "neigung": -90,
+          "ruecken": 0,
+          "kopf": 5,
+          "becken": [0.13, 0],
+          "arm": {"ober": [0.05, 1, 0], "unter": [0, 1, 0], "flaeche": [-1, 0, 0]},
+          "bein": {"ober": [0.05, 1, 0.02], "unter": [0, 0, 1], "zehen": 0, "kippe": -80}
+        },
+        "phasen": [
+          {
+            "text": "Strecken, ausatmen",
+            "sekunden": 1.8,
+            "ziel": {"armL": {"ober": [0.12, 0.12, -1], "unter": [0, 0.1, -1]}, "beinR": {"ober": [0.05, 0.12, 1], "unter": [0, 0.08, 1]}}
+          },
+          {"text": "Zurück, einatmen", "sekunden": 1.6, "ziel": {}},
+          {
+            "text": "Andere Seite, ausatmen",
+            "sekunden": 1.8,
+            "ziel": {"armR": {"ober": [0.12, 0.12, -1], "unter": [0, 0.1, -1]}, "beinL": {"ober": [0.05, 0.12, 1], "unter": [0, 0.08, 1]}}
+          },
+          {"text": "Zurück, einatmen", "sekunden": 1.6, "ziel": {}}
+        ]
+      }
+    },
+    {
+      "id": "crunch",
+      "gruppe": "Rumpf",
+      "name": "Crunch",
+      "zusatz": "",
+      "nameImProtokoll": "Crunch",
+      "messung": "koerper",
+      "technik": [
+        {"titel": "Lage", "text": "Auf dem Rücken, Knie gebeugt, Fingerspitzen seitlich am Kopf."},
+        {"titel": "Hoch", "text": "Ausatmen und Kopf und Schulterblätter vom Boden abrollen, der untere Rücken bleibt liegen."},
+        {"titel": "Nacken", "text": "Nicht am Kopf ziehen, zwischen Kinn und Brust bleibt Platz."},
+        {"titel": "Runter", "text": "Langsam Wirbel für Wirbel ablegen und einatmen."}
+      ],
+      "muskeln": {"haupt": [{"name": "Bauch", "figurTeile": ["bauch"]}], "unterstuetzend": [{"name": "Seitlicher Bauch", "figurTeile": ["schraege"]}]},
+      "eingabe": {"gewicht": 0, "gewichtSchritt": 1, "wiederholungen": 15},
+      "animation": {
+        "griff": "locker",
+        "geraete": [{"typ": "matte", "mitte": [0, -0.15]}],
+        "blickwinkel": 72,
+        "start": {
+          "neigung": -90,
+          "ruecken": 0,
+          "kopf": 5,
+          "becken": [0.13, 0],
+          "bein": {"fuss": [0.13, 0, 0.5], "zehen": 4, "knie": [0.02, 1, 0.3]},
+          "arm": {"ober": [1, 0.12, -0.45], "unter": [-0.72, 0.18, -0.68], "flaeche": [-0.9, 0, 0.2]}
+        },
+        "phasen": [
+          {"text": "Hoch, ausatmen", "sekunden": 1.4, "ziel": {"ruecken": 38, "kopf": 18, "arm": {"ober": [1, 0.35, -0.2], "unter": [-0.72, 0.6, -0.4]}}},
+          {"text": "Oben halten", "sekunden": 0.6, "ziel": {"ruecken": 38, "kopf": 18, "arm": {"ober": [1, 0.35, -0.2], "unter": [-0.72, 0.6, -0.4]}}},
+          {"text": "Runter, einatmen", "sekunden": 1.8, "ziel": {}},
+          {"text": "Kurz ablegen", "sekunden": 0.3, "ziel": {}}
+        ]
+      }
+    }
+  ],
+  "vorlagen": [
+    {
+      "id": "vorlage-a",
+      "name": "Ganzkörper A",
+      "uebungen": [
+        {"uebungId": "kniebeuge-kurzhantel-brust", "saetze": 3},
+        {"uebungId": "bankdruecken", "saetze": 3},
+        {"uebungId": "rudern-einarmig", "saetze": 3},
+        {"uebungId": "schulterdruecken", "saetze": 3},
+        {"uebungId": "unterarmstuetz", "saetze": 3}
+      ]
+    },
+    {
+      "id": "vorlage-b",
+      "name": "Ganzkörper B",
+      "uebungen": [
+        {"uebungId": "rumaenisches-kreuzheben", "saetze": 3},
+        {"uebungId": "liegestuetz", "saetze": 3},
+        {"uebungId": "rudern-vorgebeugt", "saetze": 3},
+        {"uebungId": "ausfallschritt-rueckwaerts", "saetze": 3},
+        {"uebungId": "bizepscurl", "saetze": 2},
+        {"uebungId": "dead-bug", "saetze": 3}
+      ]
+    },
+    {
+      "id": "vorlage-ohne",
+      "name": "Ohne Geräte",
+      "uebungen": [
+        {"uebungId": "kniebeuge-frei", "saetze": 3},
+        {"uebungId": "liegestuetz", "saetze": 3},
+        {"uebungId": "beckenheben", "saetze": 3},
+        {"uebungId": "rueckenstrecker", "saetze": 3},
+        {"uebungId": "unterarmstuetz", "saetze": 3}
+      ]
     }
   ]
 }

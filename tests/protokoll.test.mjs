@@ -57,12 +57,72 @@ test('Offline-Liste enthält nur vorhandene Dateien und alle App-Dateien', () =>
   const sw = readFileSync(new URL('sw.js', wurzel), 'utf8');
   const liste = [...sw.matchAll(/'\.\/([^']*)'/g)].map((t) => t[1]);
   for (const d of liste.filter(Boolean)) assert.ok(existsSync(new URL(d, wurzel)), d);
-  for (const d of ['index.html', 'css/style.css', 'js/app.js', 'js/figur.js', 'js/protokoll.js', 'js/speicher.js',
+  for (const d of ['index.html', 'css/style.css', ...['js', 'data/vorschau'].flatMap((o) => readdirSync(new URL(`${o}/`, wurzel)).map((n) => `${o}/${n}`)),
     ...readdirSync(new URL('data/figur/', wurzel)).map((n) => `data/figur/${n}`), 'data/uebungen.json', 'lib/three.min.js']) assert.ok(liste.includes(d), d);
 });
 
 test('Texte verwenden ss statt Eszett', () => {
-  for (const d of ['index.html', 'data/uebungen.json', 'js/app.js', 'js/figur.js']) {
+  for (const d of ['index.html', 'data/uebungen.json', ...readdirSync(new URL('../js/', import.meta.url)).map((n) => `js/${n}`)]) {
     assert.ok(!readFileSync(new URL(`../${d}`, import.meta.url), 'utf8').includes('\u00df'), d);
   }
+});
+
+const katalog = JSON.parse(readFileSync(new URL('../data/uebungen.json', import.meta.url), 'utf8'));
+
+test('Jede Übung ist vollständig, Vorlagen verweisen auf vorhandene Übungen', () => {
+  const ids = katalog.uebungen.map((u) => u.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const gruppen = JSON.parse(readFileSync(new URL('../data/figur/figur.json', import.meta.url), 'utf8')).gruppen.map((g) => g.name);
+  for (const u of katalog.uebungen) {
+    assert.ok(['Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf'].includes(u.gruppe), u.id);
+    assert.ok(['gewicht', 'koerper', 'zeit'].includes(u.messung), u.id);
+    assert.ok(u.technik.length >= 3 && u.technik.every((t) => t.titel && t.text), u.id);
+    assert.ok(u.muskeln.haupt.length, u.id);
+    for (const m of [...u.muskeln.haupt, ...u.muskeln.unterstuetzend]) for (const t of m.figurTeile) assert.ok(gruppen.includes(t), `${u.id}: ${t}`);
+    assert.ok(u.animation.phasen.every((x) => x.text && x.sekunden > 0), u.id);
+    assert.ok(existsSync(new URL(`../data/vorschau/${u.id}.webp`, import.meta.url)), u.id);
+  }
+  for (const v of katalog.vorlagen) for (const u of v.uebungen) assert.ok(ids.includes(u.uebungId), u.uebungId);
+});
+
+test('Satztext je nach Art der Übung', () => {
+  assert.equal(p.satzText({ gewicht: 12.5, wiederholungen: 10 }), '12,5 kg × 10');
+  assert.equal(p.satzText({ gewicht: 0, wiederholungen: 10, messung: 'koerper' }), '10 Wdh.');
+  assert.equal(p.satzText({ gewicht: 5, wiederholungen: 10, messung: 'koerper' }), '5 kg × 10');
+  assert.equal(p.satzText({ gewicht: 0, wiederholungen: 40, messung: 'zeit' }), '40 s');
+});
+
+test('Fortschritt: ein Wert pro Tag, bester Satz', () => {
+  const s = [satz('2026-12-28', 10, 10), satz('2026-12-28', 12, 6), satz('2026-12-30', 12, 8)];
+  const f = p.fortschritt(s, 'Kniebeuge', 'gewicht');
+  assert.deepEqual(f.punkte, [{ datum: '2026-12-28', wert: 12 }, { datum: '2026-12-30', wert: 12 }]);
+  assert.equal(f.bester.wiederholungen, 8);
+  assert.equal(p.fortschritt([satz('2026-12-28', 0, 15)], 'Kniebeuge', 'koerper').einheit, 'Wdh.');
+});
+
+test('Woche beginnt am Montag, auch über den Jahreswechsel', () => {
+  assert.equal(p.wochenbeginn('2026-12-30'), '2026-12-28');
+  assert.equal(p.wochenbeginn('2027-01-03'), '2026-12-28');
+  assert.equal(p.wochenbeginn('2027-01-04'), '2027-01-04');
+});
+
+test('Reihenfolge im Plan ändern', () => {
+  assert.deepEqual(p.verschiebe(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
+  assert.deepEqual(p.verschiebe(['a', 'b'], 0, -1), ['a', 'b']);
+});
+
+test('Sicherung einlesen ergänzt und überschreibt nie', () => {
+  const alt = { version: 1, saetze: [satz('2026-12-30', 10, 10)], plaene: [{ id: 'p1', name: 'Mein', uebungen: [] }], einstellungen: { vault: 'A', notiz: '', pauseSekunden: 60 } };
+  const datei = { version: 1, saetze: [{ ...satz('2026-12-30', 10, 10), wiederholungen: 99 }, satz('2026-12-29', 8, 12), { id: 'x', gewicht: 'viel' }],
+    plaene: [{ id: 'p1', name: 'Fremd', uebungen: [] }, { id: 'p2', name: 'Neu', uebungen: [{ uebungId: 'crunch', saetze: 3, boese: 1 }] }], einstellungen: { vault: 'B', notiz: 'N' } };
+  const s = p.leseSicherung(JSON.stringify(datei));
+  assert.equal(s.uebersprungen, 1);
+  const r = p.fuehreZusammen(alt, s);
+  assert.equal(r.neueSaetze, 1);
+  assert.equal(r.neuePlaene, 1);
+  assert.deepEqual(r.daten.saetze.map((x) => [x.datum, x.wiederholungen]), [['2026-12-29', 12], ['2026-12-30', 10]]);
+  assert.equal(r.daten.plaene[0].name, 'Mein');
+  assert.deepEqual(r.daten.plaene[1].uebungen, [{ uebungId: 'crunch', saetze: 3 }]);
+  assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60 });
+  for (const x of ['kein json', '{}', '{"version":2,"saetze":[]}', 'null']) assert.throws(() => p.leseSicherung(x), x);
 });
