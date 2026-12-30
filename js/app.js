@@ -8,6 +8,7 @@ import { zeigeAnalyse } from './analyse.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
 import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
 import { richteTimerEin } from './timer.js';
+import { zeigeKoerper, richteKoerperEin } from './koerper.js';
 
 // Adresse #/uebung/kniebeuge … → Ansicht «uebung» mit Kennung
 const ANSICHTEN = {
@@ -20,6 +21,7 @@ const ANSICHTEN = {
   verlauf: { zeige: zeigeVerlauf, reiter: 'verlauf' },
   analyse: { zeige: zeigeAnalyse, reiter: 'analyse' },
   mehr: { zeige: zeigeMehr, reiter: 'mehr' },
+  koerper: { zeige: zeigeKoerper, reiter: 'mehr' },
 };
 let aktuell = {};
 const rollstand = {};
@@ -69,6 +71,7 @@ async function start() {
   richteVerlaufEin();
   richteMehrEin();
   richteTimerEin();
+  richteKoerperEin();
   const frische = () => {
     if (aktuell.ansicht === 'uebung') zeigeSaetze();
     else if (aktuell.ansicht !== 'mehr') ANSICHTEN[aktuell.ansicht].zeige(aktuell.id);

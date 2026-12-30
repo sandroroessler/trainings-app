@@ -5,7 +5,7 @@ import * as p from '../js/protokoll.js';
 import { laden, speichern } from '../js/speicher.js';
 import * as m from '../js/modell.js';
 import * as a from '../js/aufwaermen.js';
-import { MUSKELN, teilFarbe, toene } from '../js/muskeln.js';
+import { MUSKELN, teilFarbe, toene, alsListe, zaehleMuskeln, staerkeVon } from '../js/muskeln.js';
 
 const satz = (datum, gewicht, wiederholungen, uebungName = 'Kniebeuge') =>
   ({ id: `${datum}-${gewicht}-${wiederholungen}`, datum, gewicht, wiederholungen, uebungName, uebungId: uebungName });
@@ -233,6 +233,61 @@ test('Leichte Sätze richten sich nach dem Arbeitsgewicht, Tausch bleibt gemerkt
   const nochmals = m.beginne(w, '2026-12-31');
   a.ergaenzeAufwaermen(nochmals, { ...umfeld, tausch: { [t.aufwaermen.teile[1].von]: andere.id } });
   assert.equal(nochmals.aufwaermen.teile[1].uebungId, andere.id);
+});
+
+test('Scheiben pro Seite', () => {
+  assert.deepEqual(m.scheibenProSeite(60, 20), { liste: [20], fehlt: 0 });
+  assert.deepEqual(m.scheibenProSeite(72.5, 20), { liste: [20, 5, 1.25], fehlt: 0 });
+  assert.deepEqual(m.scheibenProSeite(20, 20), { liste: [], fehlt: 0 });
+  assert.equal(m.scheibenProSeite(15, 20), null);
+  assert.deepEqual(m.scheibenProSeite(50, 20, { 10: 1, 5: 1, 2.5: 0 }), { liste: [10, 5], fehlt: 0 });
+  assert.deepEqual(m.scheibenProSeite(56, 20, { 15: 1, 10: 2 }), { liste: [15], fehlt: 6 });
+  // Die grösste Scheibe zuerst wäre hier falsch: 20 lässt 10 offen, 15 + 15 passt genau
+  assert.deepEqual(m.scheibenProSeite(80, 20, { 20: 1, 15: 2 }), { liste: [15, 15], fehlt: 0 });
+  const start = Date.now();
+  m.scheibenProSeite(499.3, 20, { 25: 10, 20: 10, 15: 10, 10: 10, 5: 10, 2.5: 10, 1.25: 10, 0.5: 10 });
+  assert.ok(Date.now() - start < 500, 'bleibt schnell');
+});
+
+test('Nachträglich ändern, nachtragen und Training verschieben', () => {
+  const d = m.leer();
+  d.saetze = [{ ...satz('2026-12-01', 10, 10), id: 'a', zeit: '2026-12-01T10:00:00.000Z', trainingId: 't' }, { ...satz('2026-12-05', 12, 10), id: 'b', zeit: '2026-12-05T10:00:00.000Z' }];
+  d.trainings = [{ id: 't', name: 'A', start: '2026-12-01T09:50:00.000Z', ende: '2026-12-01T10:20:00.000Z', datum: '2026-12-01', notizen: {} }];
+  m.aendereSatz(d, 'b', { gewicht: 14, wiederholungen: 8, notiz: 'gut', art: 'aufwaermen', datum: '2026-12-05' });
+  assert.equal(d.saetze[1].gewicht, 14);
+  assert.equal(d.saetze[1].art, 'aufwaermen');
+  m.trageNach(d, { ...satz('2026-12-03', 11, 10), id: 'c' });
+  assert.deepEqual(d.saetze.map((s) => s.id), ['a', 'c', 'b']);
+  m.aendereTraining(d, 't', { name: 'B', datum: '2026-12-10', minuten: 45 });
+  assert.deepEqual(d.saetze.map((s) => s.id), ['c', 'b', 'a']);
+  assert.equal(d.saetze[2].datum, '2026-12-10');
+  assert.equal(p.lokalesDatum(new Date(d.trainings[0].start)), '2026-12-10');
+  assert.equal(m.bericht(d, 't').minuten, 45);
+  m.aendereSatz(d, 'a', { datum: '2026-12-02' });
+  assert.equal(d.saetze[0].trainingId, undefined);
+  assert.equal(d.saetze[0].gewicht, 10);
+});
+
+test('Muskelübersicht zählt Hauptmuskeln ganz und Hilfsmuskeln halb, ohne Aufwärmsätze', () => {
+  const s = [{ uebungId: 'liegestuetz' }, { uebungId: 'liegestuetz' }, { uebungId: 'liegestuetz', art: 'aufwaermen' }];
+  assert.deepEqual(alsListe(s), [{ uebungId: 'liegestuetz', saetze: 2 }]);
+  const { teile, gruppen } = zaehleMuskeln(alsListe(s), uebungMit);
+  assert.equal(teile.brust, 2);
+  assert.equal(gruppen.brust, 2);
+  assert.equal(gruppen.schultern, 1);
+  assert.deepEqual([10, 5, 4].map((n) => staerkeVon(n, 10)), ['stark', 'mittel', 'wenig']);
+});
+
+test('Körperwerte und Planung überstehen Sicherung und Einlesen', () => {
+  const d = m.leer();
+  d.koerper = [{ id: 'k', art: 'gewicht', datum: '2026-12-01', wert: 74.5 }];
+  d.trainings = [{ id: 't', workoutId: null, name: 'A', start: '2026-12-01T09:50:00.000Z', ende: '2026-12-01T10:20:00.000Z', datum: '2026-12-01', notizen: {}, geplant: [{ uebungId: 'crunch', saetze: 3 }] }];
+  const r = p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify(d))).daten;
+  assert.deepEqual(r.koerper, d.koerper);
+  assert.deepEqual(r.trainings, d.trainings);
+  const anders = m.leer();
+  anders.koerper = [{ id: 'x', art: 'gewicht', datum: '2026-12-01', wert: 80 }];
+  assert.deepEqual(p.fuehreZusammen(anders, p.leseSicherung(JSON.stringify(d))).daten.koerper, anders.koerper, 'vorhandener Tag bleibt');
 });
 
 test('Jede Muskelgruppe hat eine eigene Farbe, jeder Übungsmuskel gehört zu einer', () => {

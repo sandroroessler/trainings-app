@@ -36,3 +36,34 @@ export function belastung({ muskeln }) {
   for (const m of muskeln.haupt) for (const t of m.figurTeile) teile[t] = 'stark';
   return teile;
 }
+
+// ---------- Zusammenzählen für die Muskelübersicht
+
+const gruppeVon = new Map(Object.entries(MUSKELN).flatMap(([g, m]) => m.teile.map((t) => [t, g])));
+
+// Gespeicherte Sätze als Liste [{ uebungId, saetze }]. Aufwärmsätze zählen nicht.
+export function alsListe(saetze) {
+  const n = new Map();
+  for (const s of saetze) if (s.art !== 'aufwaermen') n.set(s.uebungId, (n.get(s.uebungId) ?? 0) + 1);
+  return [...n].map(([uebungId, anzahl]) => ({ uebungId, saetze: anzahl }));
+}
+
+// Ein Satz zählt für Hauptmuskeln ganz, für Hilfsmuskeln halb
+export function zaehleMuskeln(liste, uebungMit) {
+  const teile = {};
+  const gruppen = {};
+  for (const { uebungId, saetze } of liste) {
+    const u = uebungMit(uebungId);
+    if (!u) continue;
+    const g = {};
+    for (const [t, staerke] of Object.entries(belastung(u))) {
+      const n = saetze * (staerke === 'stark' ? 1 : 0.5);
+      teile[t] = (teile[t] ?? 0) + n;
+      if (gruppeVon.has(t)) g[gruppeVon.get(t)] = Math.max(g[gruppeVon.get(t)] ?? 0, n);
+    }
+    for (const [k, n] of Object.entries(g)) gruppen[k] = (gruppen[k] ?? 0) + n;
+  }
+  return { teile, gruppen };
+}
+
+export const staerkeVon = (saetze, grenze) => (saetze >= grenze ? 'stark' : saetze >= grenze / 2 ? 'mittel' : 'wenig');

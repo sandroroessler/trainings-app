@@ -5,6 +5,8 @@ import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, uebungsZeile, 
 import { startePause, stoppeUhr } from './timer.js';
 import { aufwaermBlock, aufwaermenOffen, mitAufwaermen } from './aufwaermblock.js';
 import { AUFWAERM_PAUSE } from './aufwaermen.js';
+import { zeigeMuskelbild } from './muskelbild.js';
+import { alsListe } from './muskeln.js';
 
 const laufend = () => zustand.daten.training;
 
@@ -54,7 +56,51 @@ function speichereSatz(i, j, werte) {
 
 // ---------- Eingabeblatt für einen Satz
 
-let offen = null; // { i, j }
+let offen = null; // { i, j, satz } im Training, { satz } im Verlauf, { uebungId, datum } zum Nachtragen
+const uebungImBlatt = () => {
+  if (offen.i !== undefined) return uebungMit(laufend().uebungen[offen.i].uebungId);
+  const { satz, uebungId } = offen;
+  return uebungMit(satz?.uebungId ?? uebungId) ?? { id: satz.uebungId, name: satz.uebungName, messung: satz.messung ?? 'gewicht', eingabe: { gewichtSchritt: 1 } };
+};
+function fuelleBlatt(titel, werte) {
+  const { satz, i } = offen;
+  const frei = i === undefined;
+  const u = uebungImBlatt();
+  $('blatt-titel').textContent = titel;
+  setzeFelder('blatt-', u, werte);
+  $('blatt-notiz').value = satz?.notiz ?? '';
+  $('blatt-frei').hidden = !frei;
+  $('blatt-datum').value = satz?.datum ?? offen.datum ?? heute();
+  $('blatt-datum').max = heute();
+  $('blatt-aufwaermen').checked = satz?.art === 'aufwaermen';
+  $('blatt-gesendet').hidden = !satz?.gesendet;
+  $('blatt-speichern').textContent = satz ? 'Änderung speichern' : 'Satz speichern';
+  $('blatt-loeschen').hidden = frei && !satz;
+  $('blatt-loeschen').textContent = satz ? 'Eintrag löschen' : 'Satz aus dem Training entfernen';
+  zeigeScheiben();
+  $('satz-blatt').showModal();
+}
+
+// Vom Verlauf aus: einen gespeicherten Satz ändern oder einen vergessenen nachtragen
+export function oeffneGespeicherten(satz) {
+  offen = { satz };
+  fuelleBlatt(satz.uebungName, satz);
+}
+export function trageSatzNach(uebung, datum) {
+  offen = { uebungId: uebung.id, datum };
+  fuelleBlatt(uebung.name, zustand.daten.saetze.filter((s) => s.uebungId === uebung.id).at(-1) ?? uebung.eingabe);
+}
+
+// Bei Langhantel und SZ-Stange: welche Scheiben auf jede Seite kommen
+function zeigeScheiben() {
+  const { stangen, scheiben } = zustand.daten.einstellungen;
+  const stange = stangen[uebungImBlatt().geraet];
+  const gewicht = p.leseGewicht($('blatt-gewicht').value);
+  const s = stange === undefined || gewicht === null ? null : m.scheibenProSeite(gewicht, stange, scheiben);
+  $('blatt-scheiben').textContent = stange === undefined || gewicht === null ? '' : !s ? `Die Stange allein wiegt ${p.formatiereZahl(stange)} kg.`
+    : `Pro Seite: ${s.liste.length ? s.liste.map(p.formatiereZahl).join(' + ') : 'keine Scheiben'}${s.fehlt ? `. Mit deinen Scheiben fehlen ${p.formatiereZahl(s.fehlt)} kg.` : ''}`;
+}
+
 function oeffneSatz(i, j) {
   const t = laufend();
   const e = t.uebungen[i];
@@ -62,12 +108,7 @@ function oeffneSatz(i, j) {
   const satz = m.erledigterSatz(zustand.daten.saetze, e.saetze[j]);
   const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id);
   offen = { i, j, satz };
-  $('blatt-titel').textContent = `${u.name}, ${satzName(e, j)}`;
-  setzeFelder('blatt-', u, werte);
-  $('blatt-notiz').value = satz?.notiz ?? '';
-  $('blatt-speichern').textContent = satz ? 'Änderung speichern' : 'Satz speichern';
-  $('blatt-loeschen').textContent = satz ? 'Eintrag löschen' : 'Satz aus dem Training entfernen';
-  $('satz-blatt').showModal();
+  fuelleBlatt(`${u.name}, ${satzName(e, j)}`, werte);
 }
 
 const satzName = (e, j) => {
@@ -83,21 +124,24 @@ function oeffneNotiz(uebungId) {
 }
 
 export function richteTrainingEin() {
-  const uebungImBlatt = () => uebungMit(laufend().uebungen[offen.i].uebungId);
   richteZaehlerEin($('satz-blatt'), uebungImBlatt);
+  $('blatt-gewicht').addEventListener('input', zeigeScheiben);
+  for (const k of document.querySelectorAll('[data-feld="blatt-gewicht"]')) k.addEventListener('click', zeigeScheiben);
   $('blatt-formular').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const werte = liesFelder('blatt-', uebungImBlatt());
     if (!werte) return;
     const notiz = $('blatt-notiz').value.trim();
     const { i, j, satz } = offen;
+    const frei = i === undefined && { datum: $('blatt-datum').value, art: $('blatt-aufwaermen').checked ? 'aufwaermen' : 'normal' };
+    if (frei && (!frei.datum || frei.datum > heute())) { $('blatt-fehler').textContent = 'Wähle ein Datum bis heute.'; return; }
+    const u = uebungImBlatt();
     $('satz-blatt').close();
     if (satz) {
-      aendere((d) => {
-        const s = d.saetze.find((x) => x.id === satz.id);
-        Object.assign(s, werte);
-        if (notiz) s.notiz = notiz; else delete s.notiz;
-      });
+      if (aendere((d) => m.aendereSatz(d, satz.id, { ...werte, notiz, ...frei }))) melde('Änderung gespeichert');
+    } else if (frei) {
+      const neuer = { id: p.neueId(), datum: frei.datum, uebungId: u.id, uebungName: u.nameImProtokoll, messung: u.messung, ...werte, ...(frei.art === 'aufwaermen' && { art: frei.art }), ...(notiz && { notiz }), gesendet: false };
+      if (aendere((d) => m.trageNach(d, neuer))) melde('Satz nachgetragen');
     } else speichereSatz(i, j, { ...werte, notiz });
   });
   $('blatt-loeschen').addEventListener('click', () => {
@@ -107,7 +151,7 @@ export function richteTrainingEin() {
     aendere((d) => {
       if (satz) {
         d.saetze = d.saetze.filter((s) => s.id !== satz.id);
-        delete d.training.uebungen[i].saetze[j].satzId;
+        if (i !== undefined) delete d.training.uebungen[i].saetze[j].satzId;
       } else d.training.uebungen[i].saetze.splice(j, 1);
     });
   });
@@ -120,6 +164,9 @@ export function richteTrainingEin() {
   });
   for (const k of document.querySelectorAll('[data-schliesst]')) k.addEventListener('click', () => $(k.dataset.schliesst).close());
   $('training-beenden').addEventListener('click', beendeTraining);
+  $('training-muskeln').addEventListener('toggle', zeigeTrainingsMuskeln);
+  $('bericht-formular').addEventListener('submit', speichereBericht);
+  $('bericht-loeschen').addEventListener('click', loescheBericht);
   $('training-uebung').addEventListener('click', () => waehleUebung((u) => aendere((d) => { d.training.uebungen.push(m.neuerEintrag(u.id)); })));
 }
 
@@ -137,6 +184,14 @@ export function beendeTraining() {
 }
 
 // ---------- Trainingsseite
+
+// Erst beim Aufklappen laden, damit das Training sofort da ist
+function zeigeTrainingsMuskeln() {
+  if (!$('training-muskeln').open) return;
+  const t = laufend();
+  const zaehle = (nur) => t.uebungen.map((e) => ({ uebungId: e.uebungId, saetze: e.saetze.filter((s) => s.art !== 'aufwaermen' && nur(s)).length })).filter((e) => e.saetze);
+  zeigeMuskelbild($('training-muskelbild'), { Geplant: zaehle(() => true), Gemacht: zaehle((s) => m.erledigterSatz(zustand.daten.saetze, s)) }, { leer: 'Noch keinen Satz gemacht.' });
+}
 
 function satzZeile(t, i, j, dran) {
   const e = t.uebungen[i];
@@ -157,6 +212,7 @@ function satzZeile(t, i, j, dran) {
 export function zeigeTraining() {
   const t = laufend();
   if (!t) return false;
+  zeigeTrainingsMuskeln();
   const { erledigt, gesamt } = m.stand(t, zustand.daten.saetze);
   $('training-name').textContent = t.name;
   $('training-stand').textContent = `${erledigt} von ${gesamt} Sätzen`;
@@ -188,11 +244,37 @@ export function zeigeTraining() {
 const VERGLEICH = { mehr: '▲ stärker', gleich: '= gleich', weniger: '▼ weniger', neu: 'zum ersten Mal' };
 const zahl = (n) => p.formatiereZahl(n);
 
+let berichtId = null;
+function speichereBericht(ev) {
+  ev.preventDefault();
+  const name = $('bericht-feld-name').value.trim();
+  const datum = $('bericht-feld-datum').value;
+  const minuten = p.leseWiederholungen($('bericht-feld-dauer').value);
+  $('bericht-fehler').textContent = !name ? 'Gib einen Namen ein.' : !datum || datum > heute() ? 'Wähle ein Datum bis heute.' : !minuten ? 'Gib die Dauer in Minuten ein.' : '';
+  if ($('bericht-fehler').textContent) return;
+  document.activeElement?.blur();
+  if (aendere((d) => m.aendereTraining(d, berichtId, { name, datum, minuten }))) melde('Training geändert');
+}
+function loescheBericht() {
+  const eigene = zustand.daten.saetze.filter((s) => s.trainingId === berichtId).length;
+  if (!confirm(`Training mit ${eigene === 1 ? 'einem Satz' : `${eigene} Sätzen`} ganz löschen? Das lässt sich nicht rückgängig machen.`)) return;
+  const id = berichtId;
+  gehe('verlauf');
+  aendere((d) => { d.trainings = d.trainings.filter((t) => t.id !== id); d.saetze = d.saetze.filter((s) => s.trainingId !== id); });
+}
+
 export function zeigeBericht(id) {
   const b = m.bericht(zustand.daten, id);
   if (!b) return false;
   $('bericht-name').textContent = b.name;
   $('bericht-datum').textContent = p.formatiereDatum(b.datum);
+  berichtId = id;
+  const gemacht = alsListe(zustand.daten.saetze.filter((s) => s.trainingId === id));
+  zeigeMuskelbild($('bericht-muskeln'), { ...(b.geplant && { Geplant: b.geplant }), Gemacht: gemacht });
+  $('bericht-feld-name').value = b.name;
+  $('bericht-feld-datum').value = b.datum;
+  $('bericht-feld-datum').max = heute();
+  $('bericht-feld-dauer').value = b.minuten;
   const kasten = (titel, wert, alt) => neu('div', {}, neu('dt', {}, titel), neu('dd', {}, wert), alt === undefined ? null : neu('small', {}, `vorher ${alt}`));
   const v = b.vorher;
   $('bericht-inhalt').replaceChildren(

@@ -18,7 +18,10 @@ async function hole(datei, art) {
   return antwort[art]();
 }
 
-export async function erstelleFigur(buehne, beiPhase) {
+// Ruhiger Stand für die Muskelübersicht
+const STAND = { start: { becken: [0.93, 0], neigung: 0, ruecken: 0, kopf: 0, bein: { fuss: [0.15, 0, 0.12], zehen: 12, knie: [0.2, 0, 1] }, arm: { ober: [0.3, -1, 0], unter: [0.22, -1, 0.1], flaeche: [-0.7, 0, 0.7] } }, phasen: [{ text: '', sekunden: 1, ziel: {} }] };
+
+export async function erstelleFigur(buehne, beiPhase = () => {}) {
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -148,12 +151,13 @@ export async function erstelleFigur(buehne, beiPhase) {
   let staerken = {};
   let neuZeichnen = true;
   let alleMuskeln = false;
+  let steht = false; // Muskelübersicht statt Übung
   const faerbe = () => {
     bau.gruppen.forEach((g, i) => {
-      uniforms.farben.value[i].set(teilFarbe(g.name, alleMuskeln ? 'mittel' : staerken[g.name]) ?? g.farbe);
+      uniforms.farben.value[i].set(teilFarbe(g.name, alleMuskeln && !steht ? 'mittel' : staerken[g.name]) ?? g.farbe);
       uniforms.betont.value[i] = Number(g.name in staerken);
     });
-    uniforms.nurTrainierte.value = alleMuskeln ? 0 : 1;
+    uniforms.nurTrainierte.value = alleMuskeln && !steht ? 0 : 1;
     neuZeichnen = true;
   };
 
@@ -288,7 +292,7 @@ export async function erstelleFigur(buehne, beiPhase) {
     kamera.updateProjectionMatrix();
     const halb = Math.tan((kamera.fov * Math.PI) / 360);
     // Die Figur füllt den Platz unter dem Titel, der Titel bleibt frei.
-    const titel = buehne.querySelector('header').getBoundingClientRect().bottom - buehne.getBoundingClientRect().top;
+    const titel = (buehne.querySelector('header')?.getBoundingClientRect().bottom ?? buehne.getBoundingClientRect().top) - buehne.getBoundingClientRect().top;
     const frei = Math.max(h * 0.5, h - titel);
     const meterHoch = Math.max((hoehe * h) / frei, breite / kamera.aspect);
     abstand = meterHoch / 2 / halb;
@@ -296,14 +300,16 @@ export async function erstelleFigur(buehne, beiPhase) {
     bildmitte = hoehe / 2 - 0.11 + ((h - frei) / 2) * (meterHoch / h);
     neuZeichnen = true;
   };
-  new ResizeObserver(passeGroesseAn).observe(buehne);
+  const groesse = new ResizeObserver(passeGroesseAn);
+  groesse.observe(buehne);
 
   // Nur zeichnen, wenn sichtbar und nötig. Das schont den Akku.
   let laeuft = true;
   let tempo = 1;
   let sichtbar = true;
   let letzte = 0;
-  new IntersectionObserver((e) => { sichtbar = e.at(-1).isIntersecting; }).observe(buehne);
+  const sicht = new IntersectionObserver((e) => { sichtbar = e.at(-1).isIntersecting; if (sichtbar) neuZeichnen = true; });
+  sicht.observe(buehne);
   passeGroesseAn();
 
   renderer.setAnimationLoop((jetzt) => {
@@ -315,8 +321,8 @@ export async function erstelleFigur(buehne, beiPhase) {
       schwung *= 0.92;
       neuZeichnen = true;
     }
-    if (laeuft) zeit += schritt * tempo;
-    if (!laeuft && !neuZeichnen) return;
+    if (laeuft && !steht) zeit += schritt * tempo;
+    if ((!laeuft || steht) && !neuZeichnen) return;
     neuZeichnen = false;
     bewegung.setzePose(poseBei(zeit));
     fuehreHantel();
@@ -329,10 +335,47 @@ export async function erstelleFigur(buehne, beiPhase) {
     renderer.render(szene, kamera);
   });
 
+  const setzePlan = (neu) => {
+    plan = neu;
+    posen = posenVon(plan);
+  };
   return {
+    // Die Figur in einen anderen Bereich der App umziehen
+    setzeBuehne(neu, phase = () => {}) {
+      beiPhase = phase;
+      if (neu === buehne) return;
+      groesse.unobserve(buehne);
+      sicht.unobserve(buehne);
+      buehne = neu;
+      buehne.prepend(leinwand);
+      groesse.observe(buehne);
+      sicht.observe(buehne);
+    },
+    // Ruhig stehend, ohne Gerät. staerken: { brust: 'stark', … }
+    zeigeMuskeln(neueStaerken, winkelGrad = 0) {
+      const schonDa = steht;
+      steht = true;
+      staerken = neueStaerken;
+      faerbe();
+      if (!schonDa) {
+        setzePlan(STAND);
+        dauer = 1;
+        zeit = 0;
+        phasenIndex = -1;
+        schwung = 0;
+        kipp = 0.05;
+        drehung = (winkelGrad * Math.PI) / 180;
+        bewegung.setzeGriff('locker');
+        stelleBereit();
+        messeAusschnitt();
+        leinwand.setAttribute('aria-label', '3D-Figur zeigt die beanspruchten Muskeln. Mit Finger oder Pfeiltasten drehen.');
+      }
+      passeGroesseAn();
+    },
+    dreheZu(winkelGrad) { drehung = (winkelGrad * Math.PI) / 180; schwung = 0; neuZeichnen = true; },
     zeigeUebung(uebung) {
-      plan = uebung.animation;
-      posen = posenVon(plan);
+      steht = false;
+      setzePlan(uebung.animation);
       dauer = plan.phasen.reduce((summe, p) => summe + p.sekunden, 0);
       zeit = 0;
       phasenIndex = -1;

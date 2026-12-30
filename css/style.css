@@ -8,8 +8,31 @@
   --linie: #cdd6d2;
   --signal: #c8401a;
   --gelb: #f2c14e;
+  --feld: #fff;
+  --rand: #83959a;
+  --druck: #dfe6e2;
+  --voll: #17282b;
+  --auf-voll: #fff;
+  --dunkel: #17282b;
+  --rot: #a62a0c;
+  --warn: #fbe9b9;
   --anzeige: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   color-scheme: light;
+}
+:root[data-design="dunkel"] {
+  --tinte: #e9efed;
+  --leise: #a3b3b3;
+  --papier: #15191c;
+  --linie: #333c40;
+  --feld: #20272b;
+  --rand: #66777c;
+  --druck: #2a3337;
+  --voll: #e9efed;
+  --auf-voll: #15191c;
+  --rot: #ff9a7d;
+  --warn: #4a3d17;
+  --signal: #d2491f;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -30,7 +53,7 @@ h1 { font: 700 2.5rem/1 var(--anzeige); }
 .steuerung { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--leiste); color: #fff; }
 .steuerung p { flex: 1; font: 700 1.25rem/1.1 var(--anzeige); }
 .steuerung button, #muskeln-zeigen { border: 0; padding: 0 16px; background: var(--taste); color: #fff; font-weight: 600; }
-.steuerung button[aria-pressed="true"], #muskeln-zeigen[aria-pressed="true"] { background: var(--gelb); color: var(--tinte); }
+.steuerung button[aria-pressed="true"], #muskeln-zeigen[aria-pressed="true"] { background: var(--gelb); color: var(--dunkel); }
 #pause { min-width: 92px; }
 #muskeln-zeigen { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 14px); right: 18px; width: 6.6rem; padding: 6px 8px; line-height: 1.15; }
 
@@ -40,18 +63,19 @@ h2 { font: 700 1.75rem/1.1 var(--anzeige); margin-bottom: 14px; }
 h3 { font-size: 1rem; font-weight: 600; margin: 14px 0 4px; }
 
 .satz-formular { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.satz-formular[hidden] { display: none; }
 .satz-formular .fehler, .satz-formular .haupt, .satz-formular .breit { grid-column: 1 / -1; }
 label { display: block; margin-bottom: 6px; font-size: .94rem; color: var(--leise); }
-input, select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #83959a; border-radius: 8px; background: #fff; }
-.zaehler { display: flex; border: 1px solid #83959a; border-radius: 8px; background: #fff; }
+input, select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 8px; background: var(--feld); }
+.zaehler { display: flex; border: 1px solid var(--rand); border-radius: 8px; background: var(--feld); }
 .zaehler button { flex: 0 0 46px; min-height: 60px; border: 0; background: none; font-size: 1.6rem; }
 .zaehler input { min-width: 0; border: 0; padding: 0; text-align: center; background: none; font: 700 2.1rem/1 var(--anzeige); font-variant-numeric: tabular-nums; }
-.fehler { color: #a62a0c; font-weight: 600; }
+.fehler { color: var(--rot); font-weight: 600; }
 .fehler:empty { display: none; }
 .haupt { min-height: 56px; border: 0; background: var(--signal); color: #fff; font-weight: 700; }
 .haupt:active { background: #a53212; }
 .zweit { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 16px; border: 2px solid var(--tinte); background: none; font-weight: 600; text-decoration: none; }
-.zweit:active { background: #dfe6e2; }
+.zweit:active { background: var(--druck); }
 .zweit[aria-disabled="true"] { border-color: var(--linie); color: var(--leise); }
 
 .saetze { list-style: none; padding: 0; }
@@ -62,9 +86,9 @@ input, select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px soli
 .saetze li button { border: 0; background: none; color: var(--leise); padding: 0 4px; text-decoration: underline; }
 
 .hinweis { margin-top: 10px; font-size: .94rem; color: var(--leise); }
-.rueckfrage { margin-top: 14px; padding: 14px; border-radius: 8px; background: #fbe9b9; }
+.rueckfrage { margin-top: 14px; padding: 14px; border-radius: 8px; background: var(--warn); }
 .reihe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.reihe button, .knopf { flex: 1 1 auto; padding: 0 14px; border: 0; background: var(--tinte); color: #fff; font-weight: 600; }
+.reihe button, .knopf { flex: 1 1 auto; padding: 0 14px; border: 0; background: var(--voll); color: var(--auf-voll); font-weight: 600; }
 
 dl { display: grid; grid-template-columns: 4.8rem 1fr; gap: 10px 12px; }
 dt { font-weight: 700; }
@@ -75,7 +99,7 @@ ul { padding-left: 1.2rem; }
 .muskeln i { width: 14px; height: 14px; border-radius: 50%; background: var(--linie); }
 #einstellungen { display: grid; gap: 14px; }
 
-.meldung { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 4; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 12px 18px; border-radius: 8px; background: var(--tinte); color: #fff; font-weight: 600; }
+.meldung { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 4; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 12px 18px; border-radius: 8px; background: var(--voll); color: var(--auf-voll); font-weight: 600; }
 .meldung:empty { display: none; }
 
 /* Kopf, Menü und Listen */
@@ -85,11 +109,11 @@ h1:focus { outline: none; box-shadow: none; }
 .zurueck { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0 0; font-weight: 600; pointer-events: auto; text-decoration: none; }
 .zurueck::before { content: ""; width: 9px; height: 9px; margin: 0 8px 0 3px; border: solid; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
 .ladefehler { padding: 24px 18px; }
-.blickfang { background: var(--gelb); }
+.blickfang { background: var(--gelb); color: var(--dunkel); }
 .blickfang h2 { margin-bottom: 6px; }
-.blickfang .reihe > * { background: none; color: var(--tinte); border: 2px solid var(--tinte); }
-.blickfang .betont { background: var(--tinte); color: #fff; }
-.plan-start { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; margin-top: 10px; padding: 0 16px; border: 0; background: var(--tinte); color: #fff; text-align: left; }
+.blickfang .reihe > * { background: none; color: var(--dunkel); border: 2px solid var(--dunkel); }
+.blickfang .reihe > .betont { background: var(--dunkel); color: #fff; }
+.plan-start { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; margin-top: 10px; padding: 0 16px; border: 0; background: var(--voll); color: var(--auf-voll); text-align: left; }
 small { font-size: .9rem; color: var(--leise); }
 .plan-start small { color: #cfdadb; }
 .menue a { display: flex; align-items: center; gap: 18px; min-height: 84px; padding: 10px 18px; border-bottom: 1px solid var(--linie); text-decoration: none; }
@@ -98,8 +122,8 @@ small { font-size: .9rem; color: var(--leise); }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .filter { display: flex; gap: 8px; padding: 12px 18px; overflow-x: auto; position: sticky; top: 0; z-index: 2; background: var(--papier); border-bottom: 1px solid var(--linie); scrollbar-width: none; }
-.filter button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #83959a; background: #fff; font-weight: 600; }
-.filter button[aria-pressed="true"] { background: var(--tinte); border-color: var(--tinte); color: #fff; }
+.filter button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--rand); background: var(--feld); font-weight: 600; }
+.filter button[aria-pressed="true"] { background: var(--voll); border-color: var(--voll); color: var(--auf-voll); }
 #uebungen-liste section, #auswahl section { padding: 20px 0 0; border: 0; }
 #uebungen-liste h2, #auswahl section h2 { padding: 0 18px; margin-bottom: 6px; }
 .liste { list-style: none; padding: 0; }
@@ -107,7 +131,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .zeile img { flex: none; border-radius: 8px; background: var(--studio); }
 .zeile .text { flex: 1; min-width: 0; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .zeile strong, .zeile small { display: block; }
-.zeile:active { background: #dfe6e2; }
+.zeile:active { background: var(--druck); }
 .pfeil { width: 9px; height: 9px; border: solid var(--leise); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .plus { font-size: 1.6rem; }
 
@@ -116,7 +140,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .karten { margin-bottom: 16px; }
 .karte h3 { margin: 0; font: 700 1.35rem/1.2 var(--anzeige); }
 .karte .hinweis { margin-top: 4px; }
-.karte .reihe > :not(.betont), .plan-eintrag .reihe button { background: none; color: var(--tinte); border: 1px solid #83959a; }
+.karte .reihe > :not(.betont), .plan-eintrag .reihe button { background: none; color: var(--tinte); border: 1px solid var(--rand); }
 button.haupt { width: 100%; }
 .plan-liste { list-style: none; padding: 0; margin: 10px 0 16px; }
 .plan-eintrag { padding-bottom: 14px; border-top: 1px solid var(--linie); }
@@ -127,16 +151,16 @@ button.haupt { width: 100%; }
 .anzahl { min-width: 4.2rem; text-align: center; font-weight: 600; }
 button:disabled { opacity: .4; cursor: default; }
 #plan-starten { margin-top: 10px; }
-.leise { display: block; width: 100%; margin-top: 10px; border: 0; background: none; color: #a62a0c; font-weight: 600; }
+.leise { display: block; width: 100%; margin-top: 10px; border: 0; background: none; color: var(--rot); font-weight: 600; }
 #import { margin-top: 10px; }
 #import-ergebnis:not(:empty) { margin-top: 12px; font-weight: 600; }
-.warnung { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #fbe9b9; }
+.warnung { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--warn); }
 .warnung:empty, .hinweis:empty { display: none; }
 #letztes-mal { margin: -6px 0 14px; }
-.trainings-leiste { padding: 14px 18px; background: var(--gelb); }
+.trainings-leiste { padding: 14px 18px; background: var(--gelb); color: var(--dunkel); }
 .trainings-leiste p > * { display: block; }
 .trainings-leiste .reihe button { background: none; color: var(--tinte); border: 2px solid var(--tinte); }
-.trainings-leiste .reihe .betont { background: var(--tinte); color: #fff; }
+.trainings-leiste .reihe .betont { background: var(--voll); color: var(--auf-voll); }
 
 dialog { width: 100%; max-width: 34rem; height: 100%; max-height: 100%; margin: 0 auto; padding: 0 0 env(safe-area-inset-bottom); border: 0; background: var(--papier); color: var(--tinte); }
 .auswahl-kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 10px) 18px 10px; background: var(--studio); color: #fff; }
@@ -152,7 +176,7 @@ dialog { width: 100%; max-width: 34rem; height: 100%; max-height: 100%; margin: 
 .bilder img { flex: 0 1 52px; min-width: 0; height: auto; aspect-ratio: 1; border-radius: 6px; background: var(--studio); }
 .ruhig { color: var(--tinte); }
 .schieber { display: flex; gap: 6px; }
-.schieber button { min-width: 44px; min-height: 44px; border: 1px solid #83959a; background: none; }
+.schieber button { min-width: 44px; min-height: 44px; border: 1px solid var(--rand); background: none; }
 .plan-eintrag details { border: 0; }
 .plan-eintrag summary { min-height: 44px; }
 .link { text-decoration: underline; color: var(--leise); }
@@ -162,14 +186,14 @@ dialog { width: 100%; max-width: 34rem; height: 100%; max-height: 100%; margin: 
 .schalter input { width: 26px; min-height: 26px; accent-color: var(--tinte); }
 .satz-editor { list-style: none; padding: 0; }
 .satz-editor li { display: grid; grid-template-columns: 4.6rem 1fr 1fr 44px; gap: 8px; align-items: center; padding: 4px 0; }
-.satz-editor .art { padding: 0; border: 1px solid #83959a; background: #fff; }
+.satz-editor .art { padding: 0; border: 1px solid var(--rand); background: var(--feld); }
 .satz-editor .weg { font-size: 1.5rem; text-decoration: none; }
 .plan-eintrag .mini { display: flex; align-items: center; gap: 6px; margin: 0; }
 .mini input { min-width: 0; padding: 0 6px; text-align: center; }
 .mini input::placeholder { font-size: .8rem; color: var(--leise); }
 .supersatz { padding: 10px 0 0; font-weight: 700; }
 .verbunden { border-left: 6px solid var(--gelb); padding-left: 12px; }
-.reihe.still > * { background: none; color: var(--tinte); border: 1px solid #83959a; padding: 0 14px; font-weight: 600; }
+.reihe.still > * { background: none; color: var(--tinte); border: 1px solid var(--rand); padding: 0 14px; font-weight: 600; }
 
 /* Training */
 .trainings-kopf { position: sticky; top: 0; z-index: 2; padding-bottom: 14px; }
@@ -184,24 +208,24 @@ progress::-moz-progress-bar { background: var(--gelb); }
 .uebungs-block .zeile { padding-left: 0; padding-right: 0; }
 .satz-liste { list-style: none; padding: 0; display: grid; gap: 8px; }
 .satz-zeile { display: flex; gap: 8px; }
-.satz-werte { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px; border: 1px solid #83959a; background: #fff; text-align: left; }
+.satz-werte { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px; border: 1px solid var(--rand); background: var(--feld); text-align: left; }
 .satz-werte .nr { flex: 0 0 2.9rem; color: var(--leise); }
 .satz-werte strong { display: block; font: 700 1.5rem/1.15 var(--anzeige); font-variant-numeric: tabular-nums; }
 .satz-werte small { display: block; }
 .haken { flex: 0 0 84px; min-height: 60px; border: 2px solid var(--tinte); background: none; font-weight: 700; }
 .dran .haken { border-color: var(--signal); background: var(--signal); color: #fff; }
 .erledigt .satz-werte { border-color: var(--linie); background: none; }
-.erledigt .haken { border-color: var(--tinte); background: var(--tinte); color: #fff; font-size: 1.5rem; }
+.erledigt .haken { border-color: var(--voll); background: var(--voll); color: var(--auf-voll); font-size: 1.5rem; }
 .notiz { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--gelb); white-space: pre-wrap; overflow-wrap: anywhere; }
 #training-beenden { margin-top: 10px; }
 .trainings-leiste { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.trainings-leiste .knopf { flex: none; padding: 0 16px; background: var(--tinte); color: #fff; font-weight: 600; }
+.trainings-leiste .knopf { flex: none; padding: 0 16px; background: var(--dunkel); color: #fff; font-weight: 600; }
 dialog.blatt { height: fit-content; max-height: 92%; margin: auto auto 0; }
 .blatt form { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
 .blatt .auswahl-kopf { padding-top: 10px; }
 .blatt .auswahl-kopf h2 { font-size: 1.35rem; }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
-textarea { width: 100%; padding: 12px; border: 1px solid #83959a; border-radius: 8px; background: #fff; font: inherit; color: inherit; }
+textarea { width: 100%; padding: 12px; border: 1px solid var(--rand); border-radius: 8px; background: var(--feld); font: inherit; color: inherit; }
 .leer { padding: 14px 18px; }
 .bericht-liste { margin: 16px 0; }
 .bericht-liste li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linie); }
@@ -230,8 +254,8 @@ summary { display: flex; justify-content: space-between; align-items: center; mi
 .kennzahlen { display: flex; gap: 22px; margin: 18px 0; }
 .kennzahlen dt { font-weight: 400; font-size: .9rem; color: var(--leise); }
 .kennzahlen dd { font: 700 1.5rem/1.2 var(--anzeige); }
-#fortschritt-inhalt svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
-#fortschritt-inhalt svg text { fill: var(--leise); stroke: none; font-size: 12px; }
+.diagramm svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.diagramm svg text { fill: var(--leise); stroke: none; font-size: 12px; }
 .gitter { stroke: var(--linie); stroke-width: 1; }
 .linie { stroke: var(--signal); }
 .punkt { fill: var(--signal); stroke: var(--papier); }
@@ -239,17 +263,59 @@ summary { display: flex; justify-content: space-between; align-items: center; mi
 .zeiger { stroke: var(--leise); stroke-width: 1; }
 .ablesen { margin-bottom: 6px; }
 
+/* Muskelübersicht, Kalender und Körperwerte */
+.buehne.klein { height: 46svh; min-height: 300px; border-radius: 8px 8px 0 0; }
+.buehne.klein + .steuerung { border-radius: 0 0 8px 8px; padding: 10px 12px; }
+.buehne.klein + .steuerung p { font: 400 .9rem/1.2 system-ui, sans-serif; }
+.umschalter { display: flex; margin-bottom: 12px; border: 1px solid var(--rand); border-radius: 8px; overflow: hidden; }
+.umschalter button { flex: 1; min-height: 44px; border: 0; border-radius: 0; background: var(--feld); font-weight: 600; }
+.umschalter [aria-pressed="true"] { background: var(--voll); color: var(--auf-voll); }
+.muskel-saetze { margin-top: 12px; }
+.muskel-saetze .name { flex: 1; }
+.schlicht { border: 0; }
+.schlicht > summary h2 { margin: 0; }
+.schlicht[open] > summary { margin-bottom: 12px; }
+.schlicht > summary:not(:has(.link))::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px; border: solid var(--leise); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.schlicht[open] .link { visibility: hidden; }
+.blaettern { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.blaettern h2 { margin: 0; }
+.blaettern button { flex: none; width: 48px; border: 1px solid var(--rand); background: var(--feld); font-size: 1.6rem; line-height: 1; }
+.kalender { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.wochentag { font-size: .85rem; color: var(--leise); }
+.kalender button { min-width: 0; min-height: 44px; padding: 0; border: 2px solid transparent; background: none; font-variant-numeric: tabular-nums; }
+.kalender .trainiert { background: var(--gelb); color: var(--dunkel); font-weight: 700; }
+.kalender [aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+.kalender [aria-pressed="true"] { border-color: var(--tinte); }
+.nachtragen { margin-top: 16px; }
+.koerper-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.koerper-wahl button { padding: 10px 12px; border: 1px solid var(--rand); background: var(--feld); text-align: left; }
+.koerper-wahl span { display: block; font-size: .9rem; }
+.koerper-wahl strong { font: 700 1.4rem/1.2 var(--anzeige); }
+.koerper-wahl [aria-pressed="true"] { background: var(--voll); color: var(--auf-voll); }
+#koerper-verlauf { margin-top: 18px; }
+.saetze .nr.breit { width: 6rem; }
+.zwei-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.zwei-spalten .schalter { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.schalter input { flex: none; }
+.zeile.gross { border-bottom: 1px solid var(--linie); }
+.zeile.gross strong { font: 700 1.5rem/1.2 var(--anzeige); }
+.bestwerte { list-style: none; padding: 0; }
+.bestwerte li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0; border-top: 1px solid var(--linie); }
+.bestwerte .text { flex: 1; min-width: 0; }
+.bestwerte strong, .bestwerte small { display: block; }
+.bestwerte .wert { font: 700 1.35rem/1.2 var(--anzeige); white-space: nowrap; }
+
 /* Unten fest: Timer und Bereiche */
 .reiter { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); background: var(--leiste); color: #c3ccd3; }
 .reiter a { flex: 1; max-width: 6.8rem; min-height: 60px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: .8rem; font-weight: 600; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .reiter svg { width: 25px; height: 25px; }
 .reiter [aria-current] { color: var(--gelb); }
-.timer { position: fixed; z-index: 3; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 34rem; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--tinte); color: #fff; }
+.timer { border-top: 1px solid var(--linie); position: fixed; z-index: 3; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); max-width: 34rem; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: #17282b; color: #fff; }
 .timer p { flex: 1; }
 .timer span { display: block; font-size: .85rem; }
 .timer strong { font: 700 1.9rem/1 var(--anzeige); font-variant-numeric: tabular-nums; }
 .timer button { border: 0; padding: 0 14px; background: var(--taste); color: #fff; font-weight: 600; }
-.timer.fertig { background: var(--gelb); color: var(--tinte); }
+.timer.fertig { background: var(--gelb); color: var(--dunkel); }
 .timer.fertig #timer-plus { display: none; }
 
 /* Kleine iPhones: mehr Platz für die Zahl */

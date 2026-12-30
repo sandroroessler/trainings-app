@@ -13,6 +13,9 @@ function lies(ablage, schluessel, version) {
     if (daten?.version !== version || !Array.isArray(daten.saetze)) throw new Error('Unbekanntes Format');
     const basis = leer();
     const neu = migriere(daten);
+    const { aufwaermGeraete, ...e } = neu.einstellungen ?? {};
+    // Kurzzeitig gab es eine eigene Liste nur für das Aufwärmen
+    neu.einstellungen = aufwaermGeraete && !e.geraete ? { ...e, geraete: ['kurzhantel', 'bank', ...aufwaermGeraete] } : e;
     return { ...basis, ...neu, einstellungen: { ...basis.einstellungen, ...neu.einstellungen } };
   } catch {
     // Unlesbare Daten nicht verlieren: Kopie behalten, bevor neu begonnen wird.

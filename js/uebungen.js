@@ -3,6 +3,8 @@ import * as p from './protokoll.js';
 import { $, neu, aendere, melde, zustand, heute, uebungMit, uebungsZeile, uebungsListe, GRUPPEN, setzeFelder, liesFelder, richteZaehlerEin } from './basis.js';
 import { teilFarbe } from './muskeln.js';
 import { startePause } from './timer.js';
+import { oeffneGespeicherten } from './training.js';
+import { holeFigur } from './figurbuehne.js';
 
 let filter = 'Alle';
 let uebung = null;
@@ -18,12 +20,12 @@ export function zeigeListe() {
 
 // ---------- Einzelne Übung
 
-let figur;
+let bereit = false;
 let laeuft = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-async function starteFigur() {
-  const { erstelleFigur } = await import('./figur.js');
-  const f = await erstelleFigur($('buehne'), (text) => { $('phase').textContent = text; });
+function richteFigurEin(f) {
+  if (bereit) return;
+  bereit = true;
   $('lade-hinweis').hidden = true;
   $('muskeln-zeigen').hidden = false;
   const schalter = (id, wirkung) => $(id).addEventListener('click', () => {
@@ -34,7 +36,6 @@ async function starteFigur() {
   schalter('muskeln-zeigen', (an) => f.setzeAlleMuskeln(an));
   schalter('langsam', (an) => f.setzeTempo(an ? 0.4 : 1));
   $('pause').addEventListener('click', () => { laeuft = !laeuft; setzeLauf(f); });
-  return f;
 }
 
 function setzeLauf(f) {
@@ -44,9 +45,9 @@ function setzeLauf(f) {
 
 async function zeigeFigur(u) {
   try {
-    figur ??= starteFigur();
-    const f = await figur;
+    const f = await holeFigur($('buehne'), (text) => { $('phase').textContent = text; });
     if (uebung !== u) return; // inzwischen weitergeblättert
+    richteFigurEin(f);
     f.zeigeUebung(u);
     setzeLauf(f);
   } catch (fehler) {
@@ -88,10 +89,7 @@ export function satzListe(saetze) {
   let nr = 0;
   return neu('ol', { class: 'saetze' }, saetze.map((satz, i) => {
     const wert = p.satzText(satz);
-    return neu('li', {}, neu('span', { class: 'nr' }, satz.art === 'aufwaermen' ? 'Aufw.' : `Satz ${++nr}`), neu('span', { class: 'wert' }, wert, satz.notiz && neu('small', {}, satz.notiz)), neu('button', {
-      'aria-label': `Eintrag ${i + 1}, ${wert}, löschen`,
-      onclick: () => { if (confirm(`${wert} löschen?`)) aendere((d) => { d.saetze = d.saetze.filter((s) => s.id !== satz.id); }); },
-    }, 'Löschen'));
+    return neu('li', {}, neu('span', { class: 'nr' }, satz.art === 'aufwaermen' ? 'Aufw.' : `Satz ${++nr}`), neu('span', { class: 'wert' }, wert, satz.notiz && neu('small', {}, satz.notiz)), neu('button', { 'aria-label': `Eintrag ${i + 1}, ${wert}, ändern`, onclick: () => oeffneGespeicherten(satz) }, 'Ändern'));
   }));
 }
 

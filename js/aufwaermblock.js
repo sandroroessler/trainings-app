@@ -6,8 +6,8 @@ import { starteUhr, stoppeUhr } from './timer.js';
 export const GERAETE = { band: 'mit Band', velo: 'Velo auf der Rolle', seil: 'mit Springseil' };
 const katalogMit = (id) => zustand.aufwaermen.find((x) => x.id === id);
 const umfeld = () => {
-  const { aufwaermGeraete, aufwaermTausch } = zustand.daten.einstellungen;
-  return { katalog: zustand.aufwaermen, uebungMit, geraete: aufwaermGeraete, tausch: aufwaermTausch };
+  const { geraete, aufwaermTausch } = zustand.daten.einstellungen;
+  return { katalog: zustand.aufwaermen, uebungMit, geraete, tausch: aufwaermTausch };
 };
 export const mitAufwaermen = (training) => { a.ergaenzeAufwaermen(training, umfeld()); return training; };
 
@@ -101,7 +101,7 @@ function zeigeTausch() {
   $('warm-inhalt').replaceChildren(
     neu('p', { class: 'hinweis' }, 'Die passendsten stehen oben. Die App merkt sich deine Wahl für das nächste Mal.'),
     neu('ul', { class: 'liste' }, a.alternativen(training, offen, umfeld()).map((x) => neu('li', {}, neu('button', { class: 'zeile', onclick: () => tausche(x) },
-      neu('span', { class: 'text' }, neu('strong', {}, x.name), x.geraet !== 'ohne' && neu('small', {}, `${GERAETE[x.geraet]}${einstellungen.aufwaermGeraete.includes(x.geraet) ? '' : ', nicht als vorhanden markiert'}`)))))));
+      neu('span', { class: 'text' }, neu('strong', {}, x.name), x.geraet !== 'ohne' && neu('small', {}, `${GERAETE[x.geraet]}${einstellungen.geraete.includes(x.geraet) ? '' : ', nicht als vorhanden markiert'}`)))))));
   if (!$('warm-blatt').open) $('warm-blatt').showModal();
   $('warm-blatt').scrollTop = 0;
 }

@@ -22,6 +22,15 @@ export function neu(tag, eigenschaften = {}, ...kinder) {
   return e;
 }
 
+// Helles oder dunkles Design. «auto» richtet sich nach dem Gerät.
+const dunkelGewuenscht = matchMedia('(prefers-color-scheme: dark)');
+export function setzeDesign() {
+  const { design } = zustand.daten.einstellungen;
+  document.documentElement.dataset.design = design === 'auto' ? (dunkelGewuenscht.matches ? 'dunkel' : 'hell') : design;
+}
+dunkelGewuenscht.addEventListener('change', setzeDesign);
+setzeDesign();
+
 let uhr;
 export function melde(text) {
   $('meldung').textContent = text;
@@ -57,7 +66,7 @@ export function uebungsZeile(u, inhalt, rechts) {
 export function setzeFelder(vor, u, werte) {
   $(`${vor}gewicht`).value = formatiereZahl(werte.gewicht);
   $(`${vor}wiederholungen`).value = werte.wiederholungen;
-  $(`${vor}gewicht-name`).textContent = u.messung === 'gewicht' ? (u.animation.geraete?.some((g) => g.typ === 'kurzhanteln') ? 'kg pro Hantel' : 'Gewicht in kg') : 'Zusatzgewicht in kg';
+  $(`${vor}gewicht-name`).textContent = u.messung === 'gewicht' ? (u.animation?.geraete?.some((g) => g.typ === 'kurzhanteln') ? 'kg pro Hantel' : 'Gewicht in kg') : 'Zusatzgewicht in kg';
   $(`${vor}wiederholungen-name`).textContent = u.messung === 'zeit' ? 'Sekunden' : 'Wiederholungen';
   $(`${vor}fehler`).textContent = '';
 }

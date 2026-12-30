@@ -15,7 +15,10 @@ export const leer = () => ({
   workouts: [],
   trainings: [],
   training: null,
-  einstellungen: { vault: '', notiz: '', pauseSekunden: 90, aufwaermGeraete: ['band', 'velo'], aufwaermTausch: {}, geprueft: [] },
+  einstellungen: { vault: '', notiz: '', pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [] },
+  koerper: [], // [{ id, art, datum, wert }], Arten in koerper.js
+  favoriten: [],
+  eigeneUebungen: [],
   wartetAufBestaetigung: [],
 });
 
@@ -117,8 +120,79 @@ export function schliesseAb(daten, ende = null) {
   daten.training = null;
   if (!angehakt) return null;
   const { id, workoutId, name, start, datum, notizen } = t;
-  daten.trainings.push({ id, workoutId, name, start, ende: ende ?? eigene.at(-1)?.zeit ?? start, datum, notizen });
+  const geplant = t.uebungen.map((e) => ({ uebungId: e.uebungId, saetze: e.saetze.filter((s) => art(s) === 'normal').length })).filter((e) => e.saetze);
+  daten.trainings.push({ id, workoutId, name, start, ende: ende ?? eigene.at(-1)?.zeit ?? start, datum, notizen, geplant });
   return id;
+}
+
+// ---------- Nachträglich ändern
+
+const nachZeit = (a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum);
+export const verlegeZeit = (zeit, datum) => {
+  const alt = zeit ? new Date(zeit) : new Date(`${datum}T12:00`);
+  const [j, mo, t] = datum.split('-').map(Number);
+  return new Date(j, mo - 1, t, alt.getHours(), alt.getMinutes(), alt.getSeconds(), alt.getMilliseconds()).toISOString();
+};
+
+// Ändert einen gespeicherten Satz. Bekommt er ein anderes Datum, gehört er nicht mehr zu seinem Training.
+export function aendereSatz(daten, id, { datum, notiz, art: neueArt, ...werte }) {
+  const s = daten.saetze.find((x) => x.id === id);
+  Object.assign(s, werte);
+  if (notiz) s.notiz = notiz; else delete s.notiz;
+  if (neueArt === 'aufwaermen') s.art = neueArt; else if (neueArt) delete s.art;
+  if (datum && datum !== s.datum) {
+    s.zeit = verlegeZeit(s.zeit, datum);
+    s.datum = datum;
+    delete s.trainingId;
+    daten.saetze.sort(nachZeit);
+  }
+}
+
+export function trageNach(daten, satz) {
+  daten.saetze.push({ ...satz, zeit: verlegeZeit(null, satz.datum) });
+  daten.saetze.sort(nachZeit);
+}
+
+// Name, Datum und Dauer eines abgeschlossenen Trainings. Die Sätze ziehen mit um.
+export function aendereTraining(daten, id, { name, datum, minuten }) {
+  const t = daten.trainings.find((x) => x.id === id);
+  t.name = name;
+  if (datum !== t.datum) {
+    for (const s of daten.saetze) if (s.trainingId === id) Object.assign(s, { zeit: verlegeZeit(s.zeit, datum), datum });
+    Object.assign(t, { start: verlegeZeit(t.start, datum), datum });
+    daten.saetze.sort(nachZeit);
+  }
+  t.ende = new Date(Date.parse(t.start) + minuten * 60000).toISOString();
+  daten.trainings.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+// ---------- Scheiben
+
+// Welche Scheiben kommen auf jede Seite? vorrat: { '20': Paare, … }, leer heisst: alles vorhanden.
+export function scheibenProSeite(gewicht, stange, vorrat = {}) {
+  const eigene = Object.entries(vorrat).filter(([, n]) => n > 0).map(([kg, n]) => [Number(kg), n]);
+  const da = (eigene.length ? eigene : [20, 15, 10, 5, 2.5, 1.25].map((kg) => [kg, 99])).sort(([a], [b]) => b - a);
+  if (gewicht < stange) return null;
+  // In Viertelkilos rechnen: beste[n] ist die kürzeste Belegung, die genau n Viertelkilos ergibt
+  const ziel = ((gewicht - stange) / 2) * 4;
+  const grenze = Math.floor(ziel + 1e-6);
+  const beste = [[]];
+  for (const [kg, n] of da) {
+    const schritt = Math.round(kg * 4);
+    for (let k = 0; k < Math.min(n, Math.floor(grenze / schritt)); k++) {
+      for (let w = grenze; w >= schritt; w--) {
+        const vorher = beste[w - schritt];
+        if (!vorher) continue;
+        const neu = [...vorher, kg];
+        // Gleich viele Scheiben: die mit der grösseren zuerst
+        const i = beste[w]?.findIndex((x, n) => x !== neu[n]);
+        if (!beste[w] || neu.length < beste[w].length || (neu.length === beste[w].length && i >= 0 && neu[i] > beste[w][i])) beste[w] = neu;
+      }
+    }
+  }
+  let w = grenze;
+  while (!beste[w]) w--;
+  return { liste: beste[w], fehlt: Math.round(((ziel - w) / 2) * 100) / 100 };
 }
 
 // ---------- Zusammenfassung

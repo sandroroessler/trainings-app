@@ -46,6 +46,9 @@
         <button type="button" class="haupt" id="workout-starten">Training starten</button>
         <ol class="plan-liste" id="workout-uebungen"></ol>
         <button type="button" class="zweit" id="workout-hinzufuegen">Übung hinzufügen</button>
+      </section>
+      <section id="workout-muskeln"><h2>Muskeln</h2><div id="workout-muskelbild"></div></section>
+      <section>
         <button type="button" class="leise ruhig" id="workout-archivieren">Ins Archiv legen</button>
         <button type="button" class="leise" id="workout-loeschen">Workout löschen</button>
       </section>
@@ -57,6 +60,7 @@
         <progress id="training-balken" aria-label="Fortschritt"></progress>
       </header>
       <div id="training-liste"></div>
+      <section><details class="schlicht" id="training-muskeln"><summary><h2>Muskeln dieses Trainings</h2><span class="link">Anzeigen</span></summary><div id="training-muskelbild"></div></details></section>
       <section>
         <button type="button" class="zweit" id="training-uebung">Übung hinzufügen</button>
         <button type="button" class="haupt" id="training-beenden">Training beenden</button>
@@ -69,6 +73,20 @@
         <h2>Zusammenfassung</h2>
         <div id="bericht-inhalt"></div>
         <a class="zweit" href="#/verlauf">Zum Verlauf</a>
+      </section>
+      <section><h2>Muskeln</h2><div id="bericht-muskeln"></div></section>
+      <section>
+        <details class="schlicht"><summary><h2>Training ändern</h2></summary>
+          <form id="bericht-formular" class="satz-formular" novalidate>
+            <div class="feld breit"><label for="bericht-feld-name">Name</label><input id="bericht-feld-name" maxlength="60" autocomplete="off"></div>
+            <div class="feld"><label for="bericht-feld-datum">Datum</label><input type="date" id="bericht-feld-datum"></div>
+            <div class="feld"><label for="bericht-feld-dauer">Dauer in Minuten</label><input id="bericht-feld-dauer" inputmode="numeric" autocomplete="off"></div>
+            <p class="fehler" id="bericht-fehler" role="alert"></p>
+            <button class="haupt" type="submit">Änderung speichern</button>
+            <button class="leise breit" type="button" id="bericht-loeschen">Training löschen</button>
+          </form>
+          <p class="hinweis">Einzelne Sätze änderst du im Verlauf beim passenden Tag.</p>
+        </details>
       </section>
     </div>
 
@@ -141,9 +159,11 @@
     <div data-ansicht="verlauf" hidden>
       <header class="kopf"><h1 tabindex="-1">Verlauf</h1></header>
       <section>
-        <h2>Trainings</h2>
-        <div id="tage"></div>
+        <div class="blaettern"><button type="button" id="kalender-zurueck" aria-label="Voriger Monat">‹</button><h2 id="kalender-titel" aria-live="polite"></h2><button type="button" id="kalender-vor" aria-label="Nächster Monat">›</button></div>
+        <div class="kalender" id="kalender"></div>
+        <p class="hinweis" id="kalender-info"></p>
       </section>
+      <section id="tag"></section>
       <section>
         <h2>Obsidian</h2>
         <a class="zweit" id="obsidian" role="button">An Obsidian senden</a>
@@ -166,12 +186,36 @@
         <h2 id="fortschritt-titel">Fortschritt</h2>
         <label for="fortschritt-wahl">Übung</label>
         <select id="fortschritt-wahl"></select>
-        <div id="fortschritt-inhalt"></div>
+        <div class="diagramm" id="fortschritt-inhalt"></div>
+      </section>
+      <section id="muskel-bereich">
+        <h2>Trainierte Muskeln</h2>
+        <div class="umschalter" id="raum-wahl" role="group" aria-label="Zeitraum"></div>
+        <div class="blaettern"><button type="button" id="raum-zurueck" aria-label="Früher">‹</button><strong id="raum-titel" aria-live="polite"></strong><button type="button" id="raum-vor" aria-label="Später">›</button></div>
+        <div id="analyse-muskeln"></div>
+        <p class="hinweis">Hauptmuskeln zählen ganz, Hilfsmuskeln halb. «Stark» heisst ab 10 Sätzen pro Woche oder 40 pro Monat. Das ist ein Richtwert, keine feste Regel.</p>
+      </section>
+      <section id="bestwerte-bereich"><h2>Bestwerte</h2><ul class="bestwerte" id="bestwerte"></ul></section>
+    </div>
+
+    <div data-ansicht="koerper" hidden>
+      <header class="kopf"><a class="zurueck" href="#/mehr">Mehr</a><h1 tabindex="-1">Körperwerte</h1></header>
+      <section><div class="koerper-wahl" id="koerper-wahl" role="group" aria-label="Messwert"></div></section>
+      <section>
+        <h2 id="koerper-titel"></h2>
+        <form id="koerper-formular" class="satz-formular" novalidate>
+          <div class="feld"><label for="koerper-wert" id="koerper-name"></label><input id="koerper-wert" inputmode="decimal" autocomplete="off" aria-describedby="koerper-fehler"></div>
+          <div class="feld"><label for="koerper-datum">Datum</label><input type="date" id="koerper-datum"></div>
+          <p class="fehler" id="koerper-fehler" role="alert"></p>
+          <button class="haupt" type="submit">Speichern</button>
+        </form>
+        <div class="diagramm" id="koerper-verlauf"></div>
       </section>
     </div>
 
     <div data-ansicht="mehr" hidden>
-      <header class="kopf"><h1 tabindex="-1">Einstellungen</h1></header>
+      <header class="kopf"><h1 tabindex="-1">Mehr</h1></header>
+      <a class="zeile gross" href="#/koerper"><span class="text"><strong>Körperwerte</strong><small>Gewicht und Umfänge mit Kurve</small></span><span class="pfeil" aria-hidden="true"></span></a>
       <section>
         <h2>Pausen-Timer</h2>
         <label for="pause-dauer">Pause nach jedem Satz</label>
@@ -182,11 +226,28 @@
         <p class="hinweis">Lass die App während der Pause offen. Bei gesperrtem iPhone kann sie keinen Ton geben.</p>
       </section>
       <section>
-        <h2>Aufwärmen</h2>
-        <p class="hinweis">Was hast du zur Verfügung? Danach wählt die App beim nächsten Training die Übungen aus.</p>
-        <label class="schalter"><input type="checkbox" data-geraet="band"><span>Trainingsband</span></label>
-        <label class="schalter"><input type="checkbox" data-geraet="velo"><span>Velo auf der Rolle</span></label>
-        <label class="schalter"><input type="checkbox" data-geraet="seil"><span>Springseil</span></label>
+        <h2>Meine Geräte</h2>
+        <p class="hinweis">Danach filtert die App Übungen und wählt das Aufwärmen aus.</p>
+        <div class="zwei-spalten" id="geraete-liste"></div>
+      </section>
+      <section>
+        <details class="schlicht"><summary><h2>Stangen, Scheiben, Bänder</h2></summary>
+          <div class="satz-formular">
+            <div class="feld"><label for="stange-lang">Langhantel in kg</label><input id="stange-lang" data-stange="langhantel" inputmode="decimal" autocomplete="off"></div>
+            <div class="feld"><label for="stange-sz">SZ-Stange in kg</label><input id="stange-sz" data-stange="sz" inputmode="decimal" autocomplete="off"></div>
+          </div>
+          <h3>Scheiben</h3>
+          <p class="hinweis">Damit zeigt die App beim Eintragen, was auf jede Seite kommt. Steht überall «keine», rechnet sie mit den üblichen Scheiben im Studio.</p>
+          <div class="zwei-spalten" id="scheiben-liste"></div>
+          <h3><label for="baender">Bänder, vom leichtesten zum stärksten</label></h3>
+          <input id="baender" autocomplete="off" maxlength="200">
+          <p class="hinweis">Mit Komma trennen, zum Beispiel: gelb, rot, blau.</p>
+        </details>
+      </section>
+      <section>
+        <h2>Design</h2>
+        <label for="design">Hell oder dunkel</label>
+        <select id="design"><option value="auto">Wie das Gerät</option><option value="hell">Hell</option><option value="dunkel">Dunkel</option></select>
       </section>
       <section>
         <h2>Sicherung</h2>
@@ -242,6 +303,12 @@
             <input id="blatt-wiederholungen" inputmode="numeric" autocomplete="off" aria-describedby="blatt-fehler">
             <button type="button" data-feld="blatt-wiederholungen" data-richtung="1" aria-label="Wiederholungen erhöhen">+</button>
           </div>
+        </div>
+        <p class="hinweis breit" id="blatt-scheiben" aria-live="polite"></p>
+        <div class="breit satz-formular" id="blatt-frei">
+          <div class="feld"><label for="blatt-datum">Datum</label><input type="date" id="blatt-datum"></div>
+          <label class="schalter"><input type="checkbox" id="blatt-aufwaermen"><span>Aufwärmsatz</span></label>
+          <p class="hinweis breit" id="blatt-gesendet">Dieser Satz steht schon in Obsidian. Dort ändert die App nichts, passe ihn dort selbst an.</p>
         </div>
         <div class="feld breit"><label for="blatt-notiz">Notiz zum Satz</label><input id="blatt-notiz" maxlength="500" autocomplete="off"></div>
         <p class="fehler" id="blatt-fehler" role="alert"></p>

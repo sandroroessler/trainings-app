@@ -146,14 +146,16 @@ export function leseSicherung(text) {
       saetze: liste(u.saetze).slice(0, 30).map((s) => ({ art: ARTEN.includes(s.art) ? s.art : 'normal', ...(istGewicht(s.gewicht) && { gewicht: s.gewicht }), ...(istGanz(s.wiederholungen, 1, 999) && { wiederholungen: s.wiederholungen }) })),
     })),
   }));
-  const trainings = liste(roh.trainings).filter((x) => istText(x.id) && istText(x.name) && istZeit(x.start) && istZeit(x.ende) && istDatum(x.datum)).map(({ id, workoutId, name, start, ende, datum, notizen }) => ({
+  const trainings = liste(roh.trainings).filter((x) => istText(x.id) && istText(x.name) && istZeit(x.start) && istZeit(x.ende) && istDatum(x.datum)).map(({ id, workoutId, name, start, ende, datum, notizen, geplant }) => ({
     id, workoutId: istText(workoutId) ? workoutId : null, name, start, ende, datum, notizen: Object.fromEntries(Object.entries(objekt(notizen)).filter(([, w]) => istText(w, 1000))),
+    ...(Array.isArray(geplant) && { geplant: liste(geplant).filter((x) => istText(x.uebungId) && istGanz(x.saetze, 1, 99)).map((x) => ({ uebungId: x.uebungId, saetze: x.saetze })) }),
   }));
+  const koerper = liste(roh.koerper).filter((x) => istText(x.id) && istText(x.art) && istDatum(x.datum) && istGewicht(x.wert)).map(({ id, art, datum, wert }) => ({ id, art, datum, wert }));
   const e = objekt(roh.einstellungen);
   const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '',
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))) };
-  return { saetze, workouts, trainings, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
+  return { saetze, workouts, trainings, koerper, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
 // Ergänzt nur, was fehlt. Vorhandene Einträge bleiben immer unverändert.
@@ -165,17 +167,21 @@ export function fuehreZusammen(daten, sicherung) {
   const saetze = fehlend(daten.saetze, sicherung.saetze);
   const workouts = fehlend(daten.workouts, sicherung.workouts);
   const trainings = fehlend(daten.trainings, sicherung.trainings);
+  const messungen = new Set(daten.koerper.map((x) => `${x.art} ${x.datum}`));
+  const koerper = fehlend(daten.koerper, sicherung.koerper).filter((x) => !messungen.has(`${x.art} ${x.datum}`));
   const { vault, notiz, geprueft = [], aufwaermTausch = {} } = daten.einstellungen;
   const dazu = sicherung.einstellungen;
   return {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
+    anderes: koerper.length,
     daten: {
       ...daten,
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
       workouts: [...daten.workouts, ...workouts],
       trainings: [...daten.trainings, ...trainings].sort((a, b) => a.start.localeCompare(b.start)),
+      koerper: [...daten.koerper, ...koerper],
       einstellungen: { ...daten.einstellungen, vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch } },
     },
   };

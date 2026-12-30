@@ -1,20 +1,46 @@
 // Vergangene Trainings und Übergabe an Obsidian
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, waehleUebung } from './basis.js';
+import { trageSatzNach } from './training.js';
 import { satzListe } from './uebungen.js';
 
-const offeneTage = new Set();
-function zeigeTage() {
-  const tage = p.gruppiereNachTag(zustand.daten.saetze).reverse();
-  $('tage').replaceChildren(...(tage.length ? tage.map((t, i) => {
-    const anzahl = t.uebungen.reduce((n, u) => n + u.saetze.length, 0);
-    const block = neu('details', { open: offeneTage.has(t.datum) || (i === 0 && !offeneTage.size) },
-      neu('summary', {}, neu('strong', {}, t.datum === heute() ? 'Heute' : p.formatiereDatum(t.datum)), neu('small', {}, `${t.uebungen.length === 1 ? '1 Übung' : `${t.uebungen.length} Übungen`}, ${anzahl === 1 ? '1 Satz' : `${anzahl} Sätze`}`)),
-      neu('div', { class: 'reihe still' }, zustand.daten.trainings.filter((x) => x.datum === t.datum).map((x) => neu('a', { class: 'knopf', href: `#/bericht/${x.id}` }, `Zusammenfassung ${x.name}`))),
-      ...t.uebungen.flatMap((u) => [neu('h3', {}, u.uebungName), satzListe(u.saetze)]));
-    block.addEventListener('toggle', () => { if (block.open) offeneTage.add(t.datum); else offeneTage.delete(t.datum); });
-    return block;
-  }) : [neu('p', { class: 'hinweis' }, 'Noch nichts gespeichert. Wähle eine Übung und trage deinen ersten Satz ein.')]));
+let monat = null; // [Jahr, Monat ab 0]
+let tag = null;
+const MONATE = (j, m) => new Date(j, m, 1).toLocaleDateString('de-CH', { month: 'long', year: 'numeric' });
+const anzahlText = (n, eins, viele) => (n === 1 ? `1 ${eins}` : `${n} ${viele}`);
+
+function zeigeKalender() {
+  const { saetze } = zustand.daten;
+  const proTag = Map.groupBy ? Map.groupBy(saetze, (s) => s.datum) : saetze.reduce((k, s) => k.set(s.datum, [...(k.get(s.datum) ?? []), s]), new Map());
+  tag ??= saetze.reduce((n, s) => (s.datum > n ? s.datum : n), '') || heute();
+  monat ??= [Number(tag.slice(0, 4)), Number(tag.slice(5, 7)) - 1];
+  const [j, m] = monat;
+  const blaettere = (n) => { const d = new Date(j, m + n, 1); monat = [d.getFullYear(), d.getMonth()]; zeigeKalender(); };
+  $('kalender-titel').textContent = MONATE(j, m);
+  $('kalender-zurueck').onclick = () => blaettere(-1);
+  $('kalender-vor').onclick = () => blaettere(1);
+  $('kalender-vor').disabled = p.lokalesDatum(new Date(j, m + 1, 1)) > heute();
+  const erster = (new Date(j, m, 1).getDay() + 6) % 7;
+  const tage = new Date(j, m + 1, 0).getDate();
+  $('kalender').replaceChildren(...['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t) => neu('span', { class: 'wochentag', 'aria-hidden': 'true' }, t)),
+    ...Array.from({ length: erster }, () => neu('span')),
+    ...Array.from({ length: tage }, (_, i) => {
+      const d = p.lokalesDatum(new Date(j, m, i + 1));
+      const n = proTag.get(d)?.length ?? 0;
+      return neu('button', { class: n ? 'trainiert' : '', disabled: d > heute(), 'aria-pressed': String(d === tag), 'aria-current': d === heute() && 'date', 'aria-label': `${p.formatiereDatum(d)}${n ? `, ${anzahlText(n, 'Satz', 'Sätze')}` : ''}`, onclick: () => { tag = d; zeigeKalender(); } }, String(i + 1));
+    }));
+  const trainiert = [...proTag.keys()].filter((d) => d.startsWith(p.lokalesDatum(new Date(j, m, 1)).slice(0, 7))).length;
+  $('kalender-info').textContent = `${anzahlText(trainiert, 'Trainingstag', 'Trainingstage')} in diesem Monat`;
+  zeigeTag(proTag.get(tag) ?? []);
+}
+
+function zeigeTag(saetze) {
+  const [t] = p.gruppiereNachTag(saetze);
+  $('tag').replaceChildren(
+    neu('h2', {}, tag === heute() ? 'Heute' : p.formatiereDatum(tag)),
+    neu('div', { class: 'reihe still' }, zustand.daten.trainings.filter((x) => x.datum === tag).map((x) => neu('a', { class: 'knopf', href: `#/bericht/${x.id}` }, `Zusammenfassung ${x.name}`))),
+    ...(t ? t.uebungen.flatMap((u) => [neu('h3', {}, u.uebungName), satzListe(u.saetze)]) : [neu('p', { class: 'hinweis' }, 'An diesem Tag ist nichts eingetragen.')]),
+    neu('button', { class: 'zweit nachtragen', onclick: () => waehleUebung((u) => trageSatzNach(u, tag)) }, 'Satz nachtragen'));
 }
 
 // ---------- Obsidian
@@ -40,7 +66,7 @@ function zeigeObsidian() {
 }
 
 export function zeigeVerlauf() {
-  zeigeTage();
+  zeigeKalender();
   zeigeObsidian();
 }
 

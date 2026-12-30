@@ -1,13 +1,19 @@
 // Einstellungen, Sicherung und Offline-Betrieb
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, setzeDesign } from './basis.js';
+import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
   const { vault, notiz, pauseSekunden } = zustand.daten.einstellungen;
   $('vault').value = vault;
   $('notiz').value = notiz;
   $('pause-dauer').value = String(pauseSekunden);
-  for (const k of document.querySelectorAll('[data-geraet]')) k.checked = zustand.daten.einstellungen.aufwaermGeraete.includes(k.dataset.geraet);
+  for (const k of document.querySelectorAll('[data-geraet]')) k.checked = zustand.daten.einstellungen.geraete.includes(k.dataset.geraet);
+  const { stangen, scheiben, baender, design } = zustand.daten.einstellungen;
+  for (const k of document.querySelectorAll('[data-stange]')) k.value = p.formatiereZahl(stangen[k.dataset.stange]);
+  for (const k of document.querySelectorAll('[data-scheibe]')) k.value = String(scheiben[k.dataset.scheibe] ?? 0);
+  $('baender').value = baender.join(', ');
+  $('design').value = design;
 }
 
 async function exportiere() {
@@ -39,7 +45,7 @@ async function lies(datei) {
   }
   const neuStand = p.fuehreZusammen(zustand.daten, sicherung);
   const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neueWorkouts === 1 ? '1 neues Workout' : `${neuStand.neueWorkouts} neue Workouts`}`;
-  if (!neuStand.neueSaetze && !neuStand.neueWorkouts && !neuStand.neueTrainings) {
+  if (!neuStand.neueSaetze && !neuStand.neueWorkouts && !neuStand.neueTrainings && !neuStand.anderes) {
     $('import-ergebnis').textContent = 'Alles aus dieser Sicherung ist schon in der App.';
     return;
   }
@@ -60,12 +66,26 @@ export function richteMehrEin() {
   $('pause-dauer').addEventListener('change', (e) => {
     if (aendere((d) => { d.einstellungen.pauseSekunden = Number(e.target.value); })) melde('Pausendauer gespeichert');
   });
-  for (const k of document.querySelectorAll('[data-geraet]')) {
-    k.addEventListener('change', () => aendere((d) => {
-      const e = d.einstellungen;
-      e.aufwaermGeraete = e.aufwaermGeraete.filter((g) => g !== k.dataset.geraet).concat(k.checked ? k.dataset.geraet : []);
-    }));
+  $('geraete-liste').replaceChildren(...Object.entries(GERAETE).filter(([g]) => g !== 'anderes').map(([g, name]) => neu('label', { class: 'schalter' }, neu('input', {
+    type: 'checkbox', 'data-geraet': g, onchange: (e) => aendere((d) => {
+      d.einstellungen.geraete = d.einstellungen.geraete.filter((x) => x !== g).concat(e.target.checked ? g : []);
+    }),
+  }), neu('span', {}, name))));
+  $('scheiben-liste').replaceChildren(...SCHEIBEN.map((kg) => neu('label', {}, `${p.formatiereZahl(kg)} kg`, neu('select', {
+    'data-scheibe': kg, onchange: (e) => aendere((d) => { d.einstellungen.scheiben[kg] = Number(e.target.value); }),
+  }, Array.from({ length: 11 }, (_, n) => neu('option', { value: n }, n === 0 ? 'keine' : n === 1 ? '1 Paar' : `${n} Paare`))))));
+  for (const k of document.querySelectorAll('[data-stange]')) {
+    k.addEventListener('change', () => {
+      const wert = p.leseGewicht(k.value);
+      if (wert === null) { melde('Das ist kein gültiges Gewicht.'); zeigeMehr(); return; }
+      if (aendere((d) => { d.einstellungen.stangen[k.dataset.stange] = wert; })) melde('Stange gespeichert');
+    });
   }
+  $('baender').addEventListener('change', (e) => {
+    const liste = [...new Set(e.target.value.split(',').map((x) => x.trim().slice(0, 30)).filter(Boolean))];
+    if (aendere((d) => { d.einstellungen.baender = liste; })) { zeigeMehr(); melde('Bänder gespeichert'); }
+  });
+  $('design').addEventListener('change', (e) => { if (aendere((d) => { d.einstellungen.design = e.target.value; })) setzeDesign(); });
   $('einstellungen').addEventListener('submit', (e) => {
     e.preventDefault();
     const vault = $('vault').value.trim();

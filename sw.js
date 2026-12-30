@@ -1,6 +1,6 @@
 // Legt alle App-Dateien auf dem Gerät ab, damit die App ohne Internet läuft.
 // Bei jeder Änderung an der App die Nummer erhöhen, sonst bleibt die alte Fassung aktiv.
-const VERSION = 5;
+const VERSION = 6;
 const VORRAT = `trainings-app-v${VERSION}`;
 const DATEIEN = [
   './',
@@ -10,7 +10,12 @@ const DATEIEN = [
   './js/app.js',
   './js/protokoll.js',
   './js/speicher.js',
+  './js/diagramm.js',
   './js/figur.js',
+  './js/figurbuehne.js',
+  './js/geraeteliste.js',
+  './js/koerper.js',
+  './js/muskelbild.js',
   './js/basis.js',
   './js/bewegung.js',
   './js/geraete.js',
