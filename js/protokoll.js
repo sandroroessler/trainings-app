@@ -150,7 +150,9 @@ export function leseSicherung(text) {
     id, workoutId: istText(workoutId) ? workoutId : null, name, start, ende, datum, notizen: Object.fromEntries(Object.entries(objekt(notizen)).filter(([, w]) => istText(w, 1000))),
   }));
   const e = objekt(roh.einstellungen);
-  const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '' };
+  const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '',
+    geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
+    aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))) };
   return { saetze, workouts, trainings, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
@@ -163,7 +165,8 @@ export function fuehreZusammen(daten, sicherung) {
   const saetze = fehlend(daten.saetze, sicherung.saetze);
   const workouts = fehlend(daten.workouts, sicherung.workouts);
   const trainings = fehlend(daten.trainings, sicherung.trainings);
-  const { vault, notiz } = daten.einstellungen;
+  const { vault, notiz, geprueft = [], aufwaermTausch = {} } = daten.einstellungen;
+  const dazu = sicherung.einstellungen;
   return {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
@@ -173,7 +176,7 @@ export function fuehreZusammen(daten, sicherung) {
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
       workouts: [...daten.workouts, ...workouts],
       trainings: [...daten.trainings, ...trainings].sort((a, b) => a.start.localeCompare(b.start)),
-      einstellungen: { ...daten.einstellungen, vault: vault || sicherung.einstellungen.vault, notiz: notiz || sicherung.einstellungen.notiz },
+      einstellungen: { ...daten.einstellungen, vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch } },
     },
   };
 }

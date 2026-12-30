@@ -2,7 +2,9 @@
 import * as p from './protokoll.js';
 import * as m from './modell.js';
 import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, uebungsZeile, vorschaubild, richteZaehlerEin, setzeFelder, liesFelder, waehleUebung } from './basis.js';
-import { startePause } from './timer.js';
+import { startePause, stoppeUhr } from './timer.js';
+import { aufwaermBlock, aufwaermenOffen, mitAufwaermen } from './aufwaermblock.js';
+import { AUFWAERM_PAUSE } from './aufwaermen.js';
 
 const laufend = () => zustand.daten.training;
 
@@ -10,7 +12,7 @@ export function starteTraining(workout) {
   const uebungen = workout.uebungen.filter((e) => uebungMit(e.uebungId));
   if (!uebungen.length) return melde('Füge zuerst eine Übung hinzu.');
   if (laufend() && !confirm(`«${laufend().name}» läuft noch. Beenden und «${workout.name}» starten? Deine Sätze bleiben gespeichert.`)) return undefined;
-  if (aendere((d) => { m.schliesseAb(d, new Date().toISOString()); d.training = m.beginne({ ...workout, uebungen }, heute()); })) gehe('training');
+  if (aendere((d) => { m.schliesseAb(d, new Date().toISOString()); d.training = mitAufwaermen(m.beginne({ ...workout, uebungen }, heute())); })) gehe('training');
   return undefined;
 }
 
@@ -44,6 +46,7 @@ function speichereSatz(i, j, werte) {
   if (!ok) return;
   const { training, saetze } = zustand.daten;
   if (m.stand(training, saetze).erledigt === m.stand(training, saetze).gesamt) return melde('Alle Sätze geschafft');
+  if (e.saetze[j].art === 'aufwaermen') return startePause(e.saetze[j].anteil ? Math.min(AUFWAERM_PAUSE, e.pause ?? AUFWAERM_PAUSE) : e.pause);
   const weiter = m.naechsteImSupersatz(training, i, saetze);
   if (weiter !== null) return melde(`Supersatz: weiter mit ${uebungMit(training.uebungen[weiter].uebungId).name}`);
   return startePause(e.pause);
@@ -129,6 +132,7 @@ export function beendeTraining() {
   }
   let id;
   if (!aendere((d) => { id = m.schliesseAb(d, new Date().toISOString()); })) return;
+  stoppeUhr();
   gehe(id ? `bericht/${id}` : 'workouts');
 }
 
@@ -158,8 +162,9 @@ export function zeigeTraining() {
   $('training-stand').textContent = `${erledigt} von ${gesamt} Sätzen`;
   $('training-balken').max = gesamt || 1;
   $('training-balken').value = erledigt;
-  let dranVergeben = false;
-  $('training-liste').replaceChildren(...t.uebungen.map((e, i) => {
+  let dranVergeben = !erledigt && aufwaermenOffen(t);
+  const warm = aufwaermBlock(t);
+  $('training-liste').replaceChildren(...(warm ? [warm] : []), ...t.uebungen.map((e, i) => {
     const u = uebungMit(e.uebungId);
     if (!u) return neu('article', {}, neu('p', {}, 'Diese Übung gibt es nicht mehr.'));
     const naechster = dranVergeben ? -1 : e.saetze.findIndex((s) => !m.erledigterSatz(zustand.daten.saetze, s));

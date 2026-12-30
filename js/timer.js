@@ -1,7 +1,8 @@
-// Pausen-Timer. Er rechnet mit der Uhrzeit, darum stimmt er auch, wenn die App kurz im Hintergrund war.
+// Timer für Pausen und Aufwärmübungen. Er rechnet mit der Uhrzeit, darum stimmt er auch, wenn die App kurz im Hintergrund war.
 import { $, zustand } from './basis.js';
 
 let ende = 0;
+let lauf = {}; // { text, halbzeit?, fertigText, fertigZeit, fertig?, abbruch? }
 let takt;
 let ton;
 let wach;
@@ -34,6 +35,11 @@ function zeige() {
   const rest = Math.ceil((ende - Date.now()) / 1000);
   if (rest > 0) {
     $('timer-zeit').textContent = zeit(rest);
+    if (lauf.halbzeit && Date.now() >= lauf.mitte) {
+      $('timer-text').textContent = `${lauf.text}: ${lauf.halbzeit}`;
+      lauf.halbzeit = null;
+      pieps();
+    }
     return;
   }
   // Nach langer Zeit im Hintergrund nicht mehr nachträglich piepsen
@@ -41,9 +47,10 @@ function zeige() {
   beende();
   $('timer').classList.add('fertig');
   $('timer').hidden = false;
-  $('timer-text').textContent = 'Pause vorbei';
-  $('timer-zeit').textContent = 'Weiter geht’s';
+  $('timer-text').textContent = lauf.fertigText;
+  $('timer-zeit').textContent = lauf.fertigZeit;
   takt = setTimeout(verstecke, 6000);
+  lauf.fertig?.();
 }
 
 function beende() {
@@ -58,22 +65,38 @@ function verstecke() {
   $('timer').hidden = true;
 }
 
-// Ohne Angabe gilt die Pause aus den Einstellungen
-export function startePause(sekunden = zustand.daten.einstellungen.pauseSekunden) {
-  if (!sekunden) return;
+// Beendet, was gerade läuft, ohne dessen «abbruch» aufzurufen
+export function stoppeUhr() {
+  ende = 0;
+  verstecke();
+}
+
+export function starteUhr({ sekunden, ...neu }) {
+  const vorher = ende > Date.now() ? lauf : null;
   beende();
   bereiteTonVor();
   ende = Date.now() + sekunden * 1000;
+  lauf = { ...neu, mitte: Date.now() + sekunden * 500 };
+  vorher?.abbruch?.();
   $('timer').classList.remove('fertig');
   $('timer').hidden = false;
-  $('timer-text').textContent = 'Pause';
+  $('timer-text').textContent = lauf.text;
   zeige();
   takt = setInterval(zeige, 250);
-  // Bildschirm während der Pause anlassen, falls das Gerät es kann
+  // Bildschirm anlassen, solange die Zeit läuft, falls das Gerät es kann
   navigator.wakeLock?.request('screen').then((w) => { if (ende > Date.now()) wach = w; else w.release(); }).catch(() => {});
+}
+
+// Ohne Angabe gilt die Pause aus den Einstellungen
+export function startePause(sekunden = zustand.daten.einstellungen.pauseSekunden) {
+  if (sekunden) starteUhr({ sekunden, text: 'Pause', fertigText: 'Pause vorbei', fertigZeit: 'Weiter geht’s' });
 }
 
 export function richteTimerEin() {
   $('timer-plus').addEventListener('click', () => { if (ende > Date.now()) { ende += 30000; zeige(); } });
-  $('timer-ende').addEventListener('click', () => { ende = 0; verstecke(); });
+  $('timer-ende').addEventListener('click', () => {
+    const { abbruch } = ende > Date.now() ? lauf : {};
+    stoppeUhr();
+    abbruch?.();
+  });
 }

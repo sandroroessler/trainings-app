@@ -48,9 +48,13 @@ function wechsle(erstes = false) {
 
 async function start() {
   try {
-    const antwort = await fetch('data/uebungen.json');
-    if (!antwort.ok) throw new Error(String(antwort.status));
-    Object.assign(zustand, await antwort.json());
+    const lade = async (datei) => {
+      const antwort = await fetch(`data/${datei}.json`);
+      if (!antwort.ok) throw new Error(String(antwort.status));
+      return antwort.json();
+    };
+    const [kraft, warm] = await Promise.all([lade('uebungen'), lade('aufwaermen')]);
+    Object.assign(zustand, kraft, { aufwaermen: warm.uebungen });
   } catch {
     $('ladefehler').hidden = false;
     return;

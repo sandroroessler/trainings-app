@@ -4,6 +4,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as p from '../js/protokoll.js';
 import { laden, speichern } from '../js/speicher.js';
 import * as m from '../js/modell.js';
+import * as a from '../js/aufwaermen.js';
 import { MUSKELN, teilFarbe, toene } from '../js/muskeln.js';
 
 const satz = (datum, gewicht, wiederholungen, uebungName = 'Kniebeuge') =>
@@ -127,7 +128,7 @@ test('Alte Daten werden vollständig übernommen, das Original bleibt liegen', (
   const zugriff = { getItem: (k) => ablage.get(k) ?? null, setItem: (k, v) => ablage.set(k, v) };
   const neu = laden(zugriff);
   assert.deepEqual(neu.saetze, alt.saetze);
-  assert.deepEqual(neu.einstellungen, alt.einstellungen);
+  assert.deepEqual(neu.einstellungen, { ...m.leer().einstellungen, ...alt.einstellungen });
   assert.deepEqual(neu.wartetAufBestaetigung, ['x']);
   assert.equal(neu.workouts[0].name, 'Mein');
   assert.equal(neu.workouts[0].uebungen[0].saetze.length, 2);
@@ -186,6 +187,54 @@ test('Aufwärmsätze zählen nicht als Bestwert, Notizen gehen an Obsidian mit',
   assert.equal(p.obsidianText(s), '## 30.12.2026\n- Kniebeuge: 50 kg × 5 (Aufwärmen), 40 kg × 5 (lief gut)');
 });
 
+const warm = JSON.parse(readFileSync(new URL('../data/aufwaermen.json', import.meta.url), 'utf8')).uebungen;
+const uebungMit = (id) => katalog.uebungen.find((u) => u.id === id);
+
+test('Aufwärmübungen sind vollständig und eindeutig', () => {
+  assert.equal(new Set(warm.map((x) => x.id)).size, warm.length);
+  assert.equal(new Set(warm.map((x) => x.name)).size, warm.length);
+  for (const x of warm) {
+    assert.ok(['kreislauf', 'dynamisch'].includes(x.art) && ['ohne', 'band', 'velo', 'seil'].includes(x.geraet), x.id);
+    assert.ok(x.schritte.length >= 3 && x.schritte.length <= 5, x.id);
+    assert.ok(x.englisch && x.fehler && x.leichter && x.schwerer, x.id);
+    for (const g of x.gruppen) assert.ok(MUSKELN[g], `${x.id} ${g}`);
+    assert.ok(!JSON.stringify(x).includes('ß'), x.id);
+  }
+});
+
+test('Aufwärmen dauert bei jeder Übung 5 bis 8 Minuten, gekürzt mindestens 4, auch ohne Geräte', () => {
+  const listen = [...katalog.vorlagen.map((v) => v.uebungen), ...katalog.uebungen.map((u) => [{ uebungId: u.id, saetze: 3 }])];
+  for (const geraete of [[], ['band', 'velo', 'seil']]) for (const l of listen) {
+    const t = m.beginne({ name: 'x', uebungen: l.map((u) => m.neuerEintrag(u.uebungId, u.saetze)) }, '2026-12-30');
+    a.ergaenzeAufwaermen(t, { katalog: warm, uebungMit, geraete });
+    const arten = t.aufwaermen.teile.map((x) => warm.find((y) => y.id === x.uebungId));
+    assert.equal(arten.filter((x) => x.art === 'kreislauf').length, 1);
+    assert.ok(arten.filter((x) => x.art === 'dynamisch').length >= 3);
+    assert.ok(arten.every((x) => x.geraet === 'ohne' || geraete.includes(x.geraet)));
+    const lang = a.aufwaermSekunden(t);
+    const vorher = JSON.stringify(t);
+    a.setzeKurz(t, true);
+    assert.ok(lang >= 300 && lang <= 480 && a.aufwaermSekunden(t) >= 240 && a.aufwaermSekunden(t) < lang, `${lang}`);
+    a.setzeKurz(t, false);
+    assert.equal(JSON.stringify(t), vorher, 'Kürzen lässt sich ganz zurücknehmen');
+  }
+});
+
+test('Leichte Sätze richten sich nach dem Arbeitsgewicht, Tausch bleibt gemerkt', () => {
+  const u = katalog.uebungen.find((x) => x.messung === 'gewicht');
+  const alt = [{ id: 'a', uebungId: u.id, datum: '2026-12-01', trainingId: 'alt', gewicht: 40, wiederholungen: 8 }, { id: 'b', uebungId: u.id, datum: '2026-12-01', trainingId: 'alt', gewicht: 5, wiederholungen: 8, art: 'aufwaermen' }];
+  const w = { name: 'x', uebungen: [m.neuerEintrag(u.id, 2)] };
+  const umfeld = { katalog: warm, uebungMit, geraete: [] };
+  const t = m.beginne(w, '2026-12-30');
+  a.ergaenzeAufwaermen(t, umfeld);
+  assert.deepEqual([0, 1, 2].map((j) => m.vorschlag(t.uebungen[0], j, u, alt, t.id).gewicht), [20, 28, 40]);
+  assert.equal(w.uebungen[0].saetze.length, 2, 'Workout bleibt unverändert');
+  const andere = a.alternativen(t, 1, umfeld)[0];
+  const nochmals = m.beginne(w, '2026-12-31');
+  a.ergaenzeAufwaermen(nochmals, { ...umfeld, tausch: { [t.aufwaermen.teile[1].von]: andere.id } });
+  assert.equal(nochmals.aufwaermen.teile[1].uebungId, andere.id);
+});
+
 test('Jede Muskelgruppe hat eine eigene Farbe, jeder Übungsmuskel gehört zu einer', () => {
   const farben = Object.values(MUSKELN).map((x) => x.farbe);
   assert.equal(new Set(farben).size, 11);
@@ -209,6 +258,6 @@ test('Sicherung einlesen ergänzt und überschreibt nie', () => {
   const voll = JSON.stringify(r.daten);
   const nochmals = p.fuehreZusammen(m.leer(), p.leseSicherung(voll)).daten;
   assert.deepEqual(nochmals.workouts, r.daten.workouts, 'neue Sicherung geht verlustfrei hin und zurück');
-  assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60 });
+  assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60, geprueft: [], aufwaermTausch: {} });
   for (const x of ['kein json', '{}', '{"version":3,"saetze":[]}', 'null']) assert.throws(() => p.leseSicherung(x), x);
 });

@@ -4,6 +4,7 @@
 // eintrag:  { id, uebungId, pause?, mitVoriger?, saetze: [{ art: 'normal' | 'aufwaermen', gewicht?, wiederholungen? }] }
 //           Ohne Gewicht oder Wiederholungen gelten die Werte vom letzten Mal.
 // training: { id, workoutId, name, start, datum, notizen, uebungen: [eintrag, dessen Sätze zusätzlich satzId haben] }
+//           Dazu aufwaermen, siehe aufwaermen.js. Sätze mit «anteil» gehören zum Aufwärmteil.
 // trainings: abgeschlossene, { id, workoutId, name, start, ende, datum, notizen }
 
 export const neueId = (jetzt = Date.now()) => `${jetzt}-${Math.random().toString(36).slice(2, 8)}`;
@@ -14,7 +15,7 @@ export const leer = () => ({
   workouts: [],
   trainings: [],
   training: null,
-  einstellungen: { vault: '', notiz: '', pauseSekunden: 90 },
+  einstellungen: { vault: '', notiz: '', pauseSekunden: 90, aufwaermGeraete: ['band', 'velo'], aufwaermTausch: {}, geprueft: [] },
   wartetAufBestaetigung: [],
 });
 
@@ -68,16 +69,18 @@ const art = (s) => s.art ?? 'normal';
 // Vorausgefüllte Werte. Reihenfolge: feste Vorgabe, letztes Mal, voriger Satz von heute, Startwert der Übung.
 export function vorschlag(eintrag, stelle, uebung, saetze, trainingId) {
   const plan = eintrag.saetze[stelle];
+  // Leichte Sätze aus dem Aufwärmteil richten sich immer nach dem heutigen Arbeitsgewicht
+  const anteil = plan.anteil;
   const nr = eintrag.saetze.slice(0, stelle).filter((s) => art(s) === art(plan)).length;
   const frueher = letztesMal(saetze, eintrag.uebungId, trainingId).filter((s) => art(s) === art(plan));
   const heute = eintrag.saetze.slice(0, stelle).filter((s) => art(s) === art(plan)).map((s) => erledigterSatz(saetze, s)).filter(Boolean).at(-1);
   const zuletzt = frueher[nr] ?? null;
   const basis = zuletzt ?? heute ?? frueher.at(-1);
-  let gewicht = plan.gewicht ?? basis?.gewicht;
+  let gewicht = plan.gewicht ?? (anteil ? undefined : basis?.gewicht);
   if (gewicht === undefined && art(plan) === 'aufwaermen') {
     const schwer = eintrag.saetze.findIndex((s) => art(s) === 'normal');
     const arbeit = schwer >= 0 ? vorschlag(eintrag, schwer, uebung, saetze, trainingId).gewicht : uebung.eingabe.gewicht;
-    gewicht = Math.round(arbeit * 0.5 / uebung.eingabe.gewichtSchritt) * uebung.eingabe.gewichtSchritt;
+    gewicht = Math.round(arbeit * (anteil ?? 0.5) / uebung.eingabe.gewichtSchritt) * uebung.eingabe.gewichtSchritt;
   }
   return { gewicht: gewicht ?? uebung.eingabe.gewicht, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? uebung.eingabe.wiederholungen, zuletzt };
 }
@@ -94,12 +97,13 @@ export function supersatz(uebungen, i) {
 // Im Supersatz folgt ohne Pause die nächste Übung der Runde. null heisst: Runde fertig, Pause.
 export function naechsteImSupersatz(training, i, saetze) {
   const [von, bis] = supersatz(training.uebungen, i);
-  const fertig = (e) => e.saetze.filter((s) => erledigterSatz(saetze, s)).length;
+  const normale = (e) => e.saetze.filter((s) => art(s) === 'normal'); // Aufwärmsätze zählen nicht zur Runde
+  const fertig = (e) => normale(e).filter((s) => erledigterSatz(saetze, s)).length;
   const runde = fertig(training.uebungen[i]);
   for (let n = 1; n <= bis - von; n++) {
     const j = von + ((i - von + n) % (bis - von + 1));
     const e = training.uebungen[j];
-    if (fertig(e) < runde && fertig(e) < e.saetze.length) return j;
+    if (fertig(e) < runde && fertig(e) < normale(e).length) return j;
   }
   return null;
 }

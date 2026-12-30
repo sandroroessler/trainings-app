@@ -4,7 +4,7 @@ import { lokalesDatum, leseGewicht, leseWiederholungen, formatiereZahl } from '.
 
 export const $ = (id) => document.getElementById(id);
 export const heute = () => lokalesDatum();
-export const zustand = { daten: laden(), uebungen: [], vorlagen: [] };
+export const zustand = { daten: laden(), uebungen: [], vorlagen: [], aufwaermen: [] };
 export const uebungMit = (id) => zustand.uebungen.find((u) => u.id === id);
 export const gehe = (ziel) => { location.hash = `#/${ziel}`; };
 

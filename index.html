@@ -182,6 +182,13 @@
         <p class="hinweis">Lass die App während der Pause offen. Bei gesperrtem iPhone kann sie keinen Ton geben.</p>
       </section>
       <section>
+        <h2>Aufwärmen</h2>
+        <p class="hinweis">Was hast du zur Verfügung? Danach wählt die App beim nächsten Training die Übungen aus.</p>
+        <label class="schalter"><input type="checkbox" data-geraet="band"><span>Trainingsband</span></label>
+        <label class="schalter"><input type="checkbox" data-geraet="velo"><span>Velo auf der Rolle</span></label>
+        <label class="schalter"><input type="checkbox" data-geraet="seil"><span>Springseil</span></label>
+      </section>
+      <section>
         <h2>Sicherung</h2>
         <button type="button" class="zweit" id="export">Sicherung erstellen</button>
         <button type="button" class="zweit" id="import">Sicherung einlesen</button>
@@ -241,6 +248,11 @@
         <button class="haupt" type="submit" id="blatt-speichern">Satz speichern</button>
         <button class="leise breit" type="button" id="blatt-loeschen"></button>
     </form>
+  </dialog>
+
+  <dialog class="blatt" id="warm-blatt" aria-labelledby="warm-titel">
+    <div class="auswahl-kopf"><h2 id="warm-titel"></h2><button type="button" data-schliesst="warm-blatt">Schliessen</button></div>
+    <div class="warm-inhalt" id="warm-inhalt"></div>
   </dialog>
 
   <dialog class="blatt" id="notiz-blatt" aria-labelledby="notiz-titel">

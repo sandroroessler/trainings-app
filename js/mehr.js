@@ -7,6 +7,7 @@ export function zeigeMehr() {
   $('vault').value = vault;
   $('notiz').value = notiz;
   $('pause-dauer').value = String(pauseSekunden);
+  for (const k of document.querySelectorAll('[data-geraet]')) k.checked = zustand.daten.einstellungen.aufwaermGeraete.includes(k.dataset.geraet);
 }
 
 async function exportiere() {
@@ -59,6 +60,12 @@ export function richteMehrEin() {
   $('pause-dauer').addEventListener('change', (e) => {
     if (aendere((d) => { d.einstellungen.pauseSekunden = Number(e.target.value); })) melde('Pausendauer gespeichert');
   });
+  for (const k of document.querySelectorAll('[data-geraet]')) {
+    k.addEventListener('change', () => aendere((d) => {
+      const e = d.einstellungen;
+      e.aufwaermGeraete = e.aufwaermGeraete.filter((g) => g !== k.dataset.geraet).concat(k.checked ? k.dataset.geraet : []);
+    }));
+  }
   $('einstellungen').addEventListener('submit', (e) => {
     e.preventDefault();
     const vault = $('vault').value.trim();

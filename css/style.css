@@ -211,6 +211,19 @@ textarea { width: 100%; padding: 12px; border: 1px solid #83959a; border-radius:
 .vergleich { flex: 0 0 5.6rem; text-align: right; font-weight: 600; font-size: .94rem; }
 .kennzahlen small { display: block; }
 
+/* Aufwärmen */
+.aufwaermen details { border: 0; }
+.aufwaermen .satz-werte strong { font: 600 1.05rem/1.25 system-ui, sans-serif; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.aufwaermen .hinweis { margin: 12px 0; }
+.warm-inhalt { padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); }
+.warm-inhalt .zeile { min-height: 56px; padding: 6px 0; }
+.warm-inhalt .liste { margin: 8px 0 0; }
+.schritte { padding-left: 1.3rem; margin: 12px 0; }
+.schritte li { padding: 4px 0; }
+.warm-inhalt .tipps { display: block; margin-bottom: 14px; }
+.tipps dt { margin-top: 10px; font-weight: 700; }
+.tipps dd { margin: 0; }
+
 /* Verlauf */
 details { border-top: 1px solid var(--linie); }
 summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; cursor: pointer; }
