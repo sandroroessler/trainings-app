@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as p from '../js/protokoll.js';
 import { laden, speichern } from '../js/speicher.js';
 
@@ -58,7 +58,7 @@ test('Offline-Liste enthält nur vorhandene Dateien und alle App-Dateien', () =>
   const liste = [...sw.matchAll(/'\.\/([^']*)'/g)].map((t) => t[1]);
   for (const d of liste.filter(Boolean)) assert.ok(existsSync(new URL(d, wurzel)), d);
   for (const d of ['index.html', 'css/style.css', 'js/app.js', 'js/figur.js', 'js/protokoll.js', 'js/speicher.js',
-    'data/uebungen.json', 'lib/three.min.js']) assert.ok(liste.includes(d), d);
+    ...readdirSync(new URL('data/figur/', wurzel)).map((n) => `data/figur/${n}`), 'data/uebungen.json', 'lib/three.min.js']) assert.ok(liste.includes(d), d);
 });
 
 test('Texte verwenden ss statt Eszett', () => {

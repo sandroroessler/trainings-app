@@ -15,22 +15,33 @@
       ],
       "muskeln": {
         "haupt": [
-          { "name": "Oberschenkel vorne (Quadrizeps)", "figurTeil": "quadrizeps" },
-          { "name": "Gesäss", "figurTeil": "gesaess" }
+          { "name": "Oberschenkel vorne (Quadrizeps)", "figurTeile": ["quadrizeps"] },
+          { "name": "Gesäss", "figurTeile": ["gesaess"] }
         ],
-        "unterstuetzend": ["Oberschenkel innen", "Rumpf und unterer Rücken", "Oberer Rücken und Arme (Hantel halten)"]
+        "unterstuetzend": [
+          { "name": "Oberschenkel innen", "figurTeile": ["adduktoren"] },
+          { "name": "Bauch und unterer Rücken", "figurTeile": ["bauch", "schraege", "ruecken_unten"] },
+          { "name": "Oberer Rücken und Arme (Hantel halten)", "figurTeile": ["trapez", "bizeps", "unterarme"] }
+        ]
       },
       "eingabe": { "gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10 },
       "animation": {
-        "fuesse": { "abstand": 0.36, "drehungGrad": 20 },
-        "geraet": { "typ": "kurzhantel-senkrecht", "position": [0, 0.29, 0.2] },
-        "haende": { "position": [0.055, 0.335, 0.2], "ellbogenRichtung": [0.25, -1, -0.1] },
-        "start": { "huefteHoehe": 0.925, "huefteTiefe": 0, "neigungGrad": 3 },
+        "fuesse": { "abstand": 0.38, "drehungGrad": 20 },
+        "geraet": { "typ": "kurzhantel-senkrecht", "position": [0, 0.315, 0.225], "laenge": 0.27, "radius": 0.068 },
+        "haende": {
+          "position": [0.09, 0.3, 0.185],
+          "richtung": [-0.1, 0.9, 0.28],
+          "handflaeche": [-1, 0, 0],
+          "ellbogenRichtung": [0.3, -1, -0.2],
+          "griffGrad": 14,
+          "daumenGrad": 40
+        },
+        "start": { "huefteHoehe": 0.945, "huefteTiefe": 0, "neigungGrad": 1 },
         "phasen": [
-          { "text": "Runter, einatmen", "sekunden": 2.2, "ziel": { "huefteHoehe": 0.45, "huefteTiefe": -0.2, "neigungGrad": 29 } },
-          { "text": "Kurz halten", "sekunden": 0.5, "ziel": { "huefteHoehe": 0.45, "huefteTiefe": -0.2, "neigungGrad": 29 } },
-          { "text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": { "huefteHoehe": 0.925, "huefteTiefe": 0, "neigungGrad": 3 } },
-          { "text": "Aufrecht stehen", "sekunden": 0.7, "ziel": { "huefteHoehe": 0.925, "huefteTiefe": 0, "neigungGrad": 3 } }
+          { "text": "Runter, einatmen", "sekunden": 2.2, "ziel": { "huefteHoehe": 0.48, "huefteTiefe": -0.21, "neigungGrad": 27 } },
+          { "text": "Kurz halten", "sekunden": 0.5, "ziel": { "huefteHoehe": 0.48, "huefteTiefe": -0.21, "neigungGrad": 27 } },
+          { "text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": { "huefteHoehe": 0.945, "huefteTiefe": 0, "neigungGrad": 1 } },
+          { "text": "Aufrecht stehen", "sekunden": 0.7, "ziel": { "huefteHoehe": 0.945, "huefteTiefe": 0, "neigungGrad": 1 } }
         ]
       }
     }

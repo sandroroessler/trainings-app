@@ -41,8 +41,19 @@ function zeigeUebung() {
   $('uebung-name').textContent = uebung.name;
   $('uebung-zusatz').textContent = uebung.zusatz;
   for (const { titel, text } of uebung.technik) $('technik').append(neu('dt', titel), neu('dd', text));
-  for (const { name } of uebung.muskeln.haupt) $('muskeln-haupt').append(neu('li', name));
-  for (const name of uebung.muskeln.unterstuetzend) $('muskeln-neben').append(neu('li', name));
+  for (const [liste, muskeln] of [['muskeln-haupt', uebung.muskeln.haupt], ['muskeln-neben', uebung.muskeln.unterstuetzend]]) {
+    for (const { name, figurTeile } of muskeln) {
+      const zeile = neu('li');
+      const punkte = neu('span', undefined, 'punkte');
+      for (const teil of figurTeile) {
+        const punkt = neu('i');
+        punkt.dataset.teil = teil;
+        punkte.append(punkt);
+      }
+      zeile.append(punkte, neu('span', name));
+      $(liste).append(zeile);
+    }
+  }
 
   const letzter = daten.saetze.filter((s) => s.uebungId === uebung.id).at(-1) ?? uebung.eingabe;
   $('gewicht').value = p.formatiereZahl(letzter.gewicht);
@@ -205,7 +216,7 @@ async function exportiere() {
 
 async function starteFigur() {
   const { erstelleFigur } = await import('./figur.js');
-  const figur = erstelleFigur($('buehne'), uebung, (text) => { $('phase').textContent = text; });
+  const figur = await erstelleFigur($('buehne'), uebung, (text) => { $('phase').textContent = text; });
   let laeuft = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const setze = () => {
     figur.setzeLaeuft(laeuft);
@@ -213,6 +224,14 @@ async function starteFigur() {
   };
   setze();
   $('pause').addEventListener('click', () => { laeuft = !laeuft; setze(); });
+  $('lade-hinweis').hidden = true;
+  for (const punkt of document.querySelectorAll('[data-teil]')) punkt.style.background = figur.farbe(punkt.dataset.teil);
+  $('muskeln-zeigen').hidden = false;
+  $('muskeln-zeigen').addEventListener('click', () => {
+    const an = $('muskeln-zeigen').getAttribute('aria-pressed') !== 'true';
+    $('muskeln-zeigen').setAttribute('aria-pressed', String(an));
+    figur.setzeNurTrainierte(an);
+  });
   $('langsam').addEventListener('click', () => {
     const an = $('langsam').getAttribute('aria-pressed') !== 'true';
     $('langsam').setAttribute('aria-pressed', String(an));
@@ -222,6 +241,11 @@ async function starteFigur() {
 
 async function richteOfflineEin() {
   const status = $('offline-status');
+  // Vorschau am PC: nichts zwischenspeichern, damit Änderungen sofort sichtbar sind.
+  if (location.hostname === 'localhost') {
+    status.textContent = 'Vorschau am PC, ohne Offline-Speicher.';
+    return;
+  }
   if (!('serviceWorker' in navigator)) {
     status.textContent = 'Offline-Betrieb geht nur über eine https-Adresse.';
     return;
@@ -254,6 +278,7 @@ async function start() {
   } catch (fehler) {
     console.error(fehler);
     $('buehne-fehler').hidden = false;
+    $('lade-hinweis').hidden = true;
     document.querySelector('.steuerung').hidden = true;
   }
 }
