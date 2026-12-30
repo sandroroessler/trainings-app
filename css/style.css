@@ -1,0 +1,83 @@
+:root {
+  --halle: #3f7f82;
+  --halle-tief: #1f4a4d;
+  --tinte: #17282b;
+  --leise: #51656a;
+  --papier: #f3f5f2;
+  --linie: #cdd6d2;
+  --signal: #c8401a;
+  --gelb: #f2c14e;
+  --anzeige: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--halle); -webkit-text-size-adjust: 100%; }
+body { background: var(--papier); color: var(--tinte); font: 17px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+button, input, a { font: inherit; color: inherit; }
+button, .zweit { min-height: 48px; border-radius: 8px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gelb); outline-offset: 2px; box-shadow: 0 0 0 2px var(--tinte); }
+
+.buehne { position: relative; height: 54vh; height: 54svh; min-height: 320px; max-height: 600px; background: var(--halle); color: #fff; overflow: hidden; }
+.buehne canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+.buehne canvas:active { cursor: grabbing; }
+.buehne header { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 18px; right: 18px; pointer-events: none; z-index: 1; }
+h1 { font: 700 2.5rem/1 var(--anzeige); }
+.buehne header p { margin-top: 4px; font-weight: 600; }
+.buehne-fehler { position: absolute; inset: 40% 24px auto; text-align: center; }
+.steuerung { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--halle-tief); color: #fff; }
+.steuerung p { flex: 1; font: 700 1.25rem/1.1 var(--anzeige); }
+.steuerung button { border: 0; padding: 0 16px; background: var(--halle); color: #fff; font-weight: 600; }
+.steuerung button[aria-pressed="true"] { background: var(--gelb); color: var(--tinte); }
+#pause { min-width: 92px; }
+
+main > section:not(.buehne) { padding: 24px 18px; border-bottom: 1px solid var(--linie); }
+main > section:last-child { border-bottom: 0; }
+h2 { font: 700 1.75rem/1.1 var(--anzeige); margin-bottom: 14px; }
+h3 { font-size: 1rem; font-weight: 600; margin: 14px 0 4px; }
+
+#satz-formular { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+#satz-formular .fehler, #satz-formular .haupt { grid-column: 1 / -1; }
+label { display: block; margin-bottom: 6px; font-size: .94rem; color: var(--leise); }
+input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #83959a; border-radius: 8px; background: #fff; }
+.zaehler { display: flex; border: 1px solid #83959a; border-radius: 8px; background: #fff; }
+.zaehler button { flex: 0 0 46px; min-height: 60px; border: 0; background: none; font-size: 1.6rem; }
+.zaehler input { min-width: 0; border: 0; padding: 0; text-align: center; background: none; font: 700 2.1rem/1 var(--anzeige); font-variant-numeric: tabular-nums; }
+.fehler { color: #a62a0c; font-weight: 600; }
+.fehler:empty { display: none; }
+.haupt { min-height: 56px; border: 0; background: var(--signal); color: #fff; font-weight: 700; }
+.haupt:active { background: #a53212; }
+.zweit { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 16px; border: 2px solid var(--tinte); background: none; font-weight: 600; text-decoration: none; }
+.zweit:active { background: #dfe6e2; }
+.zweit[aria-disabled="true"] { border-color: var(--linie); color: var(--leise); }
+
+#verlauf { margin: 20px 0; }
+#verlauf h3 { margin-top: 18px; }
+#verlauf ol { list-style: none; padding: 0; }
+#verlauf li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--linie); }
+#verlauf .nr { width: 3.6rem; color: var(--leise); }
+#verlauf .wert { flex: 1; font: 700 1.35rem/1.2 var(--anzeige); font-variant-numeric: tabular-nums; }
+#verlauf li button { border: 0; background: none; color: var(--leise); padding: 0 4px; text-decoration: underline; }
+#verlauf summary { min-height: 44px; padding-top: 10px; font-weight: 600; cursor: pointer; }
+
+.hinweis { margin-top: 10px; font-size: .94rem; color: var(--leise); }
+.rueckfrage { margin-top: 14px; padding: 14px; border-radius: 8px; background: #fbe9b9; }
+.reihe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.reihe button { flex: 1 1 auto; padding: 0 14px; border: 0; background: var(--tinte); color: #fff; font-weight: 600; }
+
+dl { display: grid; grid-template-columns: 4.8rem 1fr; gap: 10px 12px; }
+dt { font-weight: 700; }
+dd { margin: 0; }
+ul { padding-left: 1.2rem; }
+.markiert::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .45em; border-radius: 50%; background: #e4572e; }
+#einstellungen { display: grid; gap: 14px; margin-top: 20px; }
+
+.meldung { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 12px 18px; border-radius: 8px; background: var(--tinte); color: #fff; font-weight: 600; }
+.meldung:empty { display: none; }
+
+/* Kleine iPhones: mehr Platz für die Zahl */
+@media (max-width: 370px) {
+  .zaehler button { flex-basis: 36px; }
+  .zaehler input { font-size: 1.6rem; }
+}

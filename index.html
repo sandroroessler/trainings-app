@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <!-- Sicherheitsregel: Die App darf nur Dateien von ihrer eigenen Adresse laden und nirgendwohin senden. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Training</title>
+  <meta name="theme-color" content="#3f7f82">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Training">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <section class="buehne" id="buehne" aria-labelledby="uebung-name">
+      <header>
+        <h1 id="uebung-name"></h1>
+        <p id="uebung-zusatz"></p>
+      </header>
+      <p class="buehne-fehler" id="buehne-fehler" hidden>Die 3D-Figur lässt sich auf diesem Gerät nicht anzeigen. Das Protokoll funktioniert trotzdem.</p>
+    </section>
+    <div class="steuerung">
+      <p id="phase"></p>
+      <button type="button" id="langsam" aria-pressed="false">Langsam</button>
+      <button type="button" id="pause">Pause</button>
+    </div>
+
+    <section class="satz" aria-labelledby="satz-titel">
+      <h2 id="satz-titel">Satz 1</h2>
+      <form id="satz-formular" novalidate>
+        <div class="feld">
+          <label for="gewicht">Gewicht in kg</label>
+          <div class="zaehler">
+            <button type="button" data-feld="gewicht" data-richtung="-1" aria-label="Gewicht verringern">−</button>
+            <input id="gewicht" inputmode="decimal" autocomplete="off" aria-describedby="satz-fehler">
+            <button type="button" data-feld="gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
+          </div>
+        </div>
+        <div class="feld">
+          <label for="wiederholungen">Wiederholungen</label>
+          <div class="zaehler">
+            <button type="button" data-feld="wiederholungen" data-richtung="-1" aria-label="Wiederholungen verringern">−</button>
+            <input id="wiederholungen" inputmode="numeric" autocomplete="off" aria-describedby="satz-fehler">
+            <button type="button" data-feld="wiederholungen" data-richtung="1" aria-label="Wiederholungen erhöhen">+</button>
+          </div>
+        </div>
+        <p class="fehler" id="satz-fehler" role="alert"></p>
+        <button class="haupt" type="submit">Satz speichern</button>
+      </form>
+      <div id="verlauf"></div>
+
+      <div id="obsidian-bereich">
+        <a class="zweit" id="obsidian" role="button">An Obsidian senden</a>
+        <p class="hinweis" id="obsidian-hinweis"></p>
+        <div class="rueckfrage" id="rueckfrage" hidden>
+          <p><strong>Ist das Training in Obsidian angekommen?</strong> Die App kann das nicht selbst prüfen.</p>
+          <div class="reihe">
+            <button type="button" id="angekommen">Ja, ist da</button>
+            <button type="button" id="nicht-angekommen">Nein</button>
+            <button type="button" id="kopieren">Text kopieren</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="technik-titel">
+      <h2 id="technik-titel">Technik</h2>
+      <dl id="technik"></dl>
+      <p class="hinweis">Die Figur zeigt den Ablauf vereinfacht. Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.</p>
+    </section>
+
+    <section aria-labelledby="muskeln-titel">
+      <h2 id="muskeln-titel">Muskeln</h2>
+      <h3 class="markiert">Hauptsächlich, an der Figur orange</h3>
+      <ul id="muskeln-haupt"></ul>
+      <h3>Unterstützend</h3>
+      <ul id="muskeln-neben"></ul>
+    </section>
+
+    <section aria-labelledby="daten-titel">
+      <h2 id="daten-titel">Sicherung und Einstellungen</h2>
+      <button type="button" class="zweit" id="export">Daten exportieren</button>
+      <p class="hinweis" id="export-hinweis">Deine Einträge liegen nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm, können sie weg sein. Exportiere sie darum regelmässig.</p>
+      <form id="einstellungen" novalidate>
+        <h3>Obsidian-Ziel</h3>
+        <div class="feld">
+          <label for="vault">Name des Vaults</label>
+          <input id="vault" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="feld">
+          <label for="notiz">Ordner und Notiz</label>
+          <input id="notiz" placeholder="Ordner/Trainingslog App" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <p class="fehler" id="einstellungen-fehler" role="alert"></p>
+        <button type="submit" class="zweit">Ziel speichern</button>
+      </form>
+      <p class="hinweis" id="offline-status" role="status">Offline-Betrieb wird vorbereitet …</p>
+    </section>
+  </main>
+  <p class="meldung" id="meldung" role="status"></p>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

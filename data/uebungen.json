@@ -1,0 +1,38 @@
+{
+  "uebungen": [
+    {
+      "id": "kniebeuge-kurzhantel-brust",
+      "name": "Kniebeuge",
+      "zusatz": "Kurzhantel vor der Brust",
+      "nameImProtokoll": "Kniebeuge mit Kurzhantel vor der Brust",
+      "technik": [
+        { "titel": "Stand", "text": "Füsse etwa schulterbreit, Zehen leicht nach aussen." },
+        { "titel": "Hantel", "text": "Senkrecht und nah an der Brust halten, Ellbogen zeigen nach unten." },
+        { "titel": "Runter", "text": "Einatmen, Bauch anspannen, Hüfte nach hinten und unten führen." },
+        { "titel": "Knie", "text": "Sie zeigen in dieselbe Richtung wie die Zehen und fallen nicht nach innen." },
+        { "titel": "Tiefe", "text": "Nur so tief, wie die Fersen am Boden bleiben und der Rücken gerade bleibt." },
+        { "titel": "Hoch", "text": "Über den ganzen Fuss hochdrücken und dabei ausatmen." }
+      ],
+      "muskeln": {
+        "haupt": [
+          { "name": "Oberschenkel vorne (Quadrizeps)", "figurTeil": "quadrizeps" },
+          { "name": "Gesäss", "figurTeil": "gesaess" }
+        ],
+        "unterstuetzend": ["Oberschenkel innen", "Rumpf und unterer Rücken", "Oberer Rücken und Arme (Hantel halten)"]
+      },
+      "eingabe": { "gewicht": 10, "gewichtSchritt": 1, "wiederholungen": 10 },
+      "animation": {
+        "fuesse": { "abstand": 0.36, "drehungGrad": 20 },
+        "geraet": { "typ": "kurzhantel-senkrecht", "position": [0, 0.29, 0.2] },
+        "haende": { "position": [0.055, 0.335, 0.2], "ellbogenRichtung": [0.25, -1, -0.1] },
+        "start": { "huefteHoehe": 0.925, "huefteTiefe": 0, "neigungGrad": 3 },
+        "phasen": [
+          { "text": "Runter, einatmen", "sekunden": 2.2, "ziel": { "huefteHoehe": 0.45, "huefteTiefe": -0.2, "neigungGrad": 29 } },
+          { "text": "Kurz halten", "sekunden": 0.5, "ziel": { "huefteHoehe": 0.45, "huefteTiefe": -0.2, "neigungGrad": 29 } },
+          { "text": "Hoch, ausatmen", "sekunden": 1.5, "ziel": { "huefteHoehe": 0.925, "huefteTiefe": 0, "neigungGrad": 3 } },
+          { "text": "Aufrecht stehen", "sekunden": 0.7, "ziel": { "huefteHoehe": 0.925, "huefteTiefe": 0, "neigungGrad": 3 } }
+        ]
+      }
+    }
+  ]
+}
