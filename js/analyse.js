@@ -1,6 +1,6 @@
 // Fortschritt pro Übung, Muskelübersicht und Bestwerte
 import * as p from './protokoll.js';
-import { $, neu, zustand, heute, uebungMit } from './basis.js';
+import { $, neu, zustand, heute, uebungMit, alleUebungen } from './basis.js';
 import { diagramm } from './diagramm.js';
 import { zeigeMuskelbild } from './muskelbild.js';
 import { alsListe } from './muskeln.js';
@@ -43,7 +43,8 @@ export function zeigeAnalyse() {
   const { saetze } = zustand.daten;
   $('muskel-bereich').hidden = !saetze.length;
   if (saetze.length) zeigeMuskeln(saetze);
-  const bekannte = zustand.uebungen.filter((u) => saetze.some((s) => s.uebungId === u.id));
+  const trainiert = new Set(saetze.map((s) => s.uebungId));
+  const bekannte = alleUebungen().filter((u) => trainiert.has(u.id));
   $('fortschritt').hidden = !bekannte.length;
   $('analyse-leer').hidden = bekannte.length > 0;
   $('bestwerte-bereich').hidden = !bekannte.length;
@@ -53,7 +54,7 @@ export function zeigeAnalyse() {
   $('fortschritt-wahl').replaceChildren(...bekannte.map((u) => neu('option', { value: u.id, selected: u.id === gewaehlt }, u.nameImProtokoll)));
   $('fortschritt-wahl').onchange = (e) => { gewaehlt = e.target.value; zeigeAnalyse(); };
   const f = p.fortschritt(saetze, gewaehlt, uebungMit(gewaehlt).messung);
-  const was = { kg: 'Schwerstes Gewicht', s: 'Längste Zeit', 'Wdh.': 'Meiste Wiederholungen' }[f.einheit];
+  const was = { kg: 'Schwerstes Gewicht', s: 'Längste Zeit', 'Min.': 'Längste Zeit', 'Wdh.': 'Meiste Wiederholungen' }[f.einheit];
   $('fortschritt-inhalt').replaceChildren(
     neu('dl', { class: 'kennzahlen' },
       neu('div', {}, neu('dt', {}, 'Bester Satz'), neu('dd', {}, p.satzText(f.bester))),

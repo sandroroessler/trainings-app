@@ -1,7 +1,8 @@
 // Das laufende Training auf einer Seite und die Zusammenfassung am Schluss
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, uebungsZeile, vorschaubild, richteZaehlerEin, setzeFelder, liesFelder, waehleUebung } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, uebungsZeile, vorschaubild, richteZaehlerEin, setzeFelder, liesFelder } from './basis.js';
+import { waehleUebung } from './uebungsliste.js';
 import { startePause, stoppeUhr } from './timer.js';
 import { aufwaermBlock, aufwaermenOffen, mitAufwaermen } from './aufwaermblock.js';
 import { AUFWAERM_PAUSE } from './aufwaermen.js';
@@ -41,7 +42,7 @@ function speichereSatz(i, j, werte) {
   const ok = aendere((d) => {
     d.saetze.push({
       id, datum: p.lokalesDatum(jetzt), zeit: jetzt.toISOString(), trainingId: t.id, uebungId: u.id, uebungName: u.nameImProtokoll, messung: u.messung,
-      gewicht: werte.gewicht, wiederholungen: werte.wiederholungen, ...(e.saetze[j].art === 'aufwaermen' && { art: 'aufwaermen' }), ...(werte.notiz && { notiz: werte.notiz }), gesendet: false,
+      gewicht: werte.gewicht, wiederholungen: werte.wiederholungen, ...(werte.band && { band: werte.band }), ...(e.saetze[j].art === 'aufwaermen' && { art: 'aufwaermen' }), ...(werte.notiz && { notiz: werte.notiz }), gesendet: false,
     });
     d.training.uebungen[i].saetze[j].satzId = id;
   });

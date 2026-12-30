@@ -85,7 +85,7 @@ export function vorschlag(eintrag, stelle, uebung, saetze, trainingId) {
     const arbeit = schwer >= 0 ? vorschlag(eintrag, schwer, uebung, saetze, trainingId).gewicht : uebung.eingabe.gewicht;
     gewicht = Math.round(arbeit * (anteil ?? 0.5) / uebung.eingabe.gewichtSchritt) * uebung.eingabe.gewichtSchritt;
   }
-  return { gewicht: gewicht ?? uebung.eingabe.gewicht, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? uebung.eingabe.wiederholungen, zuletzt };
+  return { gewicht: gewicht ?? uebung.eingabe.gewicht, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? uebung.eingabe.wiederholungen, ...(basis?.band && { band: basis.band }), zuletzt };
 }
 
 // Übungen, die als Supersatz zusammengehören: [von, bis]

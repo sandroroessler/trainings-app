@@ -1,4 +1,7 @@
 import { migriere, neueId } from './modell.js';
+import { MUSKELN } from './muskeln.js';
+import { GERAETE } from './geraeteliste.js';
+import { ARTEN as UEBUNGSARTEN } from './katalog.js';
 export { neueId };
 
 // Reine Protokoll-Logik ohne Bildschirm und ohne Speicher. Wird in tests/ geprüft.
@@ -22,7 +25,9 @@ export function formatiereZahl(zahl) {
 }
 
 // «zeit»: gehaltene Sekunden. «koerper»: eigenes Körpergewicht, Zusatzgewicht nur wenn vorhanden.
-export function satzText({ gewicht, wiederholungen, messung = 'gewicht' }) {
+export function satzText({ gewicht, wiederholungen, messung = 'gewicht', band }) {
+  if (messung === 'minuten') return `${wiederholungen} Min.`;
+  if (band) return `${wiederholungen} ${messung === 'zeit' ? 's' : 'Wdh.'}, Band ${band}`;
   const last = gewicht > 0 || messung === 'gewicht' ? `${formatiereZahl(gewicht)} kg` : '';
   if (messung === 'zeit') return last ? `${wiederholungen} s mit ${last}` : `${wiederholungen} s`;
   return last ? `${last} × ${wiederholungen}` : `${wiederholungen} Wdh.`;
@@ -91,7 +96,7 @@ export function fortschritt(saetze, uebungId, messung) {
   const wert = (s) => (nachGewicht ? s.gewicht : s.wiederholungen);
   const punkte = gruppiereNachTag(eigene).map(({ datum, uebungen }) => ({ datum, wert: Math.max(...uebungen[0].saetze.map(wert)) }));
   const besser = (a, b) => wert(b) - wert(a) || b.wiederholungen - a.wiederholungen;
-  return { einheit: nachGewicht ? 'kg' : messung === 'zeit' ? 's' : 'Wdh.', punkte, bester: [...eigene].sort(besser)[0] ?? null, saetze: eigene.length };
+  return { einheit: nachGewicht ? 'kg' : { zeit: 's', minuten: 'Min.' }[messung] ?? 'Wdh.', punkte, bester: [...eigene].sort(besser)[0] ?? null, saetze: eigene.length };
 }
 
 // Montag der Woche, in der das Datum liegt
@@ -122,6 +127,8 @@ const istGewicht = (w) => typeof w === 'number' && w >= 0 && w <= 500;
 const objekt = (w) => (w && typeof w === 'object' && !Array.isArray(w) ? w : {});
 const liste = (w) => (Array.isArray(w) ? w.filter((x) => x && typeof x === 'object') : []);
 const ARTEN = ['normal', 'aufwaermen'];
+const istMessung = (w) => ['gewicht', 'koerper', 'zeit', 'minuten'].includes(w);
+const muskelgruppen = (w) => (Array.isArray(w) ? w.filter((g) => Object.hasOwn(MUSKELN, g)) : []);
 
 // Prüft eine Sicherungsdatei und behält nur bekannte, gültige Felder. Wirft einen Fehler, wenn es keine Sicherung ist.
 // Sicherungen der ersten Fassung (mit «plaene») werden dabei umgewandelt.
@@ -134,9 +141,9 @@ export function leseSicherung(text) {
   }
   const roh = migriere(datei);
   const saetze = roh.saetze.filter((s) => s && istText(s.id) && istDatum(s.datum) && istText(s.uebungId) && istText(s.uebungName) && istGewicht(s.gewicht) && istGanz(s.wiederholungen, 1, 999))
-    .map(({ id, datum, zeit, uebungId, uebungName, gewicht, wiederholungen, messung, gesendet, art, notiz, trainingId }) => ({
+    .map(({ id, datum, zeit, uebungId, uebungName, gewicht, wiederholungen, messung, gesendet, art, notiz, trainingId, band }) => ({
       id, datum, ...(istZeit(zeit) && { zeit }), uebungId, uebungName, gewicht, wiederholungen,
-      ...(['gewicht', 'koerper', 'zeit'].includes(messung) && { messung }), ...(art === 'aufwaermen' && { art }),
+      ...(istMessung(messung) && { messung }), ...(istText(band, 40) && { band }), ...(art === 'aufwaermen' && { art }),
       ...(istText(notiz, 1000) && { notiz }), ...(istText(trainingId) && { trainingId }), gesendet: gesendet === true,
     }));
   const workouts = liste(roh.workouts).filter((x) => istText(x.id) && istText(x.name)).map(({ id, name, archiviert, uebungen }) => ({
@@ -151,11 +158,14 @@ export function leseSicherung(text) {
     ...(Array.isArray(geplant) && { geplant: liste(geplant).filter((x) => istText(x.uebungId) && istGanz(x.saetze, 1, 99)).map((x) => ({ uebungId: x.uebungId, saetze: x.saetze })) }),
   }));
   const koerper = liste(roh.koerper).filter((x) => istText(x.id) && istText(x.art) && istDatum(x.datum) && istGewicht(x.wert)).map(({ id, art, datum, wert }) => ({ id, art, datum, wert }));
+  const favoriten = Array.isArray(roh.favoriten) ? roh.favoriten.filter((x) => istText(x)) : [];
+  const eigeneUebungen = liste(roh.eigeneUebungen).filter((x) => istText(x.id) && istText(x.name) && Object.hasOwn(UEBUNGSARTEN, x.art) && (x.geraet === 'ohne' || Object.hasOwn(GERAETE, x.geraet)) && istMessung(x.messung) && muskelgruppen(x.haupt).length)
+    .map(({ id, name, art, geraet, messung, haupt, neben, text: beschrieb }) => ({ id, name, art, geraet, messung, haupt: muskelgruppen(haupt), neben: muskelgruppen(neben), text: istText(beschrieb, 5000) ? beschrieb : '' }));
   const e = objekt(roh.einstellungen);
   const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '',
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))) };
-  return { saetze, workouts, trainings, koerper, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
+  return { saetze, workouts, trainings, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
 // Ergänzt nur, was fehlt. Vorhandene Einträge bleiben immer unverändert.
@@ -169,19 +179,23 @@ export function fuehreZusammen(daten, sicherung) {
   const trainings = fehlend(daten.trainings, sicherung.trainings);
   const messungen = new Set(daten.koerper.map((x) => `${x.art} ${x.datum}`));
   const koerper = fehlend(daten.koerper, sicherung.koerper).filter((x) => !messungen.has(`${x.art} ${x.datum}`));
+  const eigeneUebungen = fehlend(daten.eigeneUebungen, sicherung.eigeneUebungen);
+  const favoriten = sicherung.favoriten.filter((x) => !daten.favoriten.includes(x));
   const { vault, notiz, geprueft = [], aufwaermTausch = {} } = daten.einstellungen;
   const dazu = sicherung.einstellungen;
   return {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: koerper.length,
+    anderes: koerper.length + eigeneUebungen.length + favoriten.length,
     daten: {
       ...daten,
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
       workouts: [...daten.workouts, ...workouts],
       trainings: [...daten.trainings, ...trainings].sort((a, b) => a.start.localeCompare(b.start)),
       koerper: [...daten.koerper, ...koerper],
+      eigeneUebungen: [...daten.eigeneUebungen, ...eigeneUebungen],
+      favoriten: [...daten.favoriten, ...favoriten],
       einstellungen: { ...daten.einstellungen, vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch } },
     },
   };

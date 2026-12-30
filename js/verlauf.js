@@ -1,6 +1,7 @@
 // Vergangene Trainings und Übergabe an Obsidian
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute, waehleUebung } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute } from './basis.js';
+import { waehleUebung } from './uebungsliste.js';
 import { trageSatzNach } from './training.js';
 import { satzListe } from './uebungen.js';
 

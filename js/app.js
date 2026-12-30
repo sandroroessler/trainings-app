@@ -7,6 +7,8 @@ import { zeigeTraining, zeigeBericht, richteTrainingEin, haltWach } from './trai
 import { zeigeAnalyse } from './analyse.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
 import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
+import { baueKatalog } from './katalog.js';
+import { richteEigeneEin } from './eigene.js';
 import { richteTimerEin } from './timer.js';
 import { zeigeKoerper, richteKoerperEin } from './koerper.js';
 
@@ -55,8 +57,8 @@ async function start() {
       if (!antwort.ok) throw new Error(String(antwort.status));
       return antwort.json();
     };
-    const [kraft, warm] = await Promise.all([lade('uebungen'), lade('aufwaermen')]);
-    Object.assign(zustand, kraft, { aufwaermen: warm.uebungen });
+    const [grund, katalog, warm] = await Promise.all(['uebungen', 'katalog', 'aufwaermen'].map(lade));
+    Object.assign(zustand, { uebungen: baueKatalog(grund.uebungen, katalog, warm.uebungen), vorlagen: grund.vorlagen, aufwaermen: warm.uebungen });
   } catch {
     $('ladefehler').hidden = false;
     return;
@@ -72,6 +74,7 @@ async function start() {
   richteMehrEin();
   richteTimerEin();
   richteKoerperEin();
+  richteEigeneEin();
   const frische = () => {
     if (aktuell.ansicht === 'uebung') zeigeSaetze();
     else if (aktuell.ansicht !== 'mehr') ANSICHTEN[aktuell.ansicht].zeige(aktuell.id);

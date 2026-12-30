@@ -2,6 +2,8 @@
   "uebungen": [
     {
       "id": "kniebeuge-kurzhantel-brust",
+      "englisch": "Dumbbell goblet squat", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 1, "muster": "kf",
+      "fehler": "Die Knie fallen nach innen oder der Rücken wird rund.", "leichter": "Ohne Gewicht oder auf die Bank absetzen.", "schwerer": "Unten zwei Sekunden halten.",
       "gruppe": "Beine",
       "name": "Kniebeuge",
       "zusatz": "Kurzhantel vor der Brust",
@@ -47,6 +49,8 @@
     },
     {
       "id": "kniebeuge-frei",
+      "englisch": "Bodyweight squat", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "kb",
+      "fehler": "Die Fersen heben ab.", "leichter": "Auf einen Stuhl absetzen.", "schwerer": "Langsamer absenken oder mit Kurzhantel.",
       "gruppe": "Beine",
       "name": "Kniebeuge",
       "zusatz": "ohne Gewicht",
@@ -87,6 +91,8 @@
     },
     {
       "id": "ausfallschritt-rueckwaerts",
+      "englisch": "Dumbbell reverse lunge", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 2, "muster": "as",
+      "fehler": "Das vordere Knie fällt nach innen.", "leichter": "Ohne Gewicht und mit Festhalten.", "schwerer": "Unten kurz halten.",
       "gruppe": "Beine",
       "name": "Ausfallschritt rückwärts",
       "zusatz": "mit Kurzhanteln",
@@ -143,6 +149,8 @@
     },
     {
       "id": "bulgarische-kniebeuge",
+      "englisch": "Bulgarian split squat", "art": "kraft", "geraete": ["kurzhantel", "bank"], "stufe": 3, "muster": "as",
+      "fehler": "Mit dem hinteren Bein hochdrücken.", "leichter": "Ohne Gewicht oder hinterer Fuss am Boden.", "schwerer": "Drei Sekunden lang absenken.",
       "gruppe": "Beine",
       "name": "Bulgarische Kniebeuge",
       "zusatz": "hinterer Fuss auf der Bank",
@@ -189,6 +197,8 @@
     },
     {
       "id": "rumaenisches-kreuzheben",
+      "englisch": "Dumbbell Romanian deadlift", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 2, "muster": "rk",
+      "fehler": "Der Rücken wird rund.", "leichter": "Weniger Gewicht und kleinerer Weg.", "schwerer": "Drei Sekunden lang absenken.",
       "gruppe": "Beine",
       "name": "Rumänisches Kreuzheben",
       "zusatz": "mit Kurzhanteln",
@@ -232,6 +242,8 @@
     },
     {
       "id": "beckenheben",
+      "englisch": "Glute bridge", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "hh",
+      "fehler": "Oben ins Hohlkreuz drücken.", "leichter": "Kleinerer Weg.", "schwerer": "Einbeinig oder mit Gewicht auf der Hüfte.",
       "gruppe": "Beine",
       "name": "Beckenheben",
       "zusatz": "am Boden",
@@ -274,6 +286,8 @@
     },
     {
       "id": "hueftheben-bank",
+      "englisch": "Dumbbell hip thrust", "art": "kraft", "geraete": ["kurzhantel", "bank"], "stufe": 2, "muster": "hh",
+      "fehler": "Oben ins Hohlkreuz drücken.", "leichter": "Beckenheben am Boden.", "schwerer": "Oben drei Sekunden halten.",
       "gruppe": "Beine",
       "name": "Hüftheben an der Bank",
       "zusatz": "Kurzhantel auf der Hüfte",
@@ -317,6 +331,8 @@
     },
     {
       "id": "wadenheben",
+      "englisch": "Standing calf raise", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "wa",
+      "fehler": "Wippen statt langsam arbeiten.", "leichter": "Mit den Händen abstützen.", "schwerer": "Auf einem Bein oder von einer Stufe.",
       "gruppe": "Beine",
       "name": "Wadenheben",
       "zusatz": "im Stehen",
@@ -355,6 +371,8 @@
     },
     {
       "id": "liegestuetz",
+      "englisch": "Push-up", "art": "kraft", "geraete": ["ohne"], "stufe": 2, "muster": "lg",
+      "fehler": "Das Becken hängt durch.", "leichter": "Hände auf die Bank oder auf den Knien.", "schwerer": "Füsse erhöht ablegen.",
       "gruppe": "Brust",
       "name": "Liegestütz",
       "zusatz": "",
@@ -394,6 +412,8 @@
     },
     {
       "id": "liegestuetz-erhoeht",
+      "englisch": "Incline push-up", "art": "kraft", "geraete": ["ohne", "bank"], "stufe": 1, "muster": "lg",
+      "fehler": "Das Becken hängt durch.", "leichter": "Hände noch höher aufstützen.", "schwerer": "Liegestütz am Boden.",
       "gruppe": "Brust",
       "name": "Liegestütz erhöht",
       "zusatz": "Hände auf der Bank",
@@ -432,6 +452,8 @@
     },
     {
       "id": "bankdruecken",
+      "englisch": "Dumbbell bench press", "art": "kraft", "geraete": ["kurzhantel", "bank"], "stufe": 2, "muster": "bd",
+      "fehler": "Die Ellbogen stehen ganz seitlich ab.", "leichter": "Weniger Gewicht oder am Boden liegend drücken.", "schwerer": "Unten eine Sekunde halten.",
       "gruppe": "Brust",
       "name": "Bankdrücken",
       "zusatz": "mit Kurzhanteln",
@@ -471,6 +493,8 @@
     },
     {
       "id": "fliegende",
+      "englisch": "Dumbbell fly", "art": "kraft", "geraete": ["kurzhantel", "bank"], "stufe": 2, "muster": "fl",
+      "fehler": "Zu tief senken und in die Schulter fallen.", "leichter": "Weniger Gewicht und kleinerer Weg.", "schwerer": "Unten kurz halten.",
       "gruppe": "Brust",
       "name": "Fliegende",
       "zusatz": "auf der Bank",
@@ -510,6 +534,8 @@
     },
     {
       "id": "rudern-einarmig",
+      "englisch": "One-arm dumbbell row", "art": "kraft", "geraete": ["kurzhantel", "bank"], "stufe": 1, "muster": "rv",
+      "fehler": "Der Oberkörper dreht mit.", "leichter": "Weniger Gewicht.", "schwerer": "Oben zwei Sekunden halten.",
       "gruppe": "Rücken",
       "name": "Rudern einarmig",
       "zusatz": "auf der Bank abgestützt",
@@ -555,6 +581,8 @@
     },
     {
       "id": "rudern-vorgebeugt",
+      "englisch": "Bent-over dumbbell row", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 2, "muster": "rv",
+      "fehler": "Der Rücken wird rund.", "leichter": "Einarmig auf der Bank abgestützt.", "schwerer": "Oben eine Sekunde halten.",
       "gruppe": "Rücken",
       "name": "Rudern vorgebeugt",
       "zusatz": "mit beiden Hanteln",
@@ -598,6 +626,8 @@
     },
     {
       "id": "ueberzug",
+      "englisch": "Dumbbell pullover", "art": "kraft", "geraete": ["kurzhantel", "bank"], "stufe": 2, "muster": "ua",
+      "fehler": "Ins Hohlkreuz ausweichen.", "leichter": "Weniger Gewicht und kleinerer Weg.", "schwerer": "In der Dehnung kurz halten.",
       "gruppe": "Rücken",
       "name": "Überzug",
       "zusatz": "eine Kurzhantel auf der Bank",
@@ -636,6 +666,8 @@
     },
     {
       "id": "rueckenstrecker",
+      "englisch": "Prone back extension", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "re",
+      "fehler": "Den Kopf in den Nacken legen.", "leichter": "Nur Arme oder nur Beine heben.", "schwerer": "Oben drei Sekunden halten.",
       "gruppe": "Rücken",
       "name": "Rückenstrecker",
       "zusatz": "in Bauchlage",
@@ -686,6 +718,8 @@
     },
     {
       "id": "schulterdruecken",
+      "englisch": "Standing dumbbell shoulder press", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 2, "muster": "sd",
+      "fehler": "Ins Hohlkreuz ausweichen.", "leichter": "Im Sitzen oder ein Arm nach dem anderen.", "schwerer": "Langsamer absenken.",
       "gruppe": "Schultern",
       "name": "Schulterdrücken",
       "zusatz": "im Stehen",
@@ -725,6 +759,8 @@
     },
     {
       "id": "seitheben",
+      "englisch": "Dumbbell lateral raise", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 1, "muster": "sh",
+      "fehler": "Mit Schwung heben.", "leichter": "Weniger Gewicht.", "schwerer": "Oben kurz halten.",
       "gruppe": "Schultern",
       "name": "Seitheben",
       "zusatz": "mit Kurzhanteln",
@@ -763,6 +799,8 @@
     },
     {
       "id": "seitheben-vorgebeugt",
+      "englisch": "Bent-over lateral raise", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 2, "muster": "rd",
+      "fehler": "Mit dem Rücken Schwung holen.", "leichter": "Weniger Gewicht.", "schwerer": "Oben kurz halten.",
       "gruppe": "Schultern",
       "name": "Seitheben vorgebeugt",
       "zusatz": "mit Kurzhanteln",
@@ -802,6 +840,8 @@
     },
     {
       "id": "bizepscurl",
+      "englisch": "Dumbbell biceps curl", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 1, "muster": "cu",
+      "fehler": "Mit dem Rücken Schwung holen.", "leichter": "Ein Arm nach dem anderen.", "schwerer": "Drei Sekunden lang absenken.",
       "gruppe": "Arme",
       "name": "Bizepscurl",
       "zusatz": "mit Kurzhanteln",
@@ -837,6 +877,8 @@
     },
     {
       "id": "hammercurl",
+      "englisch": "Hammer curl", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 1, "muster": "cu",
+      "fehler": "Die Ellbogen wandern nach vorne.", "leichter": "Ein Arm nach dem anderen.", "schwerer": "Drei Sekunden lang absenken.",
       "gruppe": "Arme",
       "name": "Hammercurl",
       "zusatz": "Handflächen zueinander",
@@ -872,6 +914,8 @@
     },
     {
       "id": "trizepsstrecken",
+      "englisch": "Overhead dumbbell triceps extension", "art": "kraft", "geraete": ["kurzhantel"], "stufe": 2, "muster": "tu",
+      "fehler": "Ins Hohlkreuz ausweichen.", "leichter": "Weniger Gewicht oder im Sitzen.", "schwerer": "Unten kurz halten.",
       "gruppe": "Arme",
       "name": "Trizepsstrecken über Kopf",
       "zusatz": "eine Kurzhantel mit beiden Händen",
@@ -911,6 +955,8 @@
     },
     {
       "id": "dips-bank",
+      "englisch": "Bench dip", "art": "kraft", "geraete": ["ohne", "bank"], "stufe": 2, "muster": "dp",
+      "fehler": "Zu tief gehen, bis die Schulter schmerzt.", "leichter": "Knie stärker beugen.", "schwerer": "Beine strecken.",
       "gruppe": "Arme",
       "name": "Dips an der Bank",
       "zusatz": "",
@@ -950,6 +996,8 @@
     },
     {
       "id": "unterarmstuetz",
+      "englisch": "Forearm plank", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "pl",
+      "fehler": "Das Becken hängt durch.", "leichter": "Knie am Boden ablegen.", "schwerer": "Einen Fuss leicht anheben.",
       "gruppe": "Rumpf",
       "name": "Unterarmstütz",
       "zusatz": "",
@@ -987,6 +1035,8 @@
     },
     {
       "id": "dead-bug",
+      "englisch": "Dead bug", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "bh",
+      "fehler": "Der untere Rücken hebt ab.", "leichter": "Nur die Beine bewegen.", "schwerer": "Langsamer und weiter strecken.",
       "gruppe": "Rumpf",
       "name": "Dead Bug",
       "zusatz": "Käfer in Rückenlage",
@@ -1034,6 +1084,8 @@
     },
     {
       "id": "crunch",
+      "englisch": "Crunch", "art": "kraft", "geraete": ["ohne"], "stufe": 1, "muster": "cr",
+      "fehler": "Am Kopf ziehen.", "leichter": "Arme auf der Brust kreuzen.", "schwerer": "Oben zwei Sekunden halten.",
       "gruppe": "Rumpf",
       "name": "Crunch",
       "zusatz": "",

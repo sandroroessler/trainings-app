@@ -1,21 +1,22 @@
 // Übungsliste und einzelne Übung mit 3D-Figur und Satz-Protokoll
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute, uebungMit, uebungsZeile, uebungsListe, GRUPPEN, setzeFelder, liesFelder, richteZaehlerEin } from './basis.js';
-import { teilFarbe } from './muskeln.js';
+import { erstelleListe } from './uebungsliste.js';
+import { ARTEN, STUFEN, geraeteText, ersatzFuer } from './katalog.js';
+import { oeffneEigene } from './eigene.js';
+import { $, neu, aendere, melde, zustand, heute, uebungMit, alleUebungen, uebungsZeile, setzeFelder, liesFelder, richteZaehlerEin } from './basis.js';
+import { teilFarbe, belastung } from './muskeln.js';
 import { startePause } from './timer.js';
 import { oeffneGespeicherten } from './training.js';
 import { holeFigur } from './figurbuehne.js';
 
-let filter = 'Alle';
 let uebung = null;
+let liste;
 
 const letzterTag = (id) => p.gruppiereNachTag(zustand.daten.saetze.filter((s) => s.uebungId === id && s.datum !== heute())).at(-1);
 
 export function zeigeListe() {
-  $('filter').replaceChildren(...['Alle', ...GRUPPEN].map((g) => neu('button', {
-    'aria-pressed': String(g === filter), onclick: () => { filter = g; zeigeListe(); },
-  }, g)));
-  $('uebungen-liste').replaceChildren(...uebungsListe((u) => neu('a', { href: `#/uebung/${u.id}`, class: 'zeile' }, uebungsZeile(u)), filter));
+  liste ??= erstelleListe($('uebungen-liste'), (u) => neu('a', { href: `#/uebung/${u.id}`, class: 'zeile' }, uebungsZeile(u)));
+  liste.zeichne();
 }
 
 // ---------- Einzelne Übung
@@ -35,6 +36,8 @@ function richteFigurEin(f) {
   });
   schalter('muskeln-zeigen', (an) => f.setzeAlleMuskeln(an));
   schalter('langsam', (an) => f.setzeTempo(an ? 0.4 : 1));
+  $('figur-vorne').addEventListener('click', () => f.dreheZu(0));
+  $('figur-hinten').addEventListener('click', () => f.dreheZu(180));
   $('pause').addEventListener('click', () => { laeuft = !laeuft; setzeLauf(f); });
 }
 
@@ -45,10 +48,14 @@ function setzeLauf(f) {
 
 async function zeigeFigur(u) {
   try {
-    const f = await holeFigur($('buehne'), (text) => { $('phase').textContent = text; });
+    const f = await holeFigur($('buehne'), (text) => { $('phase').textContent = uebung?.animation ? text : 'Nur die Muskeln, noch kein 3D-Ablauf'; });
     if (uebung !== u) return; // inzwischen weitergeblättert
     richteFigurEin(f);
-    f.zeigeUebung(u);
+    if (u.animation) f.zeigeUebung(u);
+    else {
+      f.zeigeMuskeln(belastung(u));
+      $('phase').textContent = 'Nur die Muskeln, noch kein 3D-Ablauf';
+    }
     setzeLauf(f);
   } catch (fehler) {
     console.error(fehler);
@@ -72,7 +79,18 @@ export function zeigeUebung(id) {
   uebung = u;
   $('uebung-name').textContent = u.name;
   $('uebung-zusatz').textContent = u.zusatz;
-  $('technik').replaceChildren(...u.technik.flatMap(({ titel, text }) => [neu('dt', {}, titel), neu('dd', {}, text)]));
+  for (const k of ['langsam', 'pause']) $(k).hidden = !u.animation;
+  for (const k of ['figur-vorne', 'figur-hinten']) $(k).hidden = Boolean(u.animation);
+  $('original').open = false;
+  $('uebung-merkmale').textContent = [ARTEN[u.art], geraeteText(u.geraete), STUFEN[u.stufe] && `Schwierigkeit ${STUFEN[u.stufe]}`].filter(Boolean).join(', ');
+  $('technik').hidden = !u.technik;
+  $('technik').replaceChildren(...(u.technik ?? []).flatMap(({ titel, text }) => [neu('dt', {}, titel), neu('dd', {}, text)]));
+  $('schritte').replaceChildren(...(u.schritte ?? []).map((s) => neu('li', {}, s)));
+  $('varianten').replaceChildren(...[['Häufiger Fehler', u.fehler], ['Leichter', u.leichter], ['Schwerer', u.schwerer]].filter(([, t]) => t).flatMap(([titel, t]) => [neu('dt', {}, titel), neu('dd', {}, t)]));
+  $('figur-hinweis').textContent = u.animation ? 'Die Figur zeigt den Ablauf vereinfacht. Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.' : 'Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.';
+  $('ersatz').replaceChildren(...ersatzFuer(u, alleUebungen(), zustand.daten.einstellungen.geraete).map((x) => neu('li', {}, neu('a', { href: `#/uebung/${x.id}`, class: 'zeile' }, uebungsZeile(x)))));
+  $('ersatz-bereich').hidden = !$('ersatz').children.length;
+  zeigeHerkunft();
   $('technik-hinweis').textContent = u.hinweis ?? '';
   $('muskeln-haupt').replaceChildren(...muskelListe(u.muskeln.haupt, 'stark'));
   $('muskeln-neben').replaceChildren(...muskelListe(u.muskeln.unterstuetzend, 'wenig'));
@@ -85,6 +103,39 @@ export function zeigeUebung(id) {
   return true;
 }
 
+// Favorit, Quelle und ob du die Übung selbst geprüft hast
+function zeigeHerkunft() {
+  const u = uebung;
+  const lieb = zustand.daten.favoriten.includes(u.id);
+  $('favorit').textContent = lieb ? '★ Favorit' : '☆ Favorit';
+  $('favorit').setAttribute('aria-pressed', String(lieb));
+  $('eigene-aendern').hidden = u.quelle !== 'du';
+  $('herkunft').hidden = u.quelle === 'du';
+  if (u.quelle === 'du') return;
+  const geprueft = zustand.daten.einstellungen.geprueft.includes(u.id);
+  $('ungeprueft').hidden = geprueft;
+  $('geprueft').checked = geprueft;
+  $('quelle').textContent = u.quelle === 'fedb'
+    ? 'Quelle: free-exercise-db auf GitHub, frei verwendbar (Unlicense). Deutscher Name, Schritte und Varianten sind von der App ergänzt. Die Schritte beschreiben die Bewegungsart allgemein.'
+    : 'Quelle: für diese App selbst geschrieben, frei verwendbar.';
+  $('original').hidden = u.quelle !== 'fedb';
+  $('original-name').textContent = `Englische Beschreibung: ${u.englisch}`;
+}
+
+let originale;
+async function ladeOriginal() {
+  if (!$('original').open) return;
+  const u = uebung;
+  try {
+    originale ??= await (await fetch('data/original.json')).json();
+    if (u === uebung) $('original-text').replaceChildren(...originale[u.id].map((s) => neu('li', {}, s)));
+  } catch {
+    $('original-text').replaceChildren(neu('li', {}, 'Lässt sich gerade nicht laden.'));
+  }
+}
+
+const umschalten = (feld, id) => (feld.includes(id) ? feld.filter((x) => x !== id) : [...feld, id]);
+
 export function satzListe(saetze) {
   let nr = 0;
   return neu('ol', { class: 'saetze' }, saetze.map((satz, i) => {
@@ -95,6 +146,8 @@ export function satzListe(saetze) {
 
 export function zeigeSaetze() {
   if (!uebung) return;
+  if (uebung !== uebungMit(uebung.id)) { if (uebungMit(uebung.id)) zeigeUebung(uebung.id); return; } // eigene Übung geändert
+  zeigeHerkunft();
   const jetzt = zustand.daten.saetze.filter((s) => s.datum === heute() && s.uebungId === uebung.id);
   $('satz-titel').textContent = `Satz ${jetzt.length + 1}`;
   const vorher = letzterTag(uebung.id);
@@ -110,6 +163,10 @@ export function zeigeSaetze() {
 
 export function richteUebungEin() {
   richteZaehlerEin($('satz-formular'), () => uebung);
+  $('favorit').addEventListener('click', () => aendere((d) => { d.favoriten = umschalten(d.favoriten, uebung.id); }));
+  $('geprueft').addEventListener('change', () => aendere((d) => { d.einstellungen.geprueft = umschalten(d.einstellungen.geprueft, uebung.id); }));
+  $('eigene-aendern').addEventListener('click', () => oeffneEigene(zustand.daten.eigeneUebungen.find((x) => x.id === uebung.id)));
+  $('original').addEventListener('toggle', ladeOriginal);
   $('satz-formular').addEventListener('submit', (e) => {
     e.preventDefault();
     const werte = liesFelder('', uebung);

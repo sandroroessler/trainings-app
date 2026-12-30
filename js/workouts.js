@@ -1,7 +1,8 @@
 // Workouts zusammenstellen, ordnen, archivieren und starten
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, aendere, melde, zustand, gehe, uebungMit, uebungsZeile, vorschaubild, waehleUebung } from './basis.js';
+import { $, neu, aendere, melde, zustand, gehe, uebungMit, uebungsZeile, vorschaubild } from './basis.js';
+import { waehleUebung } from './uebungsliste.js';
 import { starteTraining } from './training.js';
 import { zeigeMuskelbild } from './muskelbild.js';
 

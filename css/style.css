@@ -325,3 +325,31 @@ summary { display: flex; justify-content: space-between; align-items: center; mi
   .zaehler button { flex-basis: 36px; }
   .zaehler input { font-size: 1.6rem; }
 }
+
+/* Übungsliste mit Suche */
+.suchfeld { padding: 14px 18px 0; }
+.suchfeld .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.suchfeld select { min-width: 0; }
+input[type="search"] { -webkit-appearance: none; appearance: none; }
+.treffer { padding: 0 18px 8px; }
+.listen-ende { height: 1px; }
+.zeile .bild { width: 72px; height: 72px; }
+.bild { flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--studio); }
+.bild i { width: 34%; aspect-ratio: 1; border-radius: 50%; }
+.bilder .bild { flex: 0 1 52px; min-width: 0; aspect-ratio: 1; border-radius: 6px; }
+
+/* Einzelne Übung */
+.merkmale { display: flex; align-items: center; gap: 8px; padding: 12px 18px 0; }
+.merkmale p { flex: 1; font-size: .94rem; color: var(--leise); }
+.merkmale button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--rand); background: var(--feld); font-weight: 600; }
+.merkmale [aria-pressed="true"] { background: var(--gelb); border-color: var(--gelb); color: var(--dunkel); }
+.schritte { padding-left: 1.4rem; }
+.schritte li { margin-bottom: 8px; padding-left: 4px; }
+.schritte:empty, dl:empty { display: none; }
+#varianten { grid-template-columns: 6.4rem 1fr; margin-top: 16px; }
+.ungeprueft { margin-bottom: 14px; padding: 8px 12px; border-radius: 8px; background: var(--warn); font-size: .94rem; }
+#ersatz .zeile { padding-left: 0; padding-right: 0; }
+#eigene-formular { padding: 16px 18px 32px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
+#buehne h1 { padding-right: 104px; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }

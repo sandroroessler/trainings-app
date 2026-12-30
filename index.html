@@ -92,8 +92,8 @@
 
     <div data-ansicht="uebungen" hidden>
       <header class="kopf"><h1 tabindex="-1">Übungen</h1></header>
-      <div class="filter" id="filter" role="group" aria-label="Körperbereich"></div>
       <div id="uebungen-liste"></div>
+      <section><button type="button" class="zweit" id="eigene-neu">Eigene Übung anlegen</button></section>
     </div>
 
     <div data-ansicht="uebung" hidden>
@@ -109,10 +109,14 @@
       </section>
       <div class="steuerung">
         <p id="phase"></p>
+        <button type="button" id="figur-vorne" hidden>Vorne</button>
+        <button type="button" id="figur-hinten" hidden>Hinten</button>
         <button type="button" id="langsam" aria-pressed="false">Langsam</button>
         <button type="button" id="pause">Pause</button>
       </div>
       <div class="trainings-leiste" id="trainings-leiste" hidden><strong id="trainings-name"></strong><a class="knopf" href="#/training">Zum Training</a></div>
+
+      <div class="merkmale"><p id="uebung-merkmale"></p><button type="button" id="favorit" aria-pressed="false">☆ Favorit</button><button type="button" id="eigene-aendern" hidden>Ändern</button></div>
 
       <section id="satz-bereich" aria-labelledby="satz-titel">
       <h2 id="satz-titel">Satz 1</h2>
@@ -126,6 +130,7 @@
             <button type="button" data-feld="gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
           </div>
         </div>
+        <div class="feld" id="band-feld" hidden><label for="band">Band</label><select id="band"></select></div>
         <div class="feld">
           <label for="wiederholungen" id="wiederholungen-name">Wiederholungen</label>
           <div class="zaehler">
@@ -142,9 +147,12 @@
 
       <section aria-labelledby="technik-titel">
         <h2 id="technik-titel">Technik</h2>
+        <p class="ungeprueft" id="ungeprueft">Ungeprüft: Kein Trainer hat diese Beschreibung kontrolliert.</p>
         <dl id="technik"></dl>
+        <ol class="schritte" id="schritte"></ol>
+        <dl id="varianten"></dl>
         <p class="warnung" id="technik-hinweis"></p>
-        <p class="hinweis">Die Figur zeigt den Ablauf vereinfacht. Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.</p>
+        <p class="hinweis" id="figur-hinweis"></p>
       </section>
 
       <section aria-labelledby="muskeln-titel">
@@ -153,6 +161,15 @@
         <ul class="muskeln" id="muskeln-haupt"></ul>
         <div id="neben-block"><h3>Unterstützend</h3><ul class="muskeln" id="muskeln-neben"></ul></div>
         <p class="hinweis">Dunkel heisst stark beansprucht, hell heisst unterstützend. Jede Muskelgruppe hat überall ihre eigene Farbe.</p>
+      </section>
+
+      <section id="ersatz-bereich"><h2>Passender Ersatz</h2><ul class="liste" id="ersatz"></ul></section>
+
+      <section id="herkunft">
+        <h2>Quelle</h2>
+        <p class="hinweis" id="quelle"></p>
+        <details id="original"><summary id="original-name"></summary><ol class="schritte" id="original-text" lang="en"></ol></details>
+        <label class="schalter"><input type="checkbox" id="geprueft"><span>Ich habe diese Übung geprüft</span></label>
       </section>
     </div>
 
@@ -296,6 +313,7 @@
             <button type="button" data-feld="blatt-gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
           </div>
         </div>
+        <div class="feld" id="blatt-band-feld" hidden><label for="blatt-band">Band</label><select id="blatt-band"></select></div>
         <div class="feld">
           <label for="blatt-wiederholungen" id="blatt-wiederholungen-name">Wiederholungen</label>
           <div class="zaehler">
@@ -314,6 +332,22 @@
         <p class="fehler" id="blatt-fehler" role="alert"></p>
         <button class="haupt" type="submit" id="blatt-speichern">Satz speichern</button>
         <button class="leise breit" type="button" id="blatt-loeschen"></button>
+    </form>
+  </dialog>
+
+  <dialog id="eigene-blatt" aria-labelledby="eigene-titel">
+    <div class="auswahl-kopf"><h2 id="eigene-titel"></h2><button type="button" data-schliesst="eigene-blatt">Schliessen</button></div>
+    <form id="eigene-formular" class="satz-formular" novalidate>
+      <div class="feld breit"><label for="eigene-name">Name</label><input id="eigene-name" maxlength="80" autocomplete="off"></div>
+      <div class="feld"><label for="eigene-art">Art</label><select id="eigene-art"></select></div>
+      <div class="feld"><label for="eigene-geraet">Gerät</label><select id="eigene-geraet"></select></div>
+      <div class="feld breit"><label for="eigene-messung">Was trägst du ein?</label><select id="eigene-messung"></select></div>
+      <fieldset class="breit"><legend>Hauptmuskeln</legend><div class="zwei-spalten" id="eigene-haupt"></div></fieldset>
+      <fieldset class="breit"><legend>Hilft mit</legend><div class="zwei-spalten" id="eigene-neben"></div></fieldset>
+      <div class="feld breit"><label for="eigene-text">Ablauf, ein Schritt pro Zeile</label><textarea id="eigene-text" rows="5" maxlength="5000"></textarea></div>
+      <p class="fehler" id="eigene-fehler" role="alert"></p>
+      <button class="haupt" type="submit">Übung speichern</button>
+      <button class="leise breit" type="button" id="eigene-loeschen">Übung löschen</button>
     </form>
   </dialog>
 

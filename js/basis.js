@@ -1,11 +1,25 @@
 // Gemeinsames für alle Ansichten: Daten, Meldungen und kleine Bausteine
 import { laden, speichern } from './speicher.js';
+import { ausEigener } from './katalog.js';
+import { teilFarbe } from './muskeln.js';
 import { lokalesDatum, leseGewicht, leseWiederholungen, formatiereZahl } from './protokoll.js';
 
 export const $ = (id) => document.getElementById(id);
 export const heute = () => lokalesDatum();
 export const zustand = { daten: laden(), uebungen: [], vorlagen: [], aufwaermen: [] };
-export const uebungMit = (id) => zustand.uebungen.find((u) => u.id === id);
+
+// Mitgelieferte und eigene Übungen zusammen. Wird nur neu gebaut, wenn sich etwas geändert hat.
+let liste = { uebungen: [], mitId: new Map() };
+function verzeichnis() {
+  const { uebungen: basis, daten: { eigeneUebungen: eigene } } = zustand;
+  if (liste.basis !== basis || liste.eigene !== eigene) {
+    const uebungen = [...eigene.map(ausEigener), ...basis];
+    liste = { basis, eigene, uebungen, mitId: new Map(uebungen.map((u) => [u.id, u])) };
+  }
+  return liste;
+}
+export const alleUebungen = () => verzeichnis().uebungen;
+export const uebungMit = (id) => verzeichnis().mitId.get(id);
 export const gehe = (ziel) => { location.hash = `#/${ziel}`; };
 
 // neu('button', { class: 'zweit', onclick }, 'Text', andereElemente …)
@@ -55,7 +69,13 @@ export function aendere(aenderung, still = false) {
   return true;
 }
 
-export const vorschaubild = (u) => neu('img', { src: `data/vorschau/${u.id}.webp`, alt: '', width: 72, height: 72, loading: 'lazy' });
+// Übungen ohne 3D-Ablauf haben kein Bild, sondern ein Feld in der Farbe ihres Hauptmuskels
+export function vorschaubild(u) {
+  if (u.animation) return neu('img', { src: `data/vorschau/${u.id}.webp`, alt: '', width: 72, height: 72, loading: 'lazy' });
+  const punkt = neu('i');
+  punkt.style.background = teilFarbe(u.muskeln.haupt[0].figurTeile[0]);
+  return neu('span', { class: 'bild', 'aria-hidden': 'true' }, punkt);
+}
 
 export function uebungsZeile(u, inhalt, rechts) {
   return [vorschaubild(u), neu('span', { class: 'text' }, neu('strong', {}, u.name), neu('small', {}, inhalt ?? u.zusatz)), rechts ?? neu('span', { class: 'pfeil', 'aria-hidden': 'true' })];
@@ -63,11 +83,19 @@ export function uebungsZeile(u, inhalt, rechts) {
 
 // ---------- Eingabe von Gewicht und Wiederholungen (Übungsseite und Eingabeblatt im Training)
 
+const ANZAHL = { zeit: 'Sekunden', minuten: 'Minuten' };
+
 export function setzeFelder(vor, u, werte) {
   $(`${vor}gewicht`).value = formatiereZahl(werte.gewicht);
   $(`${vor}wiederholungen`).value = werte.wiederholungen;
-  $(`${vor}gewicht-name`).textContent = u.messung === 'gewicht' ? (u.animation?.geraete?.some((g) => g.typ === 'kurzhanteln') ? 'kg pro Hantel' : 'Gewicht in kg') : 'Zusatzgewicht in kg';
-  $(`${vor}wiederholungen-name`).textContent = u.messung === 'zeit' ? 'Sekunden' : 'Wiederholungen';
+  $(`${vor}gewicht-name`).textContent = u.messung === 'gewicht' ? ((u.animation ? u.animation.geraete?.some((g) => g.typ === 'kurzhanteln') : u.geraet === 'kurzhantel') ? 'kg pro Hantel' : 'Gewicht in kg') : 'Zusatzgewicht in kg';
+  $(`${vor}wiederholungen-name`).textContent = ANZAHL[u.messung] ?? 'Wiederholungen';
+  // Beim Band zählt, welches du nimmst, nicht ein Gewicht
+  const mitBand = u.geraete?.includes('band');
+  $(`${vor}gewicht`).closest('.feld').hidden = mitBand || u.messung === 'minuten';
+  $(`${vor}band-feld`).hidden = !mitBand;
+  const baender = [...new Set(['', ...zustand.daten.einstellungen.baender, werte.band ?? ''])];
+  $(`${vor}band`).replaceChildren(...baender.map((b) => neu('option', { value: b, selected: b === (werte.band ?? '') }, b || 'ohne Angabe')));
   $(`${vor}fehler`).textContent = '';
 }
 
@@ -75,8 +103,11 @@ export function liesFelder(vor, u) {
   const gewicht = leseGewicht($(`${vor}gewicht`).value);
   const wiederholungen = leseWiederholungen($(`${vor}wiederholungen`).value);
   $(`${vor}fehler`).textContent = gewicht === null ? 'Gib das Gewicht als Zahl von 0 bis 500 ein, zum Beispiel 12,5.'
-    : wiederholungen === null ? `Gib die ${u.messung === 'zeit' ? 'Sekunden' : 'Wiederholungen'} als ganze Zahl von 1 bis 999 ein.` : '';
-  if (gewicht !== null && wiederholungen !== null) return { gewicht, wiederholungen };
+    : wiederholungen === null ? `Gib die ${ANZAHL[u.messung] ?? 'Wiederholungen'} als ganze Zahl von 1 bis 999 ein.` : '';
+  if (gewicht !== null && wiederholungen !== null) {
+    const band = $(`${vor}band-feld`).hidden ? '' : $(`${vor}band`).value;
+    return { gewicht, wiederholungen, band: band || undefined };
+  }
   $(`${vor}${gewicht === null ? 'gewicht' : 'wiederholungen'}`).focus();
   return null;
 }
@@ -92,20 +123,4 @@ export function richteZaehlerEin(bereich, uebung) {
       feld.value = formatiereZahl(Math.min(istGewicht ? 500 : 999, Math.max(istGewicht ? 0 : 1, Math.round((jetzt + schritt) * 100) / 100)));
     });
   }
-}
-
-// ---------- Übungen nach Körperbereich
-
-export const GRUPPEN = ['Beine', 'Brust', 'Rücken', 'Schultern', 'Arme', 'Rumpf'];
-
-export function uebungsListe(zeile, nurGruppe = 'Alle') {
-  return GRUPPEN.filter((g) => nurGruppe === 'Alle' || g === nurGruppe).map((g) => neu('section', {},
-    neu('h2', {}, g), neu('ul', { class: 'liste' }, zustand.uebungen.filter((u) => u.gruppe === g).map((u) => neu('li', {}, zeile(u))))));
-}
-
-export function waehleUebung(danach) {
-  $('auswahl-liste').replaceChildren(...uebungsListe((u) => neu('button', { class: 'zeile', onclick: () => { $('auswahl').close(); danach(u); } },
-    uebungsZeile(u, undefined, neu('span', { class: 'plus', 'aria-hidden': 'true' }, '+')))));
-  $('auswahl').showModal();
-  $('auswahl').scrollTop = 0;
 }

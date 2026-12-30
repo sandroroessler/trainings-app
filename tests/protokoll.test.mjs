@@ -70,6 +70,8 @@ test('Texte verwenden ss statt Eszett', () => {
   }
 });
 
+import * as k from '../js/katalog.js';
+const grosserKatalog = JSON.parse(readFileSync(new URL('../data/katalog.json', import.meta.url), 'utf8'));
 const katalog = JSON.parse(readFileSync(new URL('../data/uebungen.json', import.meta.url), 'utf8'));
 
 test('Jede Übung ist vollständig, Vorlagen verweisen auf vorhandene Übungen', () => {
@@ -288,6 +290,59 @@ test('Körperwerte und Planung überstehen Sicherung und Einlesen', () => {
   const anders = m.leer();
   anders.koerper = [{ id: 'x', art: 'gewicht', datum: '2026-12-01', wert: 80 }];
   assert.deepEqual(p.fuehreZusammen(anders, p.leseSicherung(JSON.stringify(d))).daten.koerper, anders.koerper, 'vorhandener Tag bleibt');
+});
+
+const alleUebungen = k.baueKatalog(katalog.uebungen, grosserKatalog, warm);
+
+test('Grosse Übungsliste ist vollständig und ohne Doppelte', () => {
+  const original = JSON.parse(readFileSync(new URL('../data/original.json', import.meta.url), 'utf8'));
+  assert.equal(new Set(alleUebungen.map((u) => u.id)).size, alleUebungen.length);
+  assert.equal(new Set(alleUebungen.map((u) => `${u.name} ${u.zusatz}`)).size, alleUebungen.length);
+  const zahl = (f) => alleUebungen.filter(f).length;
+  assert.ok(zahl((u) => u.geraete.includes('band')) >= 60 && zahl((u) => u.art === 'mobilitaet') >= 60 && zahl((u) => u.art === 'aufwaermen') >= 40);
+  for (const u of alleUebungen) {
+    assert.ok(u.name && u.englisch && k.ARTEN[u.art] && k.STUFEN[u.stufe] && k.MESSUNGEN[u.messung] && u.fehler && u.leichter && u.schwerer, u.id);
+    const schritte = u.schritte ?? u.technik;
+    assert.ok(schritte.length >= 3 && schritte.length <= 7 && schritte.every(Boolean), u.id);
+    for (const g of u.geraete) assert.ok(k.geraetName(g), `${u.id} ${g}`);
+    assert.ok(u.muskeln.haupt.length, u.id);
+    for (const m of [...u.muskeln.haupt, ...u.muskeln.unterstuetzend]) assert.ok(m.name && m.figurTeile.every((x) => teilFarbe(x)), u.id);
+    if (u.quelle === 'fedb') assert.ok(original[u.id].length, u.id);
+  }
+  assert.ok(!JSON.stringify(grosserKatalog).includes('ß'));
+});
+
+test('Suche, Filter und Ersatz, auch mit über 1000 Übungen schnell', () => {
+  const namen = (f, w) => k.filtere(alleUebungen, f, w).map((u) => u.name);
+  assert.ok(namen({ text: 'rudern band' }).length >= 4);
+  assert.deepEqual(namen({ text: 'hueftheben' }), namen({ text: 'Hüftheben' }));
+  assert.ok(namen({ text: 'face pull' }).some((n) => n.includes('Band')));
+  assert.ok(namen({ text: 'deadlift' }).includes('Kreuzheben'), 'findet auch englisch');
+  assert.deepEqual(namen({ nurFavoriten: true }, { favoriten: ['crunch'] }), ['Crunch']);
+  assert.ok(k.filtere(alleUebungen, { nurMeine: true, art: 'kraft' }, { geraete: ['kurzhantel'] }).every((u) => u.geraete.every((g) => ['ohne', 'kurzhantel'].includes(g))));
+  assert.ok(k.filtere(alleUebungen, { muskel: 'waden' }).length > 5);
+  const viele = [...alleUebungen, ...alleUebungen.map((u) => ({ ...u, id: `${u.id}-2` }))];
+  k.filtere(viele, {});
+  const start = performance.now();
+  for (const text of ['b', 'ba', 'ban', 'bank']) k.filtere(viele, { text });
+  assert.ok(performance.now() - start < 200);
+  for (const u of alleUebungen) assert.ok(k.ersatzFuer(u, alleUebungen, ['kurzhantel']).every((x) => x.id !== u.id));
+  assert.ok(alleUebungen.filter((u) => !k.ersatzFuer(u, alleUebungen, []).length).length < 25);
+});
+
+test('Eigene Übungen, Favoriten, Band und Minuten überstehen die Sicherung', () => {
+  const d = m.leer();
+  const x = { id: 'eigene-1', name: 'Test', art: 'kraft', geraet: 'band', messung: 'koerper', haupt: ['brust'], neben: [], text: 'Eins\nZwei' };
+  d.eigeneUebungen = [x];
+  d.favoriten = ['crunch'];
+  d.saetze = [{ ...satz('2026-12-01', 0, 12), id: 'a', messung: 'koerper', band: 'mittel' }, { ...satz('2026-12-02', 0, 25), id: 'b', messung: 'minuten' }];
+  const r = p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify(d))).daten;
+  assert.deepEqual([r.eigeneUebungen, r.favoriten], [[x], ['crunch']]);
+  assert.deepEqual(r.saetze.map(p.satzText), ['12 Wdh., Band mittel', '25 Min.']);
+  const u = k.ausEigener(x);
+  assert.deepEqual(u.schritte, ['Eins', 'Zwei']);
+  assert.equal(k.filtere([u], { muskel: 'brust', geraet: 'band' }).length, 1);
+  assert.equal(p.leseSicherung(JSON.stringify({ ...d, eigeneUebungen: [{ ...x, geraet: 'rakete' }, { ...x, haupt: ['nase'] }] })).eigeneUebungen.length, 0);
 });
 
 test('Jede Muskelgruppe hat eine eigene Farbe, jeder Übungsmuskel gehört zu einer', () => {
