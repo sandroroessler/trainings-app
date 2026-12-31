@@ -1,5 +1,7 @@
 // Vergangene Trainings und Übergabe an Obsidian
 import * as p from './protokoll.js';
+import * as m from './modell.js';
+import { zeigeAnalyse } from './analyse.js';
 import { $, neu, aendere, melde, zustand, heute } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { trageSatzNach } from './training.js';
@@ -15,33 +17,37 @@ function zeigeKalender() {
   const proTag = Map.groupBy ? Map.groupBy(saetze, (s) => s.datum) : saetze.reduce((k, s) => k.set(s.datum, [...(k.get(s.datum) ?? []), s]), new Map());
   tag ??= saetze.reduce((n, s) => (s.datum > n ? s.datum : n), '') || heute();
   monat ??= [Number(tag.slice(0, 4)), Number(tag.slice(5, 7)) - 1];
-  const [j, m] = monat;
-  const blaettere = (n) => { const d = new Date(j, m + n, 1); monat = [d.getFullYear(), d.getMonth()]; zeigeKalender(); };
-  $('kalender-titel').textContent = MONATE(j, m);
+  const [j, mo] = monat;
+  const blaettere = (n) => { const d = new Date(j, mo + n, 1); monat = [d.getFullYear(), d.getMonth()]; zeigeKalender(); };
+  $('kalender-titel').textContent = MONATE(j, mo);
   $('kalender-zurueck').onclick = () => blaettere(-1);
   $('kalender-vor').onclick = () => blaettere(1);
-  $('kalender-vor').disabled = p.lokalesDatum(new Date(j, m + 1, 1)) > heute();
-  const erster = (new Date(j, m, 1).getDay() + 6) % 7;
-  const tage = new Date(j, m + 1, 0).getDate();
+  $('kalender-vor').disabled = p.lokalesDatum(new Date(j, mo + 1, 1)) > heute();
+  const erster = (new Date(j, mo, 1).getDay() + 6) % 7;
+  const tage = new Date(j, mo + 1, 0).getDate();
   $('kalender').replaceChildren(...['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t) => neu('span', { class: 'wochentag', 'aria-hidden': 'true' }, t)),
     ...Array.from({ length: erster }, () => neu('span')),
     ...Array.from({ length: tage }, (_, i) => {
-      const d = p.lokalesDatum(new Date(j, m, i + 1));
+      const d = p.lokalesDatum(new Date(j, mo, i + 1));
       const n = proTag.get(d)?.length ?? 0;
-      return neu('button', { class: n ? 'trainiert' : '', disabled: d > heute(), 'aria-pressed': String(d === tag), 'aria-current': d === heute() && 'date', 'aria-label': `${p.formatiereDatum(d)}${n ? `, ${anzahlText(n, 'Satz', 'Sätze')}` : ''}`, onclick: () => { tag = d; zeigeKalender(); } }, String(i + 1));
+      return neu('button', { class: n ? 'trainiert' : '', disabled: d > heute(), 'aria-pressed': String(d === tag), 'aria-current': d === heute() && 'date', 'aria-label': `${p.formatiereDatum(d)}${n ? `, ${anzahlText(n, 'Satz', 'Sätze')}` : ''}`, onclick: () => { tag = d; zeigeKalender(); } }, neu('span', {}, String(i + 1)));
     }));
-  const trainiert = [...proTag.keys()].filter((d) => d.startsWith(p.lokalesDatum(new Date(j, m, 1)).slice(0, 7))).length;
-  $('kalender-info').textContent = `${anzahlText(trainiert, 'Trainingstag', 'Trainingstage')} in diesem Monat`;
   zeigeTag(proTag.get(tag) ?? []);
 }
 
+let offen = false; // Sätze des Tages aufgeklappt
 function zeigeTag(saetze) {
+  const { daten } = zustand;
   const [t] = p.gruppiereNachTag(saetze);
+  const name = p.tagText(tag, heute());
+  const berichte = daten.trainings.filter((x) => x.datum === tag).map((x) => m.bericht(daten, x.id));
+  const nachtragen = neu('button', { class: 'textknopf', onclick: () => waehleUebung((u) => trageSatzNach(u, tag)) }, 'Satz nachtragen');
+  const alle = t && neu('details', { open: offen }, neu('summary', {}, neu('span', {}, berichte.length ? 'Alle Sätze' : name), neu('small', {}, anzahlText(saetze.length, 'Satz', 'Sätze'))),
+    t.uebungen.flatMap((u) => [neu('h3', {}, u.uebungName), satzListe(u.saetze)]), nachtragen);
+  alle?.addEventListener('toggle', () => { offen = alle.open; });
   $('tag').replaceChildren(
-    neu('h2', {}, tag === heute() ? 'Heute' : p.formatiereDatum(tag)),
-    neu('div', { class: 'reihe still' }, zustand.daten.trainings.filter((x) => x.datum === tag).map((x) => neu('a', { class: 'knopf', href: `#/bericht/${x.id}` }, `Zusammenfassung ${x.name}`))),
-    ...(t ? t.uebungen.flatMap((u) => [neu('h3', {}, u.uebungName), satzListe(u.saetze)]) : [neu('p', { class: 'hinweis' }, 'An diesem Tag ist nichts eingetragen.')]),
-    neu('button', { class: 'zweit nachtragen', onclick: () => waehleUebung((u) => trageSatzNach(u, tag)) }, 'Satz nachtragen'));
+    ...berichte.map((b) => neu('a', { class: 'zeile', href: `#/bericht/${b.id}` }, neu('span', { class: 'text' }, neu('strong', {}, b.name), neu('small', {}, `${name}, ${b.minuten} Min., ${anzahlText(b.saetze, 'Satz', 'Sätze')}`)), neu('span', { class: 'pfeil', 'aria-hidden': 'true' }))),
+    alle ?? neu('div', { class: 'zeile' }, neu('span', { class: 'text' }, neu('strong', {}, name), neu('small', {}, 'Nichts eingetragen')), nachtragen));
 }
 
 // ---------- Obsidian
@@ -61,13 +67,14 @@ function zeigeObsidian() {
   else knopf.removeAttribute('href');
   $('rueckfrage').hidden = !wartet;
   $('obsidian-hinweis').textContent = wartet ? ''
-    : !bereit ? 'Trage zuerst unter «Mehr» das Obsidian-Ziel ein.'
+    : !bereit ? 'Trage zuerst in den Einstellungen das Obsidian-Ziel ein.'
     : offen.length ? `${offen.length === 1 ? '1 Satz wird' : `${offen.length} Sätze werden`} an «${notiz}» angehängt.`
     : daten.saetze.length ? 'Alles ist bereits gesendet.' : 'Speichere zuerst einen Satz.';
 }
 
 export function zeigeVerlauf() {
   zeigeKalender();
+  zeigeAnalyse();
   zeigeObsidian();
 }
 

@@ -43,7 +43,7 @@ export function erstelleListe(ort, zeile) {
     const { favoriten, einstellungen } = zustand.daten;
     for (const { k, an } of knoepfe) k.setAttribute('aria-pressed', String(Boolean(an())));
     treffer = filtere(alleUebungen(), f, { favoriten, geraete: einstellungen.geraete });
-    anzahl.textContent = treffer.length === 1 ? '1 Übung' : treffer.length ? `${treffer.length} Übungen` : f.nurFavoriten && !favoriten.length ? 'Du hast noch keine Favoriten. Tippe bei einer Übung auf «Favorit».' : 'Keine Übung gefunden.';
+    anzahl.textContent = treffer.length === 1 ? '1 Übung' : treffer.length ? `${treffer.length} Übungen` : f.nurFavoriten && !favoriten.length ? 'Du hast noch keine Favoriten. Tippe bei einer Übung auf den Stern.' : 'Keine Übung gefunden.';
     zurueck.hidden = treffer.length > 0;
     liste.replaceChildren();
     mehr();

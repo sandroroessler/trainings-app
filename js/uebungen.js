@@ -1,12 +1,13 @@
 // Übungsliste und einzelne Übung mit 3D-Figur und Satz-Protokoll
 import * as p from './protokoll.js';
+import * as m from './modell.js';
 import { erstelleListe } from './uebungsliste.js';
 import { ARTEN, STUFEN, geraeteText, ersatzFuer } from './katalog.js';
 import { oeffneEigene } from './eigene.js';
 import { $, neu, aendere, melde, zustand, heute, uebungMit, alleUebungen, uebungsZeile, setzeFelder, liesFelder, richteZaehlerEin } from './basis.js';
 import { teilFarbe, belastung } from './muskeln.js';
 import { startePause } from './timer.js';
-import { oeffneGespeicherten } from './training.js';
+import { oeffneGespeicherten, oeffneSatz, satzName, speichereSatz } from './training.js';
 import { holeFigur } from './figurbuehne.js';
 
 let uebung = null;
@@ -43,7 +44,8 @@ function richteFigurEin(f) {
 
 function setzeLauf(f) {
   f.setzeLaeuft(laeuft);
-  $('pause').textContent = laeuft ? 'Pause' : 'Weiter';
+  $('pause').classList.toggle('steht', !laeuft);
+  $('pause').setAttribute('aria-label', laeuft ? 'Figur anhalten' : 'Figur weiterlaufen lassen');
 }
 
 async function zeigeFigur(u) {
@@ -61,7 +63,7 @@ async function zeigeFigur(u) {
     console.error(fehler);
     $('buehne-fehler').hidden = false;
     $('lade-hinweis').hidden = true;
-    document.querySelector('.steuerung').hidden = true;
+    document.querySelector('#buehne + .steuerung').hidden = true;
   }
 }
 
@@ -78,8 +80,6 @@ export function zeigeUebung(id) {
   if (!u) return false;
   uebung = u;
   $('uebung-name').textContent = u.name;
-  $('uebung-name').classList.toggle('lang', u.name.length > 22 || /[^\s-]{14}/.test(u.name));
-  $('uebung-zusatz').textContent = u.zusatz;
   for (const k of ['langsam', 'pause']) $(k).hidden = !u.animation;
   for (const k of ['figur-vorne', 'figur-hinten']) $(k).hidden = Boolean(u.animation);
   $('original').open = false;
@@ -97,8 +97,7 @@ export function zeigeUebung(id) {
   $('muskeln-neben').replaceChildren(...muskelListe(u.muskeln.unterstuetzend, 'wenig'));
   $('neben-block').hidden = !u.muskeln.unterstuetzend.length;
 
-  const letzter = zustand.daten.saetze.filter((s) => s.uebungId === u.id && s.art !== 'aufwaermen').at(-1) ?? u.eingabe;
-  setzeFelder('', u, letzter);
+  gefuellt = '';
   zeigeSaetze();
   zeigeFigur(u);
   return true;
@@ -108,7 +107,6 @@ export function zeigeUebung(id) {
 function zeigeHerkunft() {
   const u = uebung;
   const lieb = zustand.daten.favoriten.includes(u.id);
-  $('favorit').textContent = lieb ? '★ Favorit' : '☆ Favorit';
   $('favorit').setAttribute('aria-pressed', String(lieb));
   $('eigene-aendern').hidden = u.quelle !== 'du';
   $('herkunft').hidden = u.quelle === 'du';
@@ -145,21 +143,90 @@ export function satzListe(saetze) {
   }));
 }
 
+// Gehört die Übung zum laufenden Training, zählt jeder Satz dort mit. j ist der nächste offene Satz, -1 heisst: alle erledigt.
+function platzImTraining() {
+  const { training: t, saetze } = zustand.daten;
+  const offen = (e) => e.saetze.findIndex((s) => !m.erledigterSatz(saetze, s));
+  const stellen = (t?.uebungen ?? []).map((e, i) => ({ e, i, j: offen(e) })).filter((x) => x.e.uebungId === uebung.id);
+  return stellen.find((x) => x.j >= 0) ?? stellen.at(-1) ?? null;
+}
+
+let gefuellt = ''; // Für welchen Satz die Felder zuletzt vorausgefüllt wurden
+
+const kaestchen = (titel, text, klasse, onclick) => neu('li', { class: klasse, 'aria-current': klasse === 'jetzt' && 'step' }, onclick
+  ? neu('button', { onclick, 'aria-label': `${titel}, ${text}, ändern` }, neu('span', {}, `${titel} ✓`), neu('strong', {}, text))
+  : neu('div', {}, neu('span', {}, titel), neu('strong', {}, text)));
+
+function zeigeStreifen(platz) {
+  const { training, saetze } = zustand.daten;
+  let zeilen;
+  if (platz) {
+    const { e, i, j } = platz;
+    zeilen = e.saetze.map((s, k) => {
+      const satz = m.erledigterSatz(saetze, s);
+      return satz ? kaestchen(satzName(e, k), p.satzText(satz), 'fertig', () => oeffneSatz(i, k)) : kaestchen(satzName(e, k), k === j ? 'Jetzt' : 'Offen', k === j ? 'jetzt' : '');
+    });
+    $('satz-titel').textContent = j < 0 ? 'Alle Sätze erledigt' : satzName(e, j);
+    // Nächste Übung mit offenen Sätzen, zuerst die folgenden
+    const reihe = [...training.uebungen.slice(i + 1), ...training.uebungen.slice(0, i)];
+    const naechste = reihe.find((x) => uebungMit(x.uebungId) && x.uebungId !== uebung.id && x.saetze.some((s) => !m.erledigterSatz(saetze, s)));
+    $('uebung-weiter').href = naechste ? `#/uebung/${naechste.uebungId}` : '#/training';
+    $('uebung-weiter').textContent = naechste ? `Weiter: ${uebungMit(naechste.uebungId).name}` : 'Zurück zum Training';
+  } else {
+    const jetzt = saetze.filter((s) => s.datum === heute() && s.uebungId === uebung.id);
+    zeilen = [...jetzt.map((s, k) => kaestchen(`Satz ${k + 1}`, p.satzText(s), 'fertig', () => oeffneGespeicherten(s))), kaestchen(`Satz ${jetzt.length + 1}`, 'Jetzt', 'jetzt')];
+    $('satz-titel').textContent = `Satz ${jetzt.length + 1}`;
+  }
+  const alleFertig = platz?.j === -1;
+  $('uebung-weiter').hidden = !alleFertig;
+  $('satz-speichern').textContent = alleFertig ? 'Weiteren Satz speichern' : 'Satz speichern';
+  $('satz-speichern').className = alleFertig ? 'zweit' : 'haupt';
+  $('satz-streifen').replaceChildren(...zeilen);
+  const dran = $('satz-streifen').querySelector('.jetzt') ?? $('satz-streifen').lastChild;
+  $('satz-streifen').scrollLeft = dran.offsetLeft - $('satz-streifen').clientWidth + dran.offsetWidth + 24;
+}
+
 export function zeigeSaetze() {
   if (!uebung) return;
   if (uebung !== uebungMit(uebung.id)) { if (uebungMit(uebung.id)) zeigeUebung(uebung.id); return; } // eigene Übung geändert
   zeigeHerkunft();
-  const jetzt = zustand.daten.saetze.filter((s) => s.datum === heute() && s.uebungId === uebung.id);
-  $('satz-titel').textContent = `Satz ${jetzt.length + 1}`;
+  const { training, saetze } = zustand.daten;
+  const platz = platzImTraining();
   const vorher = letzterTag(uebung.id);
-  $('letztes-mal').textContent = vorher ? `Letztes Mal am ${p.formatiereDatum(vorher.datum)}: ${vorher.uebungen[0].saetze.map(p.satzText).join(', ')}` : '';
-  $('saetze-heute').replaceChildren(...(jetzt.length ? [neu('h3', {}, 'Heute'), satzListe(jetzt)] : []));
-  // Gehört die Übung zum laufenden Training, wird dort eingetragen. So stimmt der Fortschritt.
-  const { training } = zustand.daten;
-  const imTraining = Boolean(training?.uebungen.some((e) => e.uebungId === uebung.id));
-  $('trainings-leiste').hidden = !training;
+  $('letztes-mal').textContent = vorher ? `Zuletzt ${p.tagText(vorher.datum, heute()).replace('Gestern', 'gestern')}: ${p.saetzeZeile(vorher.uebungen[0].saetze)}` : uebung.zusatz;
+  const fuer = platz ? `${training.id} ${platz.i} ${platz.j}` : uebung.id;
+  if (gefuellt !== fuer) {
+    gefuellt = fuer;
+    setzeFelder('', uebung, platz && platz.j >= 0 ? m.vorschlag(platz.e, platz.j, uebung, saetze, training.id) : saetze.filter((s) => s.uebungId === uebung.id && s.art !== 'aufwaermen').at(-1) ?? uebung.eingabe);
+  }
+  zeigeStreifen(platz);
+  $('uebung-stelle').textContent = platz ? `Übung ${platz.i + 1} von ${training.uebungen.length}` : '';
+  $('uebung-zurueck').href = platz ? '#/training' : '#/uebungen';
+  $('uebung-zurueck').setAttribute('aria-label', platz ? 'Zurück zum Training' : 'Alle Übungen');
+  $('trainings-leiste').hidden = !training || Boolean(platz);
   $('trainings-name').textContent = training?.name ?? '';
-  $('satz-bereich').hidden = imTraining;
+}
+
+function speichere(werte) {
+  const platz = platzImTraining();
+  if (platz) {
+    let { j } = platz;
+    if (j < 0) {
+      j = platz.e.saetze.length;
+      if (!aendere((d) => { d.training.uebungen[platz.i].saetze.push({ art: 'normal' }); }, true)) return;
+    }
+    speichereSatz(platz.i, j, werte);
+    return;
+  }
+  const jetzt = new Date();
+  const gespeichert = aendere((d) => { d.saetze.push({
+    id: p.neueId(jetzt.getTime()), datum: p.lokalesDatum(jetzt), zeit: jetzt.toISOString(),
+    uebungId: uebung.id, uebungName: uebung.nameImProtokoll, messung: uebung.messung, ...werte, gesendet: false,
+  }); });
+  if (gespeichert) {
+    melde('Satz gespeichert');
+    startePause();
+  }
 }
 
 export function richteUebungEin() {
@@ -173,15 +240,7 @@ export function richteUebungEin() {
     const werte = liesFelder('', uebung);
     if (!werte) return;
     document.activeElement?.blur();
-    const jetzt = new Date();
-    const gespeichert = aendere((d) => { d.saetze.push({
-      id: p.neueId(jetzt.getTime()), datum: p.lokalesDatum(jetzt), zeit: jetzt.toISOString(),
-      uebungId: uebung.id, uebungName: uebung.nameImProtokoll, messung: uebung.messung, ...werte, gesendet: false,
-    }); });
-    if (gespeichert) {
-      melde('Satz gespeichert');
-      startePause();
-    }
+    speichere(werte);
   });
 }
 

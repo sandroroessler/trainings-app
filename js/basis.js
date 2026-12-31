@@ -5,7 +5,7 @@ import { lokalesDatum, leseGewicht, leseWiederholungen, formatiereZahl } from '.
 
 export const $ = (id) => document.getElementById(id);
 export const heute = () => lokalesDatum();
-export const zustand = { daten: laden(), uebungen: [], vorlagen: [], aufwaermen: [] };
+export const zustand = { daten: laden(), uebungen: [], aufwaermen: [] };
 
 // Mitgelieferte und eigene Übungen zusammen. Wird nur neu gebaut, wenn sich etwas geändert hat.
 let liste = { uebungen: [], mitId: new Map() };
@@ -40,6 +40,12 @@ const dunkelGewuenscht = matchMedia('(prefers-color-scheme: dark)');
 export function setzeDesign() {
   const { design } = zustand.daten.einstellungen;
   document.documentElement.dataset.design = design === 'auto' ? (dunkelGewuenscht.matches ? 'dunkel' : 'hell') : design;
+  faerbeLeiste();
+}
+// Die Leiste mit Uhrzeit und Akku bekommt dieselbe Farbe wie der obere Rand der Seite
+export function faerbeLeiste() {
+  const oben = document.body.dataset.seite === 'uebung' ? $('buehne') : document.body;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(oben).backgroundColor;
 }
 dunkelGewuenscht.addEventListener('change', setzeDesign);
 setzeDesign();

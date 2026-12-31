@@ -33,6 +33,12 @@ export function satzText({ gewicht, wiederholungen, messung = 'gewicht', band })
   return last ? `${last} × ${wiederholungen}` : `${wiederholungen} Wdh.`;
 }
 
+// Mehrere Sätze in einer Zeile. Gleiche werden zusammengefasst, und kein Satz wird am Zeilenende zerrissen.
+export function saetzeZeile(saetze) {
+  const texte = saetze.map((s) => satzText(s).replaceAll(' ', '\u00a0'));
+  return texte.length > 1 && new Set(texte).size === 1 ? `${texte[0]} (${texte.length}\u00a0Sätze)` : texte.join(', ');
+}
+
 // Datum in der Zeitzone des Geräts, z. B. 2026-12-30
 export function lokalesDatum(zeit = new Date()) {
   const zwei = (n) => String(n).padStart(2, '0');
@@ -42,6 +48,16 @@ export function lokalesDatum(zeit = new Date()) {
 export function formatiereDatum(datum) {
   const [jahr, monat, tag] = datum.split('-');
   return `${tag}.${monat}.${jahr}`;
+}
+
+// Heute, Gestern oder zum Beispiel «Mo 4. Januar»
+export function tagText(datum, heute) {
+  const mittag = (d) => new Date(`${d}T12:00`);
+  const abstand = Math.round((mittag(heute) - mittag(datum)) / 86400e3);
+  if (abstand === 0 || abstand === 1) return abstand ? 'Gestern' : 'Heute';
+  const d = mittag(datum);
+  const monat = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.getMonth()];
+  return `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]} ${d.getDate()}. ${monat}${datum.slice(0, 4) === heute.slice(0, 4) ? '' : ` ${datum.slice(0, 4)}`}`;
 }
 
 // Ergibt [{ datum, uebungen: [{ uebungId, uebungName, saetze }] }], ältestes Datum zuerst
@@ -97,6 +113,14 @@ export function fortschritt(saetze, uebungId, messung) {
   const punkte = gruppiereNachTag(eigene).map(({ datum, uebungen }) => ({ datum, wert: Math.max(...uebungen[0].saetze.map(wert)) }));
   const besser = (a, b) => wert(b) - wert(a) || b.wiederholungen - a.wiederholungen;
   return { einheit: nachGewicht ? 'kg' : { zeit: 's', minuten: 'Min.' }[messung] ?? 'Wdh.', punkte, bester: [...eigene].sort(besser)[0] ?? null, saetze: eigene.length };
+}
+
+// Der neuste Bestwert, der ein früheres Training übertrifft. null, solange es keinen gibt.
+export function letzterBestwert(saetze, uebungen) {
+  return uebungen.map((uebung) => {
+    const { bester, punkte } = fortschritt(saetze, uebung.id, uebung.messung);
+    return bester && bester.datum > punkte[0].datum ? { uebung, satz: bester } : null;
+  }).filter(Boolean).sort((a, b) => b.satz.datum.localeCompare(a.satz.datum))[0] ?? null;
 }
 
 // Montag der Woche, in der das Datum liegt

@@ -45,6 +45,13 @@ export function migriere(alt) {
   return daten;
 }
 
+// Vorschlag für heute: das Workout, das in der Liste nach dem zuletzt trainierten steht. Leere und archivierte zählen nicht.
+export function naechstesWorkout({ workouts, trainings }) {
+  const letztes = [...trainings].sort((a, b) => a.start.localeCompare(b.start)).filter((t) => workouts.some((w) => w.id === t.workoutId)).at(-1);
+  const stelle = letztes ? workouts.findIndex((w) => w.id === letztes.workoutId) + 1 : 0;
+  return [...workouts.slice(stelle), ...workouts.slice(0, stelle)].find((w) => !w.archiviert && w.uebungen.length) ?? null;
+}
+
 // ---------- Laufendes Training
 
 export function beginne(workout, datum, zeit = new Date()) {

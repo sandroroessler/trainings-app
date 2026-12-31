@@ -1147,41 +1147,5 @@
         ]
       }
     }
-  ],
-  "vorlagen": [
-    {
-      "id": "vorlage-a",
-      "name": "Ganzkörper A",
-      "uebungen": [
-        {"uebungId": "kniebeuge-kurzhantel-brust", "saetze": 3},
-        {"uebungId": "bankdruecken", "saetze": 3},
-        {"uebungId": "rudern-einarmig", "saetze": 3},
-        {"uebungId": "schulterdruecken", "saetze": 3},
-        {"uebungId": "unterarmstuetz", "saetze": 3}
-      ]
-    },
-    {
-      "id": "vorlage-b",
-      "name": "Ganzkörper B",
-      "uebungen": [
-        {"uebungId": "rumaenisches-kreuzheben", "saetze": 3},
-        {"uebungId": "liegestuetz", "saetze": 3},
-        {"uebungId": "rudern-vorgebeugt", "saetze": 3},
-        {"uebungId": "ausfallschritt-rueckwaerts", "saetze": 3},
-        {"uebungId": "bizepscurl", "saetze": 2},
-        {"uebungId": "dead-bug", "saetze": 3}
-      ]
-    },
-    {
-      "id": "vorlage-ohne",
-      "name": "Ohne Geräte",
-      "uebungen": [
-        {"uebungId": "kniebeuge-frei", "saetze": 3},
-        {"uebungId": "liegestuetz", "saetze": 3},
-        {"uebungId": "beckenheben", "saetze": 3},
-        {"uebungId": "rueckenstrecker", "saetze": 3},
-        {"uebungId": "unterarmstuetz", "saetze": 3}
-      ]
-    }
   ]
 }

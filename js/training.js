@@ -33,7 +33,7 @@ export async function haltWach(an) {
   }
 }
 
-function speichereSatz(i, j, werte) {
+export function speichereSatz(i, j, werte) {
   const t = laufend();
   const e = t.uebungen[i];
   const u = uebungMit(e.uebungId);
@@ -102,7 +102,7 @@ function zeigeScheiben() {
     : `Pro Seite: ${s.liste.length ? s.liste.map(p.formatiereZahl).join(' + ') : 'keine Scheiben'}${s.fehlt ? `. Mit deinen Scheiben fehlen ${p.formatiereZahl(s.fehlt)} kg.` : ''}`;
 }
 
-function oeffneSatz(i, j) {
+export function oeffneSatz(i, j) {
   const t = laufend();
   const e = t.uebungen[i];
   const u = uebungMit(e.uebungId);
@@ -112,7 +112,7 @@ function oeffneSatz(i, j) {
   fuelleBlatt(`${u.name}, ${satzName(e, j)}`, werte);
 }
 
-const satzName = (e, j) => {
+export const satzName = (e, j) => {
   const gleiche = e.saetze.slice(0, j + 1).filter((s) => s.art === e.saetze[j].art).length;
   return e.saetze[j].art === 'aufwaermen' ? `Aufwärmsatz ${gleiche}` : `Satz ${gleiche}`;
 };
@@ -181,7 +181,7 @@ export function beendeTraining() {
   let id;
   if (!aendere((d) => { id = m.schliesseAb(d, new Date().toISOString()); })) return;
   stoppeUhr();
-  gehe(id ? `bericht/${id}` : 'workouts');
+  gehe(id ? `bericht/${id}` : 'start');
 }
 
 // ---------- Trainingsseite
@@ -206,8 +206,8 @@ function satzZeile(t, i, j, dran) {
     neu('button', { class: 'satz-werte', 'aria-label': `${name}, ${text}, ändern`, onclick: () => oeffneSatz(i, j) },
       neu('span', { class: 'nr' }, e.saetze[j].art === 'aufwaermen' ? 'Aufw.' : name.replace('Satz ', '')),
       neu('span', {}, neu('strong', {}, text), zusatz && neu('small', {}, zusatz))),
-    neu('button', { class: 'haken', 'aria-pressed': String(Boolean(satz)), 'aria-label': satz ? `${name} erledigt, ändern` : `${name} mit ${text} eintragen`, onclick: () => (satz ? oeffneSatz(i, j) : speichereSatz(i, j, werte)) },
-      satz ? '✓' : dran ? 'Fertig' : ''));
+    neu('button', { class: 'haken', 'aria-label': satz ? `${name} erledigt, ändern` : `${name} mit ${text} eintragen`, onclick: () => (satz ? oeffneSatz(i, j) : speichereSatz(i, j, werte)) },
+      satz || !dran ? '✓' : 'Fertig'));
 }
 
 export function zeigeTraining() {
@@ -286,7 +286,7 @@ export function zeigeBericht(id) {
     neu('p', { class: 'hinweis' }, `Volumen ist Gewicht mal Wiederholungen. ${v ? `Verglichen mit «${b.name}» vom ${p.formatiereDatum(v.datum)}.` : 'Beim nächsten Mal siehst du hier den Vergleich.'}`),
     neu('ul', { class: 'liste bericht-liste' }, b.uebungen.map((x) => neu('li', {},
       uebungMit(x.uebungId) ? vorschaubild(uebungMit(x.uebungId)) : null,
-      neu('div', { class: 'text' }, neu('strong', {}, x.uebungName), neu('span', {}, x.saetze.map(p.satzText).join(', ')), x.vorher && neu('small', {}, `Bester Satz vorher ${p.satzText(x.vorher)}`), x.notiz && neu('small', {}, x.notiz)),
+      neu('div', { class: 'text' }, neu('strong', {}, x.uebungName), neu('span', {}, p.saetzeZeile(x.saetze)), x.vorher && neu('small', {}, `Bester Satz vorher ${p.satzText(x.vorher)}`), x.notiz && neu('small', {}, x.notiz)),
       neu('span', { class: `vergleich ${x.vergleich}` }, VERGLEICH[x.vergleich])))));
   return true;
 }

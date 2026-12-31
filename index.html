@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Training</title>
-  <meta name="theme-color" content="#23272d">
+  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Training">
   <meta name="robots" content="noindex">
   <link rel="manifest" href="manifest.webmanifest">
@@ -21,33 +21,38 @@
   <main>
     <p class="fehler ladefehler" id="ladefehler" role="alert" hidden>Die Übungen konnten nicht geladen werden. Prüfe die Internetverbindung und öffne die App nochmals.</p>
 
-    <div data-ansicht="workouts">
+    <div data-ansicht="start">
+      <header class="start-kopf"><p id="start-datum"></p><a class="rund" href="#/mehr" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.500h8M18 7.500h2M4 16.500h2M12 16.500h8"/><circle cx="15" cy="7.500" r="2.800"/><circle cx="9" cy="16.500" r="2.800"/></svg></a></header>
+      <div class="start-training" id="start-training"></div>
+      <div class="held" id="held"></div>
+      <div class="start-unten" id="start-unten"></div>
+    </div>
+
+    <div data-ansicht="workouts" hidden>
       <header class="kopf"><h1 tabindex="-1">Workouts</h1></header>
-      <section class="blickfang" id="weiter-training" hidden></section>
+      <section class="flaeche blickfang" id="weiter-training" hidden></section>
       <section>
         <div class="karten" id="workouts-liste"></div>
-        <button type="button" class="zweit" id="neues-workout">Neues Workout</button>
+        <button type="button" class="haupt" id="neues-workout">Neues Workout</button>
         <button type="button" class="leise ruhig" id="workouts-sortieren" hidden>Sortieren</button>
       </section>
-      <section>
-        <h2>Vorschläge</h2>
-        <div class="karten" id="vorlagen-liste"></div>
-      </section>
-      <section id="archiv" hidden>
+      <section class="flaeche" id="archiv" hidden>
         <details><summary><strong id="archiv-titel">Archiv</strong></summary><div class="karten" id="archiv-liste"></div></details>
       </section>
     </div>
 
     <div data-ansicht="workout" hidden>
       <header class="kopf"><a class="zurueck" href="#/workouts">Alle Workouts</a><h1 tabindex="-1">Workout</h1></header>
-      <section>
+      <section class="flaeche">
         <div class="feld"><label for="workout-name">Name</label><input id="workout-name" maxlength="60" autocomplete="off"></div>
         <p class="hinweis" id="workout-summe"></p>
         <button type="button" class="haupt" id="workout-starten">Training starten</button>
+      </section>
+      <section>
         <ol class="plan-liste" id="workout-uebungen"></ol>
         <button type="button" class="zweit" id="workout-hinzufuegen">Übung hinzufügen</button>
       </section>
-      <section id="workout-muskeln"><h2>Muskeln</h2><div id="workout-muskelbild"></div></section>
+      <section class="flaeche" id="workout-muskeln"><h2>Muskeln</h2><div id="workout-muskelbild"></div></section>
       <section>
         <button type="button" class="leise ruhig" id="workout-archivieren">Ins Archiv legen</button>
         <button type="button" class="leise" id="workout-loeschen">Workout löschen</button>
@@ -60,7 +65,7 @@
         <progress id="training-balken" aria-label="Fortschritt"></progress>
       </header>
       <div id="training-liste"></div>
-      <section><details class="schlicht" id="training-muskeln"><summary><h2>Muskeln dieses Trainings</h2><span class="link">Anzeigen</span></summary><div id="training-muskelbild"></div></details></section>
+      <section class="flaeche"><details class="schlicht" id="training-muskeln"><summary><h2>Muskeln dieses Trainings</h2><span class="link">Anzeigen</span></summary><div id="training-muskelbild"></div></details></section>
       <section>
         <button type="button" class="zweit" id="training-uebung">Übung hinzufügen</button>
         <button type="button" class="haupt" id="training-beenden">Training beenden</button>
@@ -68,14 +73,13 @@
     </div>
 
     <div data-ansicht="bericht" hidden>
-      <header class="kopf"><h1 id="bericht-name" tabindex="-1"></h1><p id="bericht-datum"></p></header>
-      <section>
+      <header class="kopf"><a class="zurueck" href="#/verlauf">Verlauf</a><h1 id="bericht-name" tabindex="-1"></h1><p id="bericht-datum"></p></header>
+      <section class="flaeche">
         <h2>Zusammenfassung</h2>
         <div id="bericht-inhalt"></div>
-        <a class="zweit" href="#/verlauf">Zum Verlauf</a>
       </section>
-      <section><h2>Muskeln</h2><div id="bericht-muskeln"></div></section>
-      <section>
+      <section class="flaeche"><h2>Muskeln</h2><div id="bericht-muskeln"></div></section>
+      <section class="flaeche">
         <details class="schlicht"><summary><h2>Training ändern</h2></summary>
           <form id="bericht-formular" class="satz-formular" novalidate>
             <div class="feld breit"><label for="bericht-feld-name">Name</label><input id="bericht-feld-name" maxlength="60" autocomplete="off"></div>
@@ -97,31 +101,32 @@
     </div>
 
     <div data-ansicht="uebung" hidden>
-      <section class="buehne" id="buehne" aria-labelledby="uebung-name">
+      <div class="buehne" id="buehne">
         <header>
-          <a class="zurueck" href="#/uebungen">Alle Übungen</a>
-          <h1 id="uebung-name" tabindex="-1"></h1>
-          <p id="uebung-zusatz"></p>
+          <a class="rund" id="uebung-zurueck" href="#/uebungen" aria-label="Zurück"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.500 8.500 12l6.500 6.500"/></svg></a>
+          <strong id="uebung-stelle"></strong>
+          <button type="button" class="rund" id="pause" aria-label="Figur anhalten"><svg class="i anhalten" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.500v11M15 6.500v11"/></svg><svg class="i weiter" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg></button>
         </header>
-        <button type="button" id="muskeln-zeigen" aria-pressed="false" hidden>Alle Muskeln</button>
         <p class="buehne-fehler" id="lade-hinweis">Figur wird geladen …</p>
         <p class="buehne-fehler" id="buehne-fehler" hidden>Die 3D-Figur lässt sich auf diesem Gerät nicht anzeigen. Das Protokoll funktioniert trotzdem.</p>
-      </section>
+      </div>
       <div class="steuerung">
         <p id="phase"></p>
         <button type="button" id="figur-vorne" hidden>Vorne</button>
         <button type="button" id="figur-hinten" hidden>Hinten</button>
         <button type="button" id="langsam" aria-pressed="false">Langsam</button>
-        <button type="button" id="pause">Pause</button>
+        <button type="button" id="muskeln-zeigen" aria-pressed="false" hidden>Alle Muskeln</button>
       </div>
-      <div class="trainings-leiste" id="trainings-leiste" hidden><strong id="trainings-name"></strong><a class="knopf" href="#/training">Zum Training</a></div>
-
-      <div class="merkmale"><p id="uebung-merkmale"></p><button type="button" id="favorit" aria-pressed="false">☆ Favorit</button><button type="button" id="eigene-aendern" hidden>Ändern</button></div>
+      <div class="uebung-titel">
+        <div><h1 id="uebung-name" tabindex="-1"></h1><p id="letztes-mal"></p></div>
+        <button type="button" class="rund" id="favorit" aria-pressed="false" aria-label="Favorit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.500 5.100 5.500.8-4 3.900.95 5.600L12 16.700l-4.950 2.700L8 13.800 4 9.900l5.500-.8z"/></svg></button>
+      </div>
+      <a class="trainings-leiste" id="trainings-leiste" href="#/training" hidden><span><strong id="trainings-name"></strong> läuft gerade</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg></a>
 
       <section id="satz-bereich" aria-labelledby="satz-titel">
-      <h2 id="satz-titel">Satz 1</h2>
-      <p class="hinweis" id="letztes-mal"></p>
-      <form id="satz-formular" class="satz-formular" novalidate>
+      <h2 class="vh" id="satz-titel">Satz 1</h2>
+      <ol class="satz-streifen" id="satz-streifen"></ol>
+      <form id="satz-formular" class="satz-formular gross" novalidate>
         <div class="feld">
           <label for="gewicht" id="gewicht-name">Gewicht in kg</label>
           <div class="zaehler">
@@ -130,7 +135,7 @@
             <button type="button" data-feld="gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
           </div>
         </div>
-        <div class="feld" id="band-feld" hidden><label for="band">Band</label><select id="band"></select></div>
+        <div class="feld einfach" id="band-feld" hidden><label for="band">Band</label><select id="band"></select></div>
         <div class="feld">
           <label for="wiederholungen" id="wiederholungen-name">Wiederholungen</label>
           <div class="zaehler">
@@ -140,13 +145,14 @@
           </div>
         </div>
         <p class="fehler" id="fehler" role="alert"></p>
-        <button class="haupt" type="submit">Satz speichern</button>
+        <a class="haupt" id="uebung-weiter" hidden></a>
+        <button class="haupt" type="submit" id="satz-speichern">Satz speichern</button>
       </form>
-      <div id="saetze-heute"></div>
       </section>
 
       <section aria-labelledby="technik-titel">
         <h2 id="technik-titel">Technik</h2>
+        <p class="merkmale" id="uebung-merkmale"></p>
         <p class="ungeprueft" id="ungeprueft">Ungeprüft: Kein Trainer hat diese Beschreibung kontrolliert.</p>
         <dl id="technik"></dl>
         <ol class="schritte" id="schritte"></ol>
@@ -165,6 +171,8 @@
 
       <section id="ersatz-bereich"><h2>Passender Ersatz</h2><ul class="liste" id="ersatz"></ul></section>
 
+      <button type="button" class="zweit eigene" id="eigene-aendern" hidden>Eigene Übung ändern</button>
+
       <section id="herkunft">
         <h2>Quelle</h2>
         <p class="hinweis" id="quelle"></p>
@@ -174,51 +182,56 @@
     </div>
 
     <div data-ansicht="verlauf" hidden>
-      <header class="kopf"><h1 tabindex="-1">Verlauf</h1></header>
-      <section>
-        <div class="blaettern"><button type="button" id="kalender-zurueck" aria-label="Voriger Monat">‹</button><h2 id="kalender-titel" aria-live="polite"></h2><button type="button" id="kalender-vor" aria-label="Nächster Monat">›</button></div>
+      <header class="kopf mit-monat"><h1 tabindex="-1">Verlauf</h1>
+        <div class="blaettern"><button type="button" class="rund" id="kalender-zurueck" aria-label="Voriger Monat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.500 8.500 12l6.500 6.500"/></svg></button><strong id="kalender-titel" aria-live="polite"></strong><button type="button" class="rund" id="kalender-vor" aria-label="Nächster Monat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg></button></div>
+      </header>
+      <section class="flaeche ohne-rand">
         <div class="kalender" id="kalender"></div>
-        <p class="hinweis" id="kalender-info"></p>
+        <div id="tag"></div>
       </section>
-      <section id="tag"></section>
+
+      <p class="hinweis leer" id="analyse-leer">Sobald du Sätze eingetragen hast, siehst du hier deine Muskeln, deine Entwicklung und deine Bestwerte.</p>
+
+      <section id="muskel-bereich">
+        <div class="titelzeile"><h2>Muskeln</h2><div class="umschalter" id="raum-wahl" role="group" aria-label="Zeitraum"></div></div>
+        <div class="flaeche">
+          <div class="blaettern raum"><button type="button" class="rund" id="raum-zurueck" aria-label="Früher"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.500 8.500 12l6.500 6.500"/></svg></button><strong id="raum-titel" aria-live="polite"></strong><button type="button" class="rund" id="raum-vor" aria-label="Später"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg></button></div>
+          <div id="muskel-kurz"></div>
+          <details id="muskel-alle"><summary><span>Alle Muskeln in 3D</span></summary>
+            <div id="analyse-muskeln"></div>
+            <p class="hinweis">Hauptmuskeln zählen ganz, Hilfsmuskeln halb. «Stark» heisst ab 10 Sätzen pro Woche oder 40 pro Monat. Das ist ein Richtwert, keine feste Regel.</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="fortschritt" aria-labelledby="fortschritt-titel">
+        <div class="titelzeile"><h2 id="fortschritt-titel">Fortschritt</h2><select class="wahl" id="fortschritt-wahl" aria-label="Übung wählen"></select></div>
+        <div class="flaeche diagramm" id="fortschritt-inhalt"></div>
+      </section>
+
+      <section id="bestwerte-bereich"><div class="titelzeile"><h2>Bestwerte</h2><button type="button" class="textknopf" id="bestwerte-alle"></button></div><ul class="flaeche ohne-rand bestwerte" id="bestwerte"></ul></section>
+
       <section>
         <h2>Obsidian</h2>
-        <a class="zweit" id="obsidian" role="button">An Obsidian senden</a>
-        <p class="hinweis" id="obsidian-hinweis"></p>
-        <div class="rueckfrage" id="rueckfrage" hidden>
-          <p><strong>Ist das Training in Obsidian angekommen?</strong> Die App kann das nicht selbst prüfen.</p>
-          <div class="reihe">
-            <button type="button" id="angekommen">Ja, ist da</button>
-            <button type="button" id="nicht-angekommen">Nein</button>
-            <button type="button" id="kopieren">Text kopieren</button>
+        <div class="flaeche">
+          <a class="zweit" id="obsidian" role="button">An Obsidian senden</a>
+          <p class="hinweis" id="obsidian-hinweis"></p>
+          <div class="rueckfrage" id="rueckfrage" hidden>
+            <p><strong>Ist das Training in Obsidian angekommen?</strong> Die App kann das nicht selbst prüfen.</p>
+            <div class="reihe">
+              <button type="button" id="angekommen">Ja, ist da</button>
+              <button type="button" id="nicht-angekommen">Nein</button>
+              <button type="button" id="kopieren">Text kopieren</button>
+            </div>
           </div>
         </div>
       </section>
     </div>
 
-    <div data-ansicht="analyse" hidden>
-      <header class="kopf"><h1 tabindex="-1">Analyse</h1></header>
-      <p class="hinweis leer" id="analyse-leer">Sobald du Sätze eingetragen hast, siehst du hier deine Entwicklung.</p>
-      <section id="fortschritt" aria-labelledby="fortschritt-titel">
-        <h2 id="fortschritt-titel">Fortschritt</h2>
-        <label for="fortschritt-wahl">Übung</label>
-        <select id="fortschritt-wahl"></select>
-        <div class="diagramm" id="fortschritt-inhalt"></div>
-      </section>
-      <section id="muskel-bereich">
-        <h2>Trainierte Muskeln</h2>
-        <div class="umschalter" id="raum-wahl" role="group" aria-label="Zeitraum"></div>
-        <div class="blaettern"><button type="button" id="raum-zurueck" aria-label="Früher">‹</button><strong id="raum-titel" aria-live="polite"></strong><button type="button" id="raum-vor" aria-label="Später">›</button></div>
-        <div id="analyse-muskeln"></div>
-        <p class="hinweis">Hauptmuskeln zählen ganz, Hilfsmuskeln halb. «Stark» heisst ab 10 Sätzen pro Woche oder 40 pro Monat. Das ist ein Richtwert, keine feste Regel.</p>
-      </section>
-      <section id="bestwerte-bereich"><h2>Bestwerte</h2><ul class="bestwerte" id="bestwerte"></ul></section>
-    </div>
-
     <div data-ansicht="koerper" hidden>
-      <header class="kopf"><a class="zurueck" href="#/mehr">Mehr</a><h1 tabindex="-1">Körperwerte</h1></header>
+      <header class="kopf"><a class="zurueck" href="#/mehr">Einstellungen</a><h1 tabindex="-1">Körperwerte</h1></header>
       <section><div class="koerper-wahl" id="koerper-wahl" role="group" aria-label="Messwert"></div></section>
-      <section>
+      <section class="flaeche">
         <h2 id="koerper-titel"></h2>
         <form id="koerper-formular" class="satz-formular" novalidate>
           <div class="feld"><label for="koerper-wert" id="koerper-name"></label><input id="koerper-wert" inputmode="decimal" autocomplete="off" aria-describedby="koerper-fehler"></div>
@@ -231,9 +244,9 @@
     </div>
 
     <div data-ansicht="mehr" hidden>
-      <header class="kopf"><h1 tabindex="-1">Mehr</h1></header>
-      <a class="zeile gross" href="#/koerper"><span class="text"><strong>Körperwerte</strong><small>Gewicht und Umfänge mit Kurve</small></span><span class="pfeil" aria-hidden="true"></span></a>
-      <section>
+      <header class="kopf"><a class="zurueck" href="#/start">Start</a><h1 tabindex="-1">Einstellungen</h1></header>
+      <a class="zeile flaeche" href="#/koerper"><span class="text"><strong>Körperwerte</strong><small>Gewicht und Umfänge mit Kurve</small></span><span class="pfeil" aria-hidden="true"></span></a>
+      <section class="flaeche">
         <h2>Pausen-Timer</h2>
         <label for="pause-dauer">Pause nach jedem Satz</label>
         <select id="pause-dauer">
@@ -242,12 +255,12 @@
         </select>
         <p class="hinweis">Lass die App während der Pause offen. Bei gesperrtem iPhone kann sie keinen Ton geben.</p>
       </section>
-      <section>
+      <section class="flaeche">
         <h2>Meine Geräte</h2>
         <p class="hinweis">Danach filtert die App Übungen und wählt das Aufwärmen aus.</p>
         <div class="zwei-spalten" id="geraete-liste"></div>
       </section>
-      <section>
+      <section class="flaeche">
         <details class="schlicht"><summary><h2>Stangen, Scheiben, Bänder</h2></summary>
           <div class="satz-formular">
             <div class="feld"><label for="stange-lang">Langhantel in kg</label><input id="stange-lang" data-stange="langhantel" inputmode="decimal" autocomplete="off"></div>
@@ -261,12 +274,12 @@
           <p class="hinweis">Mit Komma trennen, zum Beispiel: gelb, rot, blau.</p>
         </details>
       </section>
-      <section>
+      <section class="flaeche">
         <h2>Design</h2>
         <label for="design">Hell oder dunkel</label>
         <select id="design"><option value="auto">Wie das Gerät</option><option value="hell">Hell</option><option value="dunkel">Dunkel</option></select>
       </section>
-      <section>
+      <section class="flaeche">
         <h2>Sicherung</h2>
         <button type="button" class="zweit" id="export">Sicherung erstellen</button>
         <button type="button" class="zweit" id="import">Sicherung einlesen</button>
@@ -274,7 +287,7 @@
         <p id="import-ergebnis" role="status"></p>
         <p class="hinweis">Deine Einträge liegen nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm, können sie weg sein. Erstelle darum regelmässig eine Sicherung. Beim Einlesen wird nur ergänzt, nie überschrieben.</p>
       </section>
-      <section>
+      <section class="flaeche">
       <form id="einstellungen" novalidate>
         <h2>Obsidian-Ziel</h2>
         <div class="feld">
@@ -289,7 +302,7 @@
         <button type="submit" class="zweit">Ziel speichern</button>
       </form>
       </section>
-      <section>
+      <section class="flaeche">
         <h2>Über die App</h2>
       <p class="hinweis">Figur: verändert nach <a href="https://github.com/Charleeh/ecorche">Écorché</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>. Grundlage: BodyParts3D, © The Database Center for Life Science, und Z-Anatomy.</p>
         <p class="hinweis" id="offline-status" role="status">Offline-Betrieb wird vorbereitet …</p>
@@ -304,7 +317,7 @@
 
   <dialog class="blatt" id="satz-blatt" aria-labelledby="blatt-titel">
     <div class="auswahl-kopf"><h2 id="blatt-titel"></h2><button type="button" data-schliesst="satz-blatt">Schliessen</button></div>
-    <form id="blatt-formular" class="satz-formular" novalidate>
+    <form id="blatt-formular" class="satz-formular gross" novalidate>
         <div class="feld">
           <label for="blatt-gewicht" id="blatt-gewicht-name">Gewicht</label>
           <div class="zaehler">
@@ -313,7 +326,7 @@
             <button type="button" data-feld="blatt-gewicht" data-richtung="1" aria-label="Gewicht erhöhen">+</button>
           </div>
         </div>
-        <div class="feld" id="blatt-band-feld" hidden><label for="blatt-band">Band</label><select id="blatt-band"></select></div>
+        <div class="feld einfach" id="blatt-band-feld" hidden><label for="blatt-band">Band</label><select id="blatt-band"></select></div>
         <div class="feld">
           <label for="blatt-wiederholungen" id="blatt-wiederholungen-name">Wiederholungen</label>
           <div class="zaehler">
@@ -328,7 +341,7 @@
           <label class="schalter"><input type="checkbox" id="blatt-aufwaermen"><span>Aufwärmsatz</span></label>
           <p class="hinweis breit" id="blatt-gesendet">Dieser Satz steht schon in Obsidian. Dort ändert die App nichts, passe ihn dort selbst an.</p>
         </div>
-        <div class="feld breit"><label for="blatt-notiz">Notiz zum Satz</label><input id="blatt-notiz" maxlength="500" autocomplete="off"></div>
+        <div class="feld breit einfach"><label for="blatt-notiz">Notiz zum Satz</label><input id="blatt-notiz" maxlength="500" autocomplete="off"></div>
         <p class="fehler" id="blatt-fehler" role="alert"></p>
         <button class="haupt" type="submit" id="blatt-speichern">Satz speichern</button>
         <button class="leise breit" type="button" id="blatt-loeschen"></button>
@@ -370,11 +383,10 @@
     <button type="button" id="timer-ende">Schliessen</button>
   </div>
   <nav class="reiter" id="reiter" aria-label="Hauptmenü">
-    <a href="#/workouts" data-reiter="workouts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Workouts</span></a>
-    <a href="#/uebungen" data-reiter="uebungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg><span>Übungen</span></a>
-    <a href="#/verlauf" data-reiter="verlauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Verlauf</span></a>
-    <a href="#/analyse" data-reiter="analyse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg><span>Analyse</span></a>
-    <a href="#/mehr" data-reiter="mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Mehr</span></a>
+    <a href="#/start" data-reiter="start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.600 12 4l8 6.600V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Start</span></a>
+    <a href="#/workouts" data-reiter="workouts"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M9 8.500h6M9 12h6M9 15.500h3.500"/></svg><span>Workouts</span></a>
+    <a href="#/uebungen" data-reiter="uebungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="3.600" height="12" rx="1.400"/><rect x="15.400" y="6" width="3.600" height="12" rx="1.400"/><path d="M8.600 12h6.800M2.500 9.800v4.400M21.500 9.800v4.400"/></svg><span>Übungen</span></a>
+    <a href="#/verlauf" data-reiter="verlauf"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 9.800h16M8.500 3v3.500M15.500 3v3.500"/></svg><span>Verlauf</span></a>
   </nav>
   <p class="meldung" id="meldung" role="status"></p>
   <script type="module" src="js/app.js"></script>

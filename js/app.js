@@ -1,10 +1,10 @@
 // Start der App und Wechsel zwischen den Ansichten
-import { $, aendere, melde, zustand } from './basis.js';
+import { $, aendere, melde, zustand, faerbeLeiste } from './basis.js';
 import { schliesseAb } from './modell.js';
 import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin } from './uebungen.js';
 import { zeigeWorkouts, zeigeWorkout, neuesWorkout } from './workouts.js';
 import { zeigeTraining, zeigeBericht, richteTrainingEin, haltWach } from './training.js';
-import { zeigeAnalyse } from './analyse.js';
+import { zeigeStart, richteStartEin } from './start.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
 import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
 import { baueKatalog } from './katalog.js';
@@ -14,6 +14,7 @@ import { zeigeKoerper, richteKoerperEin } from './koerper.js';
 
 // Adresse #/uebung/kniebeuge … → Ansicht «uebung» mit Kennung
 const ANSICHTEN = {
+  start: { zeige: zeigeStart, reiter: 'start' },
   workouts: { zeige: zeigeWorkouts, reiter: 'workouts' },
   workout: { zeige: zeigeWorkout, reiter: 'workouts' },
   training: { zeige: zeigeTraining, reiter: 'workouts' },
@@ -21,23 +22,25 @@ const ANSICHTEN = {
   uebungen: { zeige: zeigeListe, reiter: 'uebungen' },
   uebung: { zeige: zeigeUebung, reiter: 'uebungen' },
   verlauf: { zeige: zeigeVerlauf, reiter: 'verlauf' },
-  analyse: { zeige: zeigeAnalyse, reiter: 'analyse' },
-  mehr: { zeige: zeigeMehr, reiter: 'mehr' },
-  koerper: { zeige: zeigeKoerper, reiter: 'mehr' },
+  mehr: { zeige: zeigeMehr, reiter: 'start' },
+  koerper: { zeige: zeigeKoerper, reiter: 'start' },
 };
 let aktuell = {};
 const rollstand = {};
 
 function wechsle(erstes = false) {
-  const [, name = 'workouts', id] = location.hash.split('/').map(decodeURIComponent);
-  const ansicht = Object.hasOwn(ANSICHTEN, name) ? name : 'workouts';
+  const [, gewuenscht = 'start', id] = location.hash.split('/').map(decodeURIComponent);
+  const name = gewuenscht === 'analyse' ? 'verlauf' : gewuenscht; // Die Analyse gehört jetzt zum Verlauf
+  const ansicht = Object.hasOwn(ANSICHTEN, name) ? name : 'start';
   if (aktuell.ansicht) rollstand[aktuell.ansicht] = scrollY;
   if (ansicht !== 'uebung') verlasseUebung();
   haltWach(Boolean(zustand.daten.training));
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   for (const e of document.querySelectorAll('[data-ansicht]')) e.hidden = e.dataset.ansicht !== ansicht;
+  document.body.dataset.seite = ansicht;
+  faerbeLeiste();
   if (ANSICHTEN[ansicht].zeige(id) === false) {
-    location.replace(`#/${{ uebung: 'uebungen', bericht: 'verlauf' }[ansicht] ?? 'workouts'}`);
+    location.replace(`#/${{ uebung: 'uebungen', bericht: 'verlauf', workout: 'workouts' }[ansicht] ?? 'start'}`);
     return;
   }
   aktuell = { ansicht, id };
@@ -46,7 +49,7 @@ function wechsle(erstes = false) {
     else a.removeAttribute('aria-current');
   }
   // In Listen dort weitermachen, wo man war. Alles andere beginnt oben.
-  scrollTo(0, ['uebungen', 'training'].includes(ansicht) ? rollstand[ansicht] ?? 0 : 0);
+  scrollTo(0, ['uebungen', 'training', 'verlauf'].includes(ansicht) ? rollstand[ansicht] ?? 0 : 0);
   if (!erstes) document.querySelector(`[data-ansicht="${ansicht}"] h1`).focus({ preventScroll: true });
 }
 
@@ -58,7 +61,7 @@ async function start() {
       return antwort.json();
     };
     const [grund, katalog, warm, ablaeufe] = await Promise.all(['uebungen', 'katalog', 'aufwaermen', 'ablaeufe'].map(lade));
-    Object.assign(zustand, { uebungen: baueKatalog(grund.uebungen, katalog, warm.uebungen, ablaeufe), vorlagen: grund.vorlagen, aufwaermen: warm.uebungen });
+    Object.assign(zustand, { uebungen: baueKatalog(grund.uebungen, katalog, warm.uebungen, ablaeufe), aufwaermen: warm.uebungen });
   } catch {
     $('ladefehler').hidden = false;
     return;
@@ -68,6 +71,7 @@ async function start() {
   if (training && Date.now() - Date.parse(training.start) > 12 * 3600e3) aendere((d) => { schliesseAb(d); });
   $('neues-workout').addEventListener('click', neuesWorkout);
   $('auswahl-zu').addEventListener('click', () => $('auswahl').close());
+  richteStartEin();
   richteTrainingEin();
   richteUebungEin();
   richteVerlaufEin();

@@ -2,7 +2,7 @@
 import * as p from './protokoll.js';
 import { $, neu, zustand, heute, uebungMit, alleUebungen } from './basis.js';
 import { diagramm } from './diagramm.js';
-import { zeigeMuskelbild } from './muskelbild.js';
+import { zeigeMuskelbild, zeigeKurzbild } from './muskelbild.js';
 import { alsListe } from './muskeln.js';
 
 let gewaehlt = null;
@@ -31,12 +31,23 @@ function zeigeMuskeln(saetze) {
   $('raum-zurueck').disabled = !saetze.some((s) => s.datum < von);
   $('raum-zurueck').onclick = () => { zurueck++; zeigeAnalyse(); };
   $('raum-vor').onclick = () => { zurueck--; zeigeAnalyse(); };
-  zeigeMuskelbild($('analyse-muskeln'), { Gemacht: alsListe(saetze.filter((s) => s.datum >= von && s.datum <= bis)) }, { grenze: raum === 'Woche' ? 10 : 40, leer: 'In dieser Zeit hast du keine Sätze eingetragen.' });
+  const liste = alsListe(saetze.filter((s) => s.datum >= von && s.datum <= bis));
+  const grenze = raum === 'Woche' ? 10 : 40;
+  const leer = 'In dieser Zeit hast du keine Sätze eingetragen.';
+  zeigeKurzbild($('muskel-kurz'), liste, grenze, leer);
+  // Die drehbare Figur erst laden, wenn man sie sehen will
+  const drehbar = () => { if ($('muskel-alle').open) zeigeMuskelbild($('analyse-muskeln'), { Gemacht: liste }, { grenze, leer }); };
+  $('muskel-alle').ontoggle = drehbar;
+  drehbar();
 }
 
+let alleBestwerte = false;
 function zeigeBestwerte(saetze, bekannte) {
-  $('bestwerte').replaceChildren(...bekannte.map((u) => ({ u, b: p.fortschritt(saetze, u.id, u.messung).bester })).filter((x) => x.b).sort((x, y) => y.b.datum.localeCompare(x.b.datum))
-    .map(({ u, b }) => neu('li', {}, neu('span', { class: 'text' }, neu('strong', {}, u.nameImProtokoll), neu('small', {}, `am ${p.formatiereDatum(b.datum)}`)), neu('span', { class: 'wert' }, p.satzText(b)))));
+  $('bestwerte-alle').hidden = bekannte.length <= 5;
+  $('bestwerte-alle').textContent = alleBestwerte ? 'Weniger' : 'Alle anzeigen';
+  $('bestwerte-alle').onclick = () => { alleBestwerte = !alleBestwerte; zeigeAnalyse(); };
+  $('bestwerte').replaceChildren(...bekannte.map((u) => ({ u, b: p.fortschritt(saetze, u.id, u.messung).bester })).filter((x) => x.b).sort((x, y) => y.b.datum.localeCompare(x.b.datum)).slice(0, alleBestwerte ? undefined : 5)
+    .map(({ u, b }) => neu('li', {}, neu('span', { class: 'text' }, neu('strong', {}, u.nameImProtokoll), neu('small', {}, p.tagText(b.datum, heute()))), neu('span', { class: 'wert' }, p.satzText(b)))));
 }
 
 export function zeigeAnalyse() {
@@ -50,7 +61,11 @@ export function zeigeAnalyse() {
   $('bestwerte-bereich').hidden = !bekannte.length;
   if (!bekannte.length) return;
   zeigeBestwerte(saetze, bekannte);
-  if (!bekannte.some((u) => u.id === gewaehlt)) gewaehlt = [...saetze].reverse().find((s) => uebungMit(s.uebungId)).uebungId;
+  if (!bekannte.some((u) => u.id === gewaehlt)) {
+    // Zuerst eine Übung zeigen, die schon eine Kurve hat
+    const letzte = [...new Set([...saetze].reverse().map((s) => s.uebungId))].filter(uebungMit);
+    gewaehlt = letzte.find((id) => p.fortschritt(saetze, id, uebungMit(id).messung).punkte.length > 1) ?? letzte[0];
+  }
   $('fortschritt-wahl').replaceChildren(...bekannte.map((u) => neu('option', { value: u.id, selected: u.id === gewaehlt }, u.nameImProtokoll)));
   $('fortschritt-wahl').onchange = (e) => { gewaehlt = e.target.value; zeigeAnalyse(); };
   const f = p.fortschritt(saetze, gewaehlt, uebungMit(gewaehlt).messung);

@@ -6,12 +6,12 @@ import { baueKurzhantel, baueBank, baueMatte, baueLanghantel, baueSzStange, baue
 import { teilFarbe, belastung } from './muskeln.js';
 
 const ORDNER = 'data/figur/';
-const FARBE = { studio: 0x23272d, boden: 0x3a4048 };
 const ZAHLEN = { i1: Int8Array, i2: Int16Array, u1: Uint8Array, u2: Uint16Array };
 
 const weich = (t) => t * t * (3 - 2 * t);
 // Bewegungen über einen Zwischenpunkt laufen ohne Halt durch: erst schneller, dann langsamer werden
 const TAKT = { an: (t) => t * t, aus: (t) => t * (2 - t), gleich: (t) => t };
+const FOTO_HOEHE = 1.86; // Meter, die auf ein Standbild passen
 const vek = (a) => new T.Vector3(...a);
 
 async function hole(datei, art) {
@@ -24,7 +24,7 @@ async function hole(datei, art) {
 const STAND = { start: { becken: [0.93, 0], neigung: 0, ruecken: 0, kopf: 0, bein: { fuss: [0.15, 0, 0.12], zehen: 12, knie: [0.2, 0, 1] }, arm: { ober: [0.3, -1, 0], unter: [0.22, -1, 0.1], flaeche: [-0.7, 0, 0.7] } }, phasen: [{ text: '', sekunden: 1, ziel: {} }] };
 
 export async function erstelleFigur(buehne, beiPhase = () => {}) {
-  const renderer = new T.WebGLRenderer({ antialias: true });
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -34,8 +34,6 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
   const [bau, daten] = await Promise.all([hole('figur.json', 'json'), hole('figur.bin', 'arrayBuffer')]);
 
   const szene = new T.Scene();
-  szene.background = new T.Color(FARBE.studio);
-  szene.fog = new T.Fog(FARBE.studio, 5, 11);
   const umgebung = new T.PMREMGenerator(renderer);
   szene.environment = umgebung.fromScene(new T.RoomEnvironment(), 0.04).texture;
   szene.environmentIntensity = 0.55;
@@ -53,7 +51,7 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
   const gegenlicht = new T.DirectionalLight(0xcfeaf0, 1.1);
   gegenlicht.position.set(-2.5, 2.6, -3);
   szene.add(gegenlicht);
-  baueStudio(szene);
+  const boden = baueStudio(szene);
 
   // Skelett
   const knochen = {};
@@ -425,15 +423,21 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     const frei = Math.max(h * 0.5, h - titel);
     const meterHoch = Math.max((hoehe * h) / frei, breite / kamera.aspect);
     abstand = meterHoch / 2 / halb;
-    // Der Nebel beginnt immer erst hinter der Figur, auch wenn die Kamera weit weg steht
-    szene.fog.near = Math.max(5, abstand + 1);
-    szene.fog.far = szene.fog.near + 6;
     // Hohe Übungen füllen den freien Platz, flache liegen in dessen Mitte
     bildmitte = hoehe / 2 - 0.11 + ((h - frei) / 2) * (meterHoch / h);
     neuZeichnen = true;
   };
   const groesse = new ResizeObserver(passeGroesseAn);
   groesse.observe(buehne);
+
+  const zeichneAus = (dreh, neig, licht = 1) => {
+    kamera.position.set(Math.sin(dreh) * Math.cos(neig), Math.sin(neig), Math.cos(dreh) * Math.cos(neig)).multiplyScalar(abstand).add(ziel);
+    kamera.lookAt(ziel);
+    sonne.position.set(ziel.x + 2 * licht, 4.2, ziel.z + 2.8 * licht);
+    sonne.target.position.set(ziel.x, 0.3, ziel.z);
+    sonne.target.updateMatrixWorld();
+    renderer.render(szene, kamera);
+  };
 
   // Nur zeichnen, wenn sichtbar und nötig. Das schont den Akku.
   let laeuft = true;
@@ -460,19 +464,15 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     bewegung.setzePose(jetzt);
     fuehreGeraete();
     ziel.y = bildmitte;
-    kamera.position.set(Math.sin(drehung) * Math.cos(kipp), Math.sin(kipp), Math.cos(drehung) * Math.cos(kipp)).multiplyScalar(abstand).add(ziel);
-    kamera.lookAt(ziel);
-    sonne.position.set(ziel.x + 2, 4.2, ziel.z + 2.8);
-    sonne.target.position.set(ziel.x, 0.3, ziel.z);
-    sonne.target.updateMatrixWorld();
-    renderer.render(szene, kamera);
+    zeichneAus(drehung, kipp);
   });
 
+  let gezeigt = null; // Übung, die gerade läuft
   const setzePlan = (neu) => {
     plan = neu;
     posen = posenVon(plan);
   };
-  return {
+  const werkzeug = {
     // Die Figur in einen anderen Bereich der App umziehen
     setzeBuehne(neu, phase = () => {}) {
       beiPhase = phase;
@@ -489,6 +489,7 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
       const schonDa = steht;
       steht = true;
       staerken = neueStaerken;
+      gezeigt = null;
       faerbe();
       if (!schonDa) {
         setzePlan(STAND);
@@ -505,9 +506,49 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
       }
       passeGroesseAn();
     },
+    // Standbilder der stehenden Figur für Übersichten. ziele: [{ leinwand, winkel }], alle gleich gross, Seitenverhältnis 2 zu 5
+    fotografiere(neueStaerken, ziele) {
+      const vorher = { steht, staerken, alleMuskeln };
+      const blick = [zeit, drehung, kipp];
+      alleMuskeln = false;
+      staerken = neueStaerken;
+      faerbe();
+      if (!steht) {
+        bewegung.setzeGriff('locker');
+        stelleBereit();
+      }
+      bewegung.setzePose(posenVon(STAND)[0]);
+      const verhaeltnis = renderer.getPixelRatio();
+      const [b, h] = [ziele[0].leinwand.width, ziele[0].leinwand.height];
+      renderer.setPixelRatio(1);
+      renderer.setSize(b, h, false);
+      kamera.aspect = b / h;
+      kamera.updateProjectionMatrix();
+      abstand = FOTO_HOEHE / 2 / Math.tan((kamera.fov * Math.PI) / 360);
+      ziel.set(0, FOTO_HOEHE / 2 - 0.03, 0);
+      boden.visible = false;
+      for (const { leinwand: bild, winkel } of ziele) {
+        zeichneAus((winkel * Math.PI) / 180, 0.02, winkel === 180 ? -1 : 1); // Das Licht kommt immer von vorne
+        const stift = bild.getContext('2d');
+        stift.clearRect(0, 0, b, h);
+        stift.drawImage(leinwand, 0, 0);
+      }
+      boden.visible = true;
+      renderer.setPixelRatio(verhaeltnis);
+      ({ staerken, alleMuskeln } = vorher);
+      if (vorher.steht) {
+        faerbe();
+        messeAusschnitt();
+        passeGroesseAn();
+      } else if (gezeigt) {
+        werkzeug.zeigeUebung(gezeigt);
+        [zeit, drehung, kipp] = blick;
+      }
+    },
     dreheZu(winkelGrad) { drehung = (winkelGrad * Math.PI) / 180; schwung = 0; neuZeichnen = true; },
     zeigeUebung(uebung) {
       steht = false;
+      gezeigt = uebung;
       setzePlan(uebung.animation);
       dauer = plan.phasen.reduce((summe, p) => summe + p.sekunden, 0);
       zeit = 0;
@@ -533,12 +574,16 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     setzeTempo(wert) { tempo = wert; },
     setzeAlleMuskeln(wert) { alleMuskeln = wert; faerbe(); },
   };
+  return werkzeug;
 }
 
-// Dunkles Studio: Der Boden läuft ohne sichtbare Kante in den Hintergrund aus.
+// Kein eigener Hintergrund: Dahinter scheint die Farbe der Seite durch, hell oder dunkel. Der Boden zeigt nur den Schatten.
 function baueStudio(szene) {
-  const boden = new T.Mesh(new T.CircleGeometry(14, 48), new T.MeshStandardMaterial({ color: FARBE.boden, roughness: 0.75 }));
+  // Die verkleinerte Three.js-Datei gibt das Schattenmaterial nicht direkt heraus, der Zeichner kennt es aber
+  const schatten = Object.assign(new T.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.13 }), { type: 'ShadowMaterial', isShadowMaterial: true, isMeshStandardMaterial: false });
+  const boden = new T.Mesh(new T.CircleGeometry(14, 48), schatten);
   boden.rotation.x = -Math.PI / 2;
   boden.receiveShadow = true;
   szene.add(boden);
+  return boden;
 }

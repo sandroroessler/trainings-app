@@ -75,7 +75,7 @@ const grosserKatalog = JSON.parse(readFileSync(new URL('../data/katalog.json', i
 const ablaeufe = JSON.parse(readFileSync(new URL('../data/ablaeufe.json', import.meta.url), 'utf8'));
 const katalog = JSON.parse(readFileSync(new URL('../data/uebungen.json', import.meta.url), 'utf8'));
 
-test('Jede Übung ist vollständig, Vorlagen verweisen auf vorhandene Übungen', () => {
+test('Jede Übung ist vollständig', () => {
   const ids = katalog.uebungen.map((u) => u.id);
   assert.equal(new Set(ids).size, ids.length);
   const gruppen = JSON.parse(readFileSync(new URL('../data/figur/figur.json', import.meta.url), 'utf8')).gruppen.map((g) => g.name);
@@ -88,7 +88,6 @@ test('Jede Übung ist vollständig, Vorlagen verweisen auf vorhandene Übungen',
     if (u.animation) assert.ok(u.animation.phasen.every((x) => x.text && x.sekunden > 0), u.id);
     assert.ok(existsSync(new URL(`../data/vorschau/${u.id}.webp`, import.meta.url)), u.id);
   }
-  for (const v of katalog.vorlagen) for (const u of v.uebungen) assert.ok(ids.includes(u.uebungId), u.uebungId);
 });
 
 test('Satztext je nach Art der Übung', () => {
@@ -206,7 +205,7 @@ test('Aufwärmübungen sind vollständig und eindeutig', () => {
 });
 
 test('Aufwärmen dauert bei jeder Übung 5 bis 8 Minuten, gekürzt mindestens 4, auch ohne Geräte', () => {
-  const listen = [...katalog.vorlagen.map((v) => v.uebungen), ...katalog.uebungen.map((u) => [{ uebungId: u.id, saetze: 3 }])];
+  const listen = katalog.uebungen.map((u) => [{ uebungId: u.id, saetze: 3 }]);
   for (const geraete of [[], ['band', 'velo', 'seil']]) for (const l of listen) {
     const t = m.beginne({ name: 'x', uebungen: l.map((u) => m.neuerEintrag(u.uebungId, u.saetze)) }, '2026-12-30');
     a.ergaenzeAufwaermen(t, { katalog: warm, uebungMit, geraete });
@@ -371,4 +370,42 @@ test('Sicherung einlesen ergänzt und überschreibt nie', () => {
   assert.deepEqual(nochmals.workouts, r.daten.workouts, 'neue Sicherung geht verlustfrei hin und zurück');
   assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60, geprueft: [], aufwaermTausch: {} });
   for (const x of ['kein json', '{}', '{"version":3,"saetze":[]}', 'null']) assert.throws(() => p.leseSicherung(x), x);
+});
+
+test('Startseite schlägt das nächste Workout der Reihe nach vor', () => {
+  const w = (id, mehr) => ({ id, name: id, archiviert: false, uebungen: [{}], ...mehr });
+  const t = (workoutId, start) => ({ workoutId, start });
+  const workouts = [w('a'), w('leer', { uebungen: [] }), w('b'), w('alt', { archiviert: true })];
+  const naechstes = (trainings, liste = workouts) => m.naechstesWorkout({ workouts: liste, trainings })?.id;
+  assert.equal(naechstes([]), 'a');
+  assert.equal(naechstes([t('a', '2026-12-01')]), 'b');
+  assert.equal(naechstes([t('b', '2026-12-03'), t('a', '2026-12-01')]), 'a', 'die Reihenfolge der Einträge spielt keine Rolle');
+  assert.equal(naechstes([t('alt', '2026-12-03')]), 'a');
+  assert.equal(naechstes([t('geloescht', '2026-12-03')]), 'a');
+  assert.equal(naechstes([t('a', '2026-12-03')], [w('a')]), 'a');
+  assert.equal(naechstes([], []), undefined);
+});
+
+test('Letzter Bestwert zählt nur, wenn er ein früheres Training übertrifft', () => {
+  const u = [{ id: 'Kniebeuge', messung: 'gewicht' }, { id: 'Rudern', messung: 'gewicht' }];
+  assert.equal(p.letzterBestwert([satz('2026-12-01', 50, 8)], u), null);
+  assert.equal(p.letzterBestwert([satz('2026-12-01', 50, 8), satz('2026-12-05', 50, 8)], u), null, 'gleich ist kein Bestwert');
+  const s = [satz('2026-12-01', 50, 8), satz('2026-12-05', 55, 8), satz('2026-12-02', 20, 8, 'Rudern'), satz('2026-12-08', 20, 10, 'Rudern'), satz('2026-12-09', 50, 8)];
+  assert.equal(p.letzterBestwert(s, u).uebung.id, 'Rudern');
+  assert.equal(p.letzterBestwert(s.slice(0, 2), u).satz.gewicht, 55);
+});
+
+test('Tage in Worten und gleiche Sätze zusammengefasst', () => {
+  assert.equal(p.tagText('2027-01-07', '2027-01-07'), 'Heute');
+  assert.equal(p.tagText('2026-12-31', '2027-01-01'), 'Gestern');
+  assert.equal(p.tagText('2027-01-04', '2027-01-07'), 'Mo 4. Januar');
+  assert.equal(p.tagText('2026-12-28', '2027-01-07'), 'Mo 28. Dezember 2026');
+  assert.equal(p.saetzeZeile([satz('x', 20, 8), satz('x', 20, 8)]).replaceAll('\u00a0', ' '), '20 kg × 8 (2 Sätze)');
+  assert.equal(p.saetzeZeile([satz('x', 20, 8), satz('x', 22.5, 6)]).replaceAll('\u00a0', ' '), '20 kg × 8, 22,5 kg × 6');
+});
+
+test('Alle Dateien der App stehen im Offline-Vorrat', () => {
+  const sw = readFileSync('sw.js', 'utf8');
+  for (const f of readdirSync('js')) assert.ok(sw.includes(`'./js/${f}'`), f);
+  for (const f of readdirSync('data/figur')) assert.ok(sw.includes(`'./data/figur/${f}'`), f);
 });

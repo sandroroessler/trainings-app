@@ -9,6 +9,7 @@ import { zeigeMuskelbild } from './muskelbild.js';
 const PAUSEN = [[0, 'Ohne Pause'], [30, '30 Sekunden'], [45, '45 Sekunden'], [60, '1 Minute'], [90, '1 Minute 30'], [120, '2 Minuten'], [180, '3 Minuten'], [240, '4 Minuten']];
 const saetzeText = (n) => (n === 1 ? '1 Satz' : `${n} Sätze`);
 const uebungenText = (n) => (n === 1 ? '1 Übung' : `${n} Übungen`);
+export const umfang = (w) => `${uebungenText(w.uebungen.length)}, ${saetzeText(w.uebungen.reduce((n, e) => n + e.saetze.length, 0))}`;
 let sortiert = false;
 
 function legeAn(name, uebungen = []) {
@@ -43,7 +44,7 @@ export function zeigeWorkouts() {
     $('weiter-training').replaceChildren(neu('h2', {}, training.name), neu('p', {}, `Läuft gerade, ${erledigt} von ${gesamt} Sätzen`), neu('div', { class: 'reihe' }, neu('a', { class: 'knopf betont', href: '#/training' }, 'Weiter trainieren')));
   }
   const aktive = workouts.filter((w) => !w.archiviert);
-  $('workouts-liste').replaceChildren(...(aktive.length ? aktive.map((w, i) => karte(w, aktive, i)) : [neu('p', { class: 'hinweis' }, 'Noch kein Workout. Stelle ein eigenes zusammen oder übernimm unten einen Vorschlag.')]));
+  $('workouts-liste').replaceChildren(...(aktive.length ? aktive.map((w, i) => karte(w, aktive, i)) : [neu('p', { class: 'hinweis' }, 'Noch kein Workout. Stelle dein erstes zusammen.')]));
   if (aktive.length < 2) sortiert = false;
   $('workouts-sortieren').hidden = aktive.length < 2;
   $('workouts-sortieren').textContent = sortiert ? 'Fertig sortiert' : 'Sortieren';
@@ -55,10 +56,6 @@ export function zeigeWorkouts() {
   $('archiv-liste').replaceChildren(...alte.map((w) => neu('article', { class: 'karte' }, neu('strong', {}, w.name), neu('div', { class: 'reihe' },
     neu('button', { onclick: () => aendereWorkout(w.id, (x) => { x.archiviert = false; }) }, 'Zurückholen'),
     neu('button', { onclick: () => loesche(w) }, 'Löschen')))));
-
-  $('vorlagen-liste').replaceChildren(...zustand.vorlagen.map((v) => neu('article', { class: 'karte' },
-    neu('strong', {}, v.name), neu('p', { class: 'hinweis' }, v.uebungen.map((u) => uebungMit(u.uebungId)?.name).join(', ')),
-    neu('div', { class: 'reihe' }, neu('button', { onclick: () => { if (legeAn(v.name, v.uebungen.map((u) => m.neuerEintrag(u.uebungId, u.saetze)))) melde(`«${v.name}» übernommen`); } }, 'Übernehmen')))));
 }
 
 export function neuesWorkout() {
