@@ -1,6 +1,6 @@
 // Körperwerte: Gewicht und Umfänge mit Kurve
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, zeigeFehler } from './basis.js';
 import { diagramm } from './diagramm.js';
 
 export const WERTE = {
@@ -19,7 +19,7 @@ export function zeigeKoerper() {
   const liste = eintraege(art);
   $('koerper-titel').textContent = name;
   $('koerper-name').textContent = `${name} in ${einheit}`;
-  $('koerper-fehler').textContent = '';
+  zeigeFehler('koerper-fehler');
   if (!$('koerper-datum').value) $('koerper-datum').value = heute();
   $('koerper-datum').max = heute();
   const unterschied = liste.length > 1 ? Math.round((liste.at(-1).wert - liste[0].wert) * 10) / 10 : null;
@@ -34,8 +34,8 @@ export function richteKoerperEin() {
     e.preventDefault();
     const wert = p.leseGewicht($('koerper-wert').value);
     const datum = $('koerper-datum').value;
-    if (!wert) { $('koerper-fehler').textContent = 'Gib eine Zahl ein, zum Beispiel 74,5.'; $('koerper-wert').focus(); return; }
-    if (!datum || datum > heute()) { $('koerper-fehler').textContent = 'Wähle ein Datum bis heute.'; return; }
+    if (!wert) { zeigeFehler('koerper-fehler', 'Gib eine Zahl ein, zum Beispiel 74,5.', ['koerper-wert']); return; }
+    if (!datum || datum > heute()) { zeigeFehler('koerper-fehler', 'Wähle ein Datum bis heute.', ['koerper-datum']); return; }
     const vorhanden = eintraege(art).find((x) => x.datum === datum);
     if (vorhanden && !confirm(`Für diesen Tag steht schon ${p.formatiereZahl(vorhanden.wert)}. Durch ${p.formatiereZahl(wert)} ersetzen?`)) return;
     document.activeElement?.blur();

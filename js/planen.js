@@ -1,6 +1,6 @@
 // Blatt zum Planen eines Trainings und zum Eintragen in einen Kalender
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute, imBeispiel, teileDatei } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, imBeispiel, teileDatei, zeigeFehler } from './basis.js';
 import { googleAdresse, kalenderDatei, uebliche } from './termine.js';
 import { starteTraining } from './training.js';
 
@@ -22,7 +22,7 @@ export function plane({ datum = heute(), workoutId, termin = null } = {}) {
   $('plan-datum').value = termin?.datum ?? datum;
   $('plan-zeit').value = termin?.zeit ?? zustand.daten.termine.at(-1)?.zeit ?? '18:00';
   setzeDauer(termin?.minuten ?? uebliche(zustand.daten, $('plan-workout').value));
-  $('plan-fehler').textContent = '';
+  zeigeFehler('plan-fehler');
   $('plan-formular').hidden = false;
   $('plan-fertig').hidden = true;
   if (!$('plan-blatt').open) $('plan-blatt').showModal();
@@ -59,8 +59,9 @@ export function richtePlanenEin() {
     e.preventDefault();
     const w = zustand.daten.workouts.find((x) => x.id === $('plan-workout').value);
     const [datum, zeit] = [$('plan-datum').value, $('plan-zeit').value.slice(0, 5)];
-    $('plan-fehler').textContent = !datum || !zeit ? 'Wähle Datum und Uhrzeit.' : datum < heute() ? 'Das Datum liegt in der Vergangenheit.' : '';
-    if ($('plan-fehler').textContent) return;
+    if (!datum || !zeit) { zeigeFehler('plan-fehler', 'Wähle Datum und Uhrzeit.', [!datum && 'plan-datum', !zeit && 'plan-zeit'].filter(Boolean)); return; }
+    if (datum < heute()) { zeigeFehler('plan-fehler', 'Das Datum liegt in der Vergangenheit.', ['plan-datum']); return; }
+    zeigeFehler('plan-fehler');
     const geaendert = Boolean(offen);
     const t = { id: offen?.id ?? p.neueId(), workoutId: w.id, name: w.name, datum, zeit, minuten: Number($('plan-dauer').value) };
     if (!aendere((d) => { d.termine = [...d.termine.filter((x) => x.id !== t.id), t]; })) return;

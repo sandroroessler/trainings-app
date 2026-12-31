@@ -55,6 +55,34 @@ function wechsle(erstes = false) {
   if (!erstes) document.querySelector(`[data-ansicht="${ansicht}"] h1`).focus({ preventScroll: true });
 }
 
+// Beim Neuzeichnen verschwindet der eben benutzte Knopf. Darum merken, wo er stand, und dort weitermachen.
+// Sonst beginnen VoiceOver und Tastatur nach jedem abgehakten Satz wieder ganz oben.
+const BEDIENBAR = 'button, a[href], summary';
+function mitFokus(zeichne) {
+  const alt = document.activeElement;
+  const wurzel = alt?.matches(BEDIENBAR) && alt.closest('[data-ansicht]');
+  const weg = [];
+  if (wurzel) for (let e = alt; e !== wurzel; e = e.parentElement) weg.unshift([...e.parentElement.children].indexOf(e));
+  zeichne();
+  if (!wurzel || alt.isConnected || document.querySelector('dialog[open]')) return;
+  // Gibt es die Stelle nicht mehr, zählt die nächstliegende
+  let ziel = wurzel;
+  for (const i of weg) ziel = ziel.children[i] ?? ziel.lastElementChild ?? ziel;
+  if (!ziel.matches(BEDIENBAR)) ziel = ziel.querySelector(BEDIENBAR) ?? ziel.closest('article, section')?.querySelector(BEDIENBAR);
+  ziel?.focus({ preventScroll: true });
+  if (ziel && document.activeElement !== ziel) ziel.closest('details')?.querySelector('summary').focus({ preventScroll: true }); // zugeklappt
+}
+function richteFokusEin() {
+  // Auf dem iPhone bekommt ein angetippter Knopf von sich aus keinen Fokus. Eine offene Tastatur bleibt offen.
+  document.addEventListener('click', (e) => {
+    const knopf = e.target.closest('main button');
+    if (knopf && document.activeElement === document.body) knopf.focus({ preventScroll: true });
+  }, true);
+  // Der Rahmen um den Knopf hilft nur an der Tastatur
+  addEventListener('pointerdown', () => { document.documentElement.dataset.finger = ''; }, true);
+  addEventListener('keydown', () => { delete document.documentElement.dataset.finger; }, true);
+}
+
 async function start() {
   try {
     const lade = async (datei) => {
@@ -99,9 +127,10 @@ async function start() {
   richteTimerEin();
   richteKoerperEin();
   richteEigeneEin();
+  richteFokusEin();
   const frische = () => {
-    if (aktuell.ansicht === 'uebung') zeigeSaetze();
-    else if (aktuell.ansicht !== 'mehr') ANSICHTEN[aktuell.ansicht].zeige(aktuell.id);
+    if (aktuell.ansicht === 'uebung') mitFokus(zeigeSaetze);
+    else if (aktuell.ansicht !== 'mehr') mitFokus(() => ANSICHTEN[aktuell.ansicht].zeige(aktuell.id));
   };
   document.addEventListener('daten-geaendert', frische);
   document.addEventListener('visibilitychange', () => { haltWach(Boolean(zustand.daten.training)); if (!document.hidden) frische(); });
