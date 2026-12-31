@@ -1,5 +1,5 @@
 import { leseEssen, leseErnaehrung } from './ernaehrung.js';
-import { migriere, neueId } from './modell.js';
+import { migriere, neueId, istBereich } from './modell.js';
 import { MUSKELN } from './muskeln.js';
 import { GERAETE } from './geraeteliste.js';
 import { ARTEN as UEBUNGSARTEN } from './katalog.js';
@@ -175,7 +175,7 @@ export function leseSicherung(text) {
   const workouts = liste(roh.workouts).filter((x) => istText(x.id) && istText(x.name)).map(({ id, name, archiviert, uebungen }) => ({
     id, name, archiviert: archiviert === true,
     uebungen: liste(uebungen).filter((u) => istText(u.uebungId) && liste(u.saetze).length).map((u, i) => ({
-      id: istText(u.id) ? u.id : neueId(), uebungId: u.uebungId, ...(istGanz(u.pause, 0, 3600) && { pause: u.pause }), ...(u.mitVoriger === true && i > 0 && { mitVoriger: true }),
+      id: istText(u.id) ? u.id : neueId(), uebungId: u.uebungId, ...(istGanz(u.pause, 0, 3600) && { pause: u.pause }), ...(istBereich(u.bereich) && { bereich: u.bereich }), ...(u.mitVoriger === true && i > 0 && { mitVoriger: true }),
       saetze: liste(u.saetze).slice(0, 30).map((s) => ({ art: ARTEN.includes(s.art) ? s.art : 'normal', ...(istGewicht(s.gewicht) && { gewicht: s.gewicht }), ...(istGanz(s.wiederholungen, 1, 999) && { wiederholungen: s.wiederholungen }) })),
     })),
   }));
@@ -193,7 +193,8 @@ export function leseSicherung(text) {
   const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '',
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))),
-    ernaehrung: leseErnaehrung(e.ernaehrung) };
+    ernaehrung: leseErnaehrung(e.ernaehrung),
+    geraete: Array.isArray(e.geraete) ? e.geraete.filter((x) => Object.hasOwn(GERAETE, x)) : [] };
   return { ...leseEssen(roh), saetze, workouts, trainings, termine, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
@@ -214,16 +215,32 @@ export function fuehreZusammen(daten, sicherung) {
   const favoriten = sicherung.favoriten.filter((x) => !daten.favoriten.includes(x));
   const { vault, notiz, geprueft = [], aufwaermTausch = {}, ernaehrung } = daten.einstellungen;
   const dazu = sicherung.einstellungen;
+  // Vorhandene Workouts bleiben, wie sie sind. Nur ein fehlender Bereich wie 8–12 kommt dazu.
+  let neueBereiche = 0;
+  const vorhandene = daten.workouts.map((w) => {
+    const vorlage = sicherung.workouts.find((x) => x.id === w.id);
+    if (!vorlage) return w;
+    return { ...w, uebungen: w.uebungen.map((u) => {
+      const bereich = !u.bereich && vorlage.uebungen.find((x) => x.id === u.id && x.uebungId === u.uebungId)?.bereich;
+      if (!bereich) return u;
+      neueBereiche++;
+      return { ...u, bereich };
+    }) };
+  });
+  // Angekreuzte Geräte kommen dazu, es fällt keines weg
+  const geraete = dazu.geraete.filter((x) => !(daten.einstellungen.geraete ?? []).includes(x));
   return {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: termine.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length,
+    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length,
     neuesEssen: essen.length,
+    neueTermine: termine.length,
+    neueBereiche,
     daten: {
       ...daten,
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
-      workouts: [...daten.workouts, ...workouts],
+      workouts: [...vorhandene, ...workouts],
       trainings: [...daten.trainings, ...trainings].sort((a, b) => a.start.localeCompare(b.start)),
       termine: [...daten.termine, ...termine],
       koerper: [...daten.koerper, ...koerper],
@@ -232,7 +249,7 @@ export function fuehreZusammen(daten, sicherung) {
       essen: [...daten.essen, ...essen].sort((a, b) => a.datum.localeCompare(b.datum)),
       lebensmittel: [...daten.lebensmittel, ...lebensmittel],
       mahlzeiten: [...daten.mahlzeiten, ...mahlzeiten],
-      einstellungen: { ...daten.einstellungen, vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
+      einstellungen: { ...daten.einstellungen, ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
         ernaehrung: { ziel: ernaehrung?.ziel ?? dazu.ernaehrung.ziel, angaben: ernaehrung?.angaben ?? dazu.ernaehrung.angaben } },
     },
   };

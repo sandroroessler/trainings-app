@@ -14,7 +14,8 @@ Kleine Trainings-App fürs iPhone: 739 Übungen, davon 698 mit 3D-Ablauf, Starts
 - **Essen:** `js/essen.js` ist die Seite, `js/ernaehrung.js` rechnet, `js/scanner.js` liest Strichcodes. `data/naehrwerte.json` stammt aus der [Schweizer Nährwertdatenbank](https://naehrwertdaten.ch/de/downloads/) des BLV (mit Quellenangabe frei verwendbar) und entsteht mit `werkzeuge/naehrwerte.py`. Gescannte Produkte fragt die App bei [Open Food Facts](https://world.openfoodfacts.org) ab (ODbL). Dorthin geht nur die Nummer. Das ist die einzige Ausnahme von der Regel, dass die App nichts ins Internet schickt.
 - **Barcode-Leser:** [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT, siehe `lib/zxing-LICENSE.txt`), mit esbuild zu `lib/zxing.min.js` gebündelt.
 - **Planen:** `js/termine.js` und `js/planen.js`. Geplante Trainings bleiben auf dem Gerät. Erst der Knopf «In Google Kalender eintragen» öffnet bei Google einen ausgefüllten Termin mit Name, Datum und Uhrzeit.
-- **Beispiel:** `js/beispiel.js` erfindet zwei Monate Training. In den Einstellungen oder über `#/beispiel` einschaltbar, wird nie gespeichert und nie gesendet.
+- **Beispiel:** `js/beispiel.js` erfindet zwei Monate Training. In den Einstellungen oder über `#/beispiel` einschaltbar, wird nie gespeichert und nie gesendet. Die Adresse mit `?beispiel` zeigt immer nur das Beispiel, zum Weitergeben.
+- **Persönlicher Link:** `js/uebernahme.js` liest Workouts und Termine aus einer Adresse mit `#/uebernehmen/…`. Der Teil hinter dem # bleibt auf dem Gerät. Solche Links gehören nie in dieses Projekt.
 - **Nach jeder Änderung:** in `sw.js` die Zahl bei `VERSION` um 1 erhöhen. Sonst zeigt das iPhone die alte Fassung.
 - **Trainingsdaten:** bleiben auf dem Gerät. Sie gehören nie in diesen Ordner.
 - **Figur:** `data/figur/` entsteht aus `ecorche.glb` mit `werkzeuge/1_vereinfachen.mjs` und danach `werkzeuge/2_figur_bauen.py`. Die Farben der Muskelgruppen stehen in `js/muskeln.js`.

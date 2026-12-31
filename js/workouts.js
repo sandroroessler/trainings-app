@@ -97,6 +97,20 @@ function satzEditor(w, i, j) {
     neu('button', { class: 'weg', 'aria-label': `${name} entfernen`, disabled: e.saetze.length < 2, onclick: () => aendereWorkout(w.id, (x) => { x.uebungen[i].saetze.splice(j, 1); }) }, '×'));
 }
 
+// Zwei Felder «von» und «bis». Sind beide leer, gibt es keinen Bereich.
+function bereichFelder(w, i, u) {
+  const einheit = u?.messung === 'zeit' ? 'Sekunden' : u?.messung === 'minuten' ? 'Minuten' : 'Wiederholungen';
+  const felder = ['von', 'bis'].map((name, k) => neu('input', { inputmode: 'numeric', autocomplete: 'off', placeholder: name, 'aria-label': `${einheit} ${name}`, value: w.uebungen[i].bereich?.[k] ?? '', onchange: () => {
+    const texte = felder.map((f) => f.value.trim());
+    if (texte.every((t) => !t)) { aendereWorkout(w.id, (x) => { delete x.uebungen[i].bereich; }, true); return; }
+    if (texte.some((t) => !t)) return; // das zweite Feld kommt noch
+    const bereich = texte.map(p.leseWiederholungen);
+    if (!m.istBereich(bereich)) { melde('Der Bereich stimmt nicht. Trage zuerst die kleinere Zahl ein, zum Beispiel 8 und 12.'); return; }
+    aendereWorkout(w.id, (x) => { x.uebungen[i].bereich = bereich; }, true);
+  } }));
+  return neu('div', { class: 'bereich-felder', role: 'group', 'aria-label': `Ziel pro Satz in ${einheit}` }, neu('span', {}, `Ziel pro Satz (${einheit})`), felder[0], neu('span', { 'aria-hidden': 'true' }, '–'), felder[1]);
+}
+
 function uebungsEditor(w, i) {
   const e = w.uebungen[i];
   const u = uebungMit(e.uebungId);
@@ -104,7 +118,7 @@ function uebungsEditor(w, i) {
   const wie = (f) => aendereWorkout(w.id, (x) => f(x.uebungen[i], x));
   const schiebe = (nach) => aendereWorkout(w.id, (x) => { x.uebungen = p.verschiebe(x.uebungen, i, nach); delete x.uebungen[0].mitVoriger; });
   const warm = e.saetze.filter((s) => s.art === 'aufwaermen').length;
-  const info = [saetzeText(e.saetze.length - warm), warm && `${warm} zum Aufwärmen`, e.pause !== undefined && `Pause ${PAUSEN.find(([s]) => s === e.pause)?.[1] ?? `${e.pause} s`}`].filter(Boolean).join(', ');
+  const info = [saetzeText(e.saetze.length - warm), e.bereich && m.bereichText(e.bereich, u?.messung, true), warm && `${warm} zum Aufwärmen`, e.pause !== undefined && `Pause ${PAUSEN.find(([s]) => s === e.pause)?.[1] ?? `${e.pause} s`}`].filter(Boolean).join(', ');
   const block = neu('details', { open: offene.has(e.id) },
     neu('summary', {}, neu('span', {}, info), neu('span', { class: 'link' }, 'Anpassen')),
     neu('p', { class: 'hinweis' }, 'Leere Felder übernehmen die Werte vom letzten Mal.'),
@@ -112,6 +126,7 @@ function uebungsEditor(w, i) {
     neu('div', { class: 'reihe still' },
       neu('button', { onclick: () => wie((x) => x.saetze.push({ ...x.saetze.at(-1), art: 'normal' })) }, 'Satz dazu'),
       neu('button', { onclick: () => wie((x) => x.saetze.splice(x.saetze.filter((s) => s.art === 'aufwaermen').length, 0, { art: 'aufwaermen' })) }, 'Aufwärmsatz dazu')),
+    bereichFelder(w, i, u),
     neu('label', {}, 'Pause nach jedem Satz', neu('select', { onchange: (ev) => wie((x) => { if (ev.target.value === '') delete x.pause; else x.pause = Number(ev.target.value); }) },
       neu('option', { value: '', selected: e.pause === undefined }, 'Wie in den Einstellungen'), PAUSEN.map(([s, t]) => neu('option', { value: s, selected: e.pause === s }, t)))),
     i > 0 && neu('label', { class: 'schalter' }, neu('input', { type: 'checkbox', checked: Boolean(e.mitVoriger), onchange: (ev) => wie((x) => { if (ev.target.checked) x.mitVoriger = true; else delete x.mitVoriger; }) }), neu('span', {}, 'Supersatz mit der Übung davor')));

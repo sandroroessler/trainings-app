@@ -6,6 +6,7 @@ import { laden, speichern } from '../js/speicher.js';
 import * as m from '../js/modell.js';
 import { offeneTermine, uebliche, googleAdresse, kalenderDatei } from '../js/termine.js';
 import { beispielDaten } from '../js/beispiel.js';
+import { ANFANG, packe, entpacke } from '../js/uebernahme.js';
 import * as a from '../js/aufwaermen.js';
 import { MUSKELN, teilFarbe, toene, alsListe, zaehleMuskeln, staerkeVon } from '../js/muskeln.js';
 
@@ -481,4 +482,37 @@ test('Sicherung nimmt geplante Trainings mit, alte Sicherungen gehen weiter', ()
   assert.equal(p.fuehreZusammen(r.daten, s).anderes, 0);
   const { termine, ...alt } = m.leer();
   assert.deepEqual(p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify(alt))).daten.termine, []);
+});
+
+test('Persönlicher Link: bringt Workouts, Termine und Geräte, nichts doppelt und nichts weg', async () => {
+  const plan = { version: 2, saetze: [], workouts: [{ id: 'plan-a', name: 'Übung «A»', uebungen: [{ id: 'a1', uebungId: 'crunch', pause: 60, saetze: [{ art: 'normal' }, { art: 'normal' }] }] }],
+    termine: [{ id: 'plan-t1', workoutId: 'plan-a', name: 'Übung «A»', datum: '2030-01-02', zeit: '19:00', minuten: 60 }], einstellungen: { geraete: ['langhantel', 'rakete'] } };
+  const link = `https://beispiel.ch/app/${ANFANG}${await packe(plan)}`;
+  assert.match(link, /^[\w:/.#-]+$/, 'nichts, was ein Link nicht verträgt');
+  for (const x of [link, link.split(ANFANG)[1], ` ${link.slice(0, 40)}\n${link.slice(40)} `, `<${link}>`]) assert.deepEqual(JSON.parse(await entpacke(x)), plan);
+  const r = p.fuehreZusammen(m.leer(), p.leseSicherung(await entpacke(link)));
+  assert.deepEqual([r.neueWorkouts, r.neueTermine, r.daten.termine.length], [1, 1, 1]);
+  assert.deepEqual(r.daten.einstellungen.geraete, [...m.leer().einstellungen.geraete, 'langhantel']);
+  const nochmals = p.fuehreZusammen(r.daten, p.leseSicherung(await entpacke(link)));
+  assert.deepEqual([nochmals.neueWorkouts, nochmals.neueTermine, nochmals.anderes], [0, 0, 0]);
+  for (const x of ['', 'hallo', 'https://beispiel.ch', `${ANFANG}${'A'.repeat(50)}`]) await assert.rejects(entpacke(x), x);
+});
+
+test('Zielbereich: Text, Vorgabe beim ersten Mal, Sicherung und Nachtragen', () => {
+  assert.equal(m.bereichText([8, 12]), '8–12 Wiederholungen');
+  assert.equal(m.bereichText([20, 45], 'zeit', true), '20–45 s');
+  assert.equal(m.bereichText([5, 5]), '5 Wiederholungen');
+  for (const x of [[12, 8], [0, 5], [8], ['8', 12], null, [8, 1000]]) assert.equal(m.istBereich(x), false, JSON.stringify(x));
+  const u = { eingabe: { gewicht: 5, gewichtSchritt: 1, wiederholungen: 15 } };
+  const e = { id: 'e1', uebungId: 'crunch', bereich: [8, 12], saetze: [{ art: 'normal' }] };
+  assert.equal(m.vorschlag(e, 0, u, []).wiederholungen, 12, 'erstes Mal: im Bereich');
+  assert.equal(m.vorschlag(e, 0, u, [satz('2026-12-01', 5, 14, { uebungId: 'crunch' })].map((s) => ({ ...s, uebungId: 'crunch', wiederholungen: 14 }))).wiederholungen, 14, 'sonst gilt das letzte Mal');
+  const { bereich, ...ohne } = e;
+  const d = { ...m.leer(), workouts: [{ id: 'w1', name: 'Mein Name', archiviert: false, uebungen: [{ ...ohne, pause: 45 }] }] };
+  const s = p.leseSicherung(JSON.stringify({ ...m.leer(), workouts: [{ id: 'w1', name: 'Anders', archiviert: false, uebungen: [{ ...e, pause: 90 }] }] }));
+  const r = p.fuehreZusammen(d, s);
+  assert.deepEqual([r.neueWorkouts, r.neueBereiche], [0, 1]);
+  assert.deepEqual(r.daten.workouts, [{ ...d.workouts[0], uebungen: [{ ...ohne, pause: 45, bereich }] }], 'nur der Bereich kommt dazu');
+  assert.equal(p.fuehreZusammen(r.daten, s).anderes, 0);
+  assert.equal(p.leseSicherung(JSON.stringify({ ...m.leer(), workouts: [{ id: 'w', name: 'W', uebungen: [{ ...e, bereich: [12, 'x'] }] }] })).workouts[0].uebungen[0].bereich, undefined);
 });
