@@ -1,6 +1,6 @@
 // Legt alle App-Dateien auf dem Gerät ab, damit die App ohne Internet läuft.
 // Bei jeder Änderung an der App die Nummer erhöhen, sonst bleibt die alte Fassung aktiv.
-const VERSION = 10;
+const VERSION = 11;
 const VORRAT = `trainings-app-v${VERSION}`;
 const DATEIEN = [
   './',
@@ -52,7 +52,8 @@ const DATEIEN = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VORRAT).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' })))));
+  // Erst wenn alles da ist, sofort übernehmen. Die Seite lädt sich danach selbst neu (mehr.js).
+  e.waitUntil(caches.open(VORRAT).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 // Die vielen Vorschaubilder kommen erst nach dem Start dazu, in kleinen Gruppen.

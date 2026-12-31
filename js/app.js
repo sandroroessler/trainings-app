@@ -82,6 +82,8 @@ async function start() {
       else if (Date.now() - weg > 10 * 60e3 && !eigeneSaetze()) wechsleBeispiel(false);
     });
   }
+  // Aus einem Link, während die App schon offen ist
+  addEventListener('hashchange', () => { if (location.hash === '#/beispiel') location.reload(); });
   // Ein vergessenes Training nach 12 Stunden abschliessen. Eingetragene Sätze bleiben erhalten.
   const { training } = zustand.daten;
   if (training && Date.now() - Date.parse(training.start) > 12 * 3600e3) aendere((d) => { schliesseAb(d); });

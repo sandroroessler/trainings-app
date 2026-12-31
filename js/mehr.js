@@ -110,18 +110,28 @@ export async function richteOfflineEin() {
     return;
   }
   try {
+    // Eine neue Fassung zeigt sich von selbst, aber nie mitten in einer Eingabe oder im Training
+    let beruehrt = false;
+    let neueDa = false;
+    addEventListener('pointerdown', () => { beruehrt = true; }, { once: true });
+    const ladeNeu = () => { if (neueDa && !imBeispiel && !zustand.daten.training && !document.querySelector('dialog[open]')) location.reload(); };
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        neueDa = true;
+        if (!beruehrt) ladeNeu();
+        else melde('Neue Version geladen. Sie erscheint beim nächsten Öffnen.');
+      }, { once: true });
+    }
     const anmeldung = await navigator.serviceWorker.register('sw.js');
-    anmeldung.addEventListener('updatefound', () => {
-      const neue = anmeldung.installing;
-      neue?.addEventListener('statechange', () => {
-        if (neue.state === 'installed' && navigator.serviceWorker.controller) {
-          status.textContent = 'Eine neue Version ist geladen. Schliesse die App ganz und öffne sie nochmals.';
-          melde('Neue Version geladen. App schliessen und neu öffnen.');
-        }
-      });
+    // Das iPhone holt die App oft nur aus dem Hintergrund zurück. Auch dann nach Neuem suchen.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      ladeNeu();
+      anmeldung.update().catch(() => {});
     });
     (await navigator.serviceWorker.ready).active?.postMessage('bilder');
-    status.textContent = 'Bereit für den Offline-Betrieb.';
+    const fassung = (await caches.keys()).map((k) => Number(k.match(/^trainings-app-v(\d+)$/)?.[1] ?? 0));
+    status.textContent = `Bereit für den Offline-Betrieb. Fassung ${Math.max(...fassung)}.`;
   } catch {
     status.textContent = 'Offline-Betrieb konnte nicht eingerichtet werden. Öffne die App nochmals mit Internet.';
   }

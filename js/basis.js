@@ -9,8 +9,11 @@ export const zustand = { daten: laden(), uebungen: [], aufwaermen: [] };
 
 // Das Beispiel gilt für genau einen Start. Wird die App neu geöffnet, sind immer die eigenen Einträge da.
 const BEISPIEL = 'trainings-app.beispiel';
-export const imBeispiel = sessionStorage.getItem(BEISPIEL) === '1';
+// Die Adresse …/#/beispiel öffnet es direkt, ausser ein echtes Training läuft.
+const perAdresse = location.hash === '#/beispiel';
+export const imBeispiel = sessionStorage.getItem(BEISPIEL) === '1' || (perAdresse && !zustand.daten.training);
 sessionStorage.removeItem(BEISPIEL);
+if (perAdresse) history.replaceState(null, '', '#/start');
 export function wechsleBeispiel(an) {
   if (an) sessionStorage.setItem(BEISPIEL, '1');
   history.replaceState(null, '', '#/start');
