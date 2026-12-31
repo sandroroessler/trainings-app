@@ -15,6 +15,7 @@ Kleine Trainings-App fürs iPhone: 739 Übungen, davon 698 mit 3D-Ablauf, Starts
 - **Barcode-Leser:** [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT, siehe `lib/zxing-LICENSE.txt`), mit esbuild zu `lib/zxing.min.js` gebündelt.
 - **Planen:** `js/termine.js` und `js/planen.js`. Geplante Trainings bleiben auf dem Gerät. Erst der Knopf «In Google Kalender eintragen» öffnet bei Google einen ausgefüllten Termin mit Name, Datum und Uhrzeit.
 - **Beispiel:** `js/beispiel.js` erfindet zwei Monate Training. In den Einstellungen oder über `#/beispiel` einschaltbar, wird nie gespeichert und nie gesendet. Die Adresse mit `?beispiel` zeigt immer nur das Beispiel, zum Weitergeben.
+- **Sicherung:** `js/sicherung.js` legt eine Notiz mit Datum und Uhrzeit in Obsidian ab. Darin steckt ein Link wie der persönliche, mit allen Einträgen. Lange Notizen gehen über die Zwischenablage. Im Hintergrund kann eine Web-App auf dem iPhone nichts tun, darum erinnert die Startseite ab der gewählten Uhrzeit.
 - **Persönlicher Link:** `js/uebernahme.js` liest Workouts und Termine aus einer Adresse mit `#/uebernehmen/…`. Der Teil hinter dem # bleibt auf dem Gerät. Solche Links gehören nie in dieses Projekt.
 - **Nach jeder Änderung:** in `sw.js` die Zahl bei `VERSION` um 1 erhöhen. Sonst zeigt das iPhone die alte Fassung.
 - **Trainingsdaten:** bleiben auf dem Gerät. Sie gehören nie in diesen Ordner.

@@ -2,6 +2,7 @@
 import * as p from './protokoll.js';
 import * as m from './modell.js';
 import { $, neu, zustand, heute, uebungMit, alleUebungen, imBeispiel, wechsleBeispiel } from './basis.js';
+import { zeigeErinnerung } from './sicherung.js';
 import { starteTraining } from './training.js';
 import { neuesWorkout, umfang } from './workouts.js';
 import { offeneTermine } from './termine.js';
@@ -127,6 +128,7 @@ function zeigeUnten() {
 export function zeigeStart() {
   $('start-datum').textContent = new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
   zeigeNaechstes();
+  zeigeErinnerung();
   zeigeWoche();
   zeigeUnten();
 }

@@ -439,6 +439,14 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .bestwerte .text > * { display: block; }
 .bestwerte .wert { font-weight: 600; white-space: nowrap; }
 
+/* Erinnerung an die Sicherung */
+.erinnerung { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 16px 14px; padding: 12px 12px 12px 20px; border-radius: 26px; background: var(--flaeche); box-shadow: var(--schatten); }
+#sicherungs-zeit-feld { margin: 14px 0; }
+#sicherungs-zeit-feld[hidden] { display: none; }
+.erinnerung[hidden] { display: none; }
+.erinnerung strong, .erinnerung small { display: block; }
+.erinnerung .zweit { flex: none; width: auto; min-height: 48px; margin: 0; }
+
 /* Zielbereich wie 8–12 */
 .bereich { color: var(--leise); font-size: .94rem; }
 .bereich:empty { display: none; }

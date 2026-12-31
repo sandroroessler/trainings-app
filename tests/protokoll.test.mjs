@@ -516,3 +516,30 @@ test('Zielbereich: Text, Vorgabe beim ersten Mal, Sicherung und Nachtragen', () 
   assert.equal(p.fuehreZusammen(r.daten, s).anderes, 0);
   assert.equal(p.leseSicherung(JSON.stringify({ ...m.leer(), workouts: [{ id: 'w', name: 'W', uebungen: [{ ...e, bereich: [12, 'x'] }] }] })).workouts[0].uebungen[0].bereich, undefined);
 });
+
+test('Sicherung in Obsidian: Name mit Datum und Uhrzeit, Notiz lässt sich wieder einlesen', async () => {
+  const d = { ...m.leer(), saetze: [satz('2027-01-01', 20, 10)] };
+  const jetzt = new Date(2027, 0, 1, 20, 5);
+  const text = p.sicherungsText(d, `https://beispiel.ch/${ANFANG}${await packe(d)}`, jetzt);
+  assert.match(text, /um 20:05 Uhr/);
+  assert.equal(JSON.parse(await entpacke(text)).saetze.length, 1, 'ganze Notiz einfügen geht auch');
+  assert.equal(JSON.parse(await entpacke(text.replace(/\s+/g, ' '))).saetze.length, 1, 'auch ohne Zeilenumbrüche');
+  const felder = (a) => Object.fromEntries(new URL(a).searchParams);
+  const e = { vault: 'Mein Vault', sicherungsOrdner: 'A/Sicherungen & mehr/' };
+  assert.deepEqual(felder(p.sicherungsAdresse(e, 'x', jetzt)), { vault: 'Mein Vault', file: 'A/Sicherungen & mehr/Stemmo Sicherung 2027-01-01 20-05', content: 'x' });
+  assert.deepEqual(felder(p.sicherungsAdresse({ vault: 'V' }, null, jetzt)), { vault: 'V', file: 'Stemmo Sicherungen/Stemmo Sicherung 2027-01-01 20-05', clipboard: 'true' });
+});
+
+test('Sicherung: Erinnerung ab der gewählten Uhrzeit, bis gesichert ist', () => {
+  const um = (tag, h, min = 0) => new Date(2027, 0, tag, h, min);
+  const f = (letzte, jetzt, zeit = 20) => p.sicherungFaellig({ sicherungsZeit: zeit, letzteSicherung: letzte?.toISOString() ?? null }, jetzt);
+  assert.equal(f(um(5, 20, 30), um(6, 19, 59)), false, 'heute noch nicht soweit');
+  assert.equal(f(um(5, 20, 30), um(6, 20)), true);
+  assert.equal(f(um(6, 20, 1), um(6, 23)), false, 'eben gesichert');
+  assert.equal(f(um(6, 9), um(6, 21)), true, 'am Morgen gesichert zählt am Abend nicht');
+  assert.equal(f(um(4, 21), um(6, 8)), true, 'gestern verpasst');
+  assert.equal(f(null, um(6, 8)), true);
+  assert.equal(f(null, um(6, 21), null), false, 'abgeschaltet');
+  const r = p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify({ version: 2, saetze: [], einstellungen: { sicherungsOrdner: 'X/Y' } })));
+  assert.deepEqual([r.neuerOrdner, r.anderes, r.daten.einstellungen.sicherungsOrdner], ['X/Y', 1, 'X/Y']);
+});

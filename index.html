@@ -38,6 +38,7 @@
     <div data-ansicht="start">
       <header class="start-kopf"><p id="start-datum"></p><a class="rund" href="#/mehr" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.500h8M18 7.500h2M4 16.500h2M12 16.500h8"/><circle cx="15" cy="7.500" r="2.800"/><circle cx="9" cy="16.500" r="2.800"/></svg></a></header>
       <div class="start-training" id="start-training"></div>
+      <div class="erinnerung" id="start-sicherung" hidden></div>
       <div class="held" id="held"></div>
       <div class="start-unten" id="start-unten"></div>
       <button type="button" class="zweit" id="start-beispiel" hidden>2 Monate Beispieltraining ansehen</button>
@@ -311,9 +312,12 @@
       <section class="flaeche">
         <h2>Sicherung</h2>
         <button type="button" class="zweit" id="export">Sicherung erstellen</button>
+        <p class="hinweis" id="sicherungs-stand" role="status"></p>
+        <label id="sicherungs-zeit-feld">Auf der Startseite erinnern<select id="sicherungs-zeit"><option value="">Nie</option><option value="7">Täglich ab 7 Uhr</option><option value="12">Täglich ab 12 Uhr</option><option value="18">Täglich ab 18 Uhr</option><option value="20">Täglich ab 20 Uhr</option><option value="21">Täglich ab 21 Uhr</option><option value="22">Täglich ab 22 Uhr</option></select></label>
+        <button type="button" class="zweit" id="export-datei">Als Datei sichern</button>
         <button type="button" class="zweit" id="import">Sicherung einlesen</button>
         <input type="file" id="import-datei" accept=".json,application/json" aria-label="Sicherungsdatei wählen" hidden>
-        <form id="link-formular"><div class="feld"><label for="link-text">Trainingslink einfügen</label><div class="nebeneinander"><input id="link-text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="70000"><button class="zweit" type="submit">Übernehmen</button></div></div></form>
+        <form id="link-formular"><div class="feld"><label for="link-text">Link einfügen, Training oder Sicherung</label><div class="nebeneinander"><input id="link-text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4000000"><button class="zweit" type="submit">Übernehmen</button></div></div></form>
         <p id="import-ergebnis" role="status"></p>
         <p class="hinweis">Deine Einträge liegen nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm, können sie weg sein. Erstelle darum regelmässig eine Sicherung. Beim Einlesen wird nur ergänzt, nie überschrieben.</p>
       </section>
@@ -327,6 +331,10 @@
         <div class="feld">
           <label for="notiz">Ordner und Notiz</label>
           <input id="notiz" placeholder="Ordner/Trainingslog App" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="feld">
+          <label for="sicherungs-ordner">Ordner für Sicherungen</label>
+          <input id="sicherungs-ordner" placeholder="Stemmo Sicherungen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         </div>
         <p class="fehler" id="einstellungen-fehler" role="alert"></p>
         <button type="submit" class="zweit">Ziel speichern</button>
