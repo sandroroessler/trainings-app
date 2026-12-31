@@ -6,6 +6,10 @@ import { holeFigur, ladeFigur } from './figurbuehne.js';
 const WORTE = { stark: 'stark', mittel: 'mittel', wenig: 'wenig' };
 export const saetzeText = (n) => (n === 1 ? '1 Satz' : `${String(n).replace('.', ',')} Sätze`);
 
+// Das Zeichen zwischen Tausendern erst ab fünf Stellen, sonst wie überall in der App
+const kiloText = (n) => { const r = Math.round(n); return r ? `${r < 10000 ? r : r.toLocaleString('de-CH')} kg` : 'ohne Gewicht'; };
+const nachGewicht = ({ gruppen, kilo }) => Object.keys(gruppen).sort((a, b) => kilo[b] - kilo[a] || gruppen[b] - gruppen[a]);
+
 export const staerkenAus = (teile, grenze) => Object.fromEntries(Object.entries(teile).map(([t, n]) => [t, staerkeVon(n, grenze)]));
 
 // ---------- Standbilder: zeigen die Muskeln, ohne dass die 3D-Figur ständig rechnet
@@ -42,21 +46,21 @@ export function figurBild(seite, staerken, text) {
   return grau;
 }
 
-// Kurzfassung: Figur von vorne und hinten, daneben die meisttrainierten Muskeln
+// Kurzfassung: Figur von vorne und hinten, daneben die Muskeln mit dem meisten bewegten Gewicht
 export function zeigeKurzbild(ort, liste, grenze, leer) {
-  const { teile, gruppen } = zaehleMuskeln(liste, uebungMit);
-  const staerken = staerkenAus(teile, grenze);
-  const eintraege = Object.entries(gruppen).sort(([, a], [, b]) => b - a).slice(0, 5);
+  const summe = zaehleMuskeln(liste, uebungMit);
+  const staerken = staerkenAus(summe.teile, grenze);
+  const eintraege = nachGewicht(summe).slice(0, 5);
   ort.replaceChildren(neu('div', { class: 'kurzbild' }, neu('div', { class: 'figuren' }, figurBild(0, staerken, 'Trainierte Muskeln vorne'), figurBild(1, staerken, 'Trainierte Muskeln hinten')),
-    eintraege.length ? neu('ul', { class: 'muskeln' }, eintraege.map(([g, n]) => { const punkt = neu('i'); punkt.style.background = MUSKELN[g].farbe; return neu('li', {}, punkt, neu('span', { class: 'name' }, MUSKELN[g].name), neu('small', {}, saetzeText(n))); })) : neu('p', { class: 'hinweis' }, leer)));
+    eintraege.length ? neu('ul', { class: 'muskeln' }, eintraege.map((g) => { const punkt = neu('i'); punkt.style.background = MUSKELN[g].farbe; return neu('li', {}, punkt, neu('span', { class: 'name' }, MUSKELN[g].kurz ?? MUSKELN[g].name), neu('small', {}, kiloText(summe.kilo[g]))); })) : neu('p', { class: 'hinweis' }, leer)));
 }
 
 // ---------- Drehbare 3D-Figur
 
-// daten: { Geplant: [{ uebungId, saetze }], Gemacht: […] } oder nur eine Liste. grenze: ab so vielen Sätzen gilt «stark».
-export function zeigeMuskelbild(ort, daten, { grenze = 6, leer = 'Hier sind noch keine Sätze.' } = {}) {
+// daten: { Geplant: [{ uebungId, saetze }], Gemacht: […] } oder nur eine Liste. grenze: ab so vielen Sätzen gilt «stark». inKilo: Gewicht statt Sätze anschreiben.
+export function zeigeMuskelbild(ort, daten, { grenze = 6, leer = 'Hier sind noch keine Sätze.', inKilo = false } = {}) {
   const z = ort.muskelbild ??= baue(ort);
-  Object.assign(z, { daten, grenze, leer });
+  Object.assign(z, { daten, grenze, leer, inKilo });
   if (!(z.wahl in daten)) z.wahl = Object.keys(daten).at(-1);
   zeichne(z);
 }
@@ -76,13 +80,14 @@ async function zeichne(z) {
   const namen = Object.keys(z.daten);
   z.umschalter.hidden = namen.length < 2;
   z.umschalter.replaceChildren(...namen.map((n) => neu('button', { 'aria-pressed': String(n === z.wahl), onclick: () => { z.wahl = n; zeichne(z); } }, n)));
-  const { teile, gruppen } = zaehleMuskeln(z.daten[z.wahl], uebungMit);
-  const eintraege = Object.entries(gruppen).sort(([, a], [, b]) => b - a);
+  const summe = zaehleMuskeln(z.daten[z.wahl], uebungMit);
+  const { teile, gruppen, kilo } = summe;
+  const eintraege = z.inKilo ? nachGewicht(summe).map((g) => [g, gruppen[g]]) : Object.entries(gruppen).sort(([, a], [, b]) => b - a);
   z.liste.replaceChildren(...(eintraege.length ? eintraege.map(([g, n]) => {
     const staerke = staerkeVon(n, z.grenze);
     const punkt = neu('i');
     punkt.style.background = toene(MUSKELN[g].farbe, staerke);
-    return neu('li', {}, punkt, neu('span', { class: 'name' }, MUSKELN[g].name), neu('small', {}, `${saetzeText(n)}, ${WORTE[staerke]}`));
+    return neu('li', {}, punkt, neu('span', { class: 'name' }, MUSKELN[g].name), neu('small', {}, z.inKilo ? kiloText(kilo[g]) : `${saetzeText(n)}, ${WORTE[staerke]}`));
   }) : [neu('li', { class: 'hinweis' }, z.leer)]));
   const staerken = staerkenAus(teile, z.grenze);
   try {

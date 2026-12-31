@@ -14,7 +14,6 @@ const PUNKTE = [
   { brust: [0.65, 0.215], schultern: [0.76, 0.2], bizeps: [0.79, 0.28], unterarme: [0.88, 0.385], bauch: [0.6, 0.35], vorne: [0.69, 0.58], waden: [0.72, 0.8] },
   { ruecken: [0.63, 0.27], schultern: [0.77, 0.2], trizeps: [0.82, 0.29], unterarme: [0.9, 0.39], gesaess: [0.6, 0.455], hinten: [0.62, 0.62], waden: [0.66, 0.78] },
 ];
-const KURZ = { bauch: 'Bauch', vorne: 'Beine vorne', hinten: 'Beine hinten' };
 let gewaehlt = null; // 0 vorne, 1 hinten, null: die Seite mit mehr Sätzen
 
 function zeigeNaechstes() {
@@ -87,7 +86,7 @@ function zeigeWoche() {
     neu('ol', { class: 'woche' }, tage.map(tagZeile)),
     setze(figurBild(seite, staerken, `Figur von ${namen[seite]} mit den Muskeln dieser Woche`), { left: x0, top: y0, width: b, height: h }),
     linien,
-    ...gezeigt.map((e, i) => setze(neu('p', { class: 'marke' }, neu('strong', {}, KURZ[e.g] ?? MUSKELN[e.g].name), saetzeText(e.n)), { left: rechts, top: oben[i] })),
+    ...gezeigt.map((e, i) => setze(neu('p', { class: 'marke' }, neu('strong', {}, MUSKELN[e.g].kurz ?? MUSKELN[e.g].name), saetzeText(e.n)), { left: rechts, top: oben[i] })),
     ...(Object.keys(gruppen).length ? [] : [setze(neu('p', { class: 'marke' }, 'Was du trainierst, wird hier farbig.'), { left: rechts, top: 60 })]),
     setze(neu('button', { class: 'drehen', 'aria-label': `Figur von ${namen[1 - seite]} zeigen`, onclick: () => { gewaehlt = 1 - seite; zeigeWoche(); document.querySelector('.drehen').focus({ preventScroll: true }); } },
       figurBild(1 - seite, staerken, ''), neu('span', {}, seite ? 'Vorne' : 'Hinten')), { left: rechts }));

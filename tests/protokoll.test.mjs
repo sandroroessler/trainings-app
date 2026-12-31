@@ -273,7 +273,7 @@ test('Nachträglich ändern, nachtragen und Training verschieben', () => {
 
 test('Muskelübersicht zählt Hauptmuskeln ganz und Hilfsmuskeln halb, ohne Aufwärmsätze', () => {
   const s = [{ uebungId: 'liegestuetz' }, { uebungId: 'liegestuetz' }, { uebungId: 'liegestuetz', art: 'aufwaermen' }];
-  assert.deepEqual(alsListe(s), [{ uebungId: 'liegestuetz', saetze: 2 }]);
+  assert.deepEqual(alsListe(s).map(({ uebungId, saetze }) => ({ uebungId, saetze })), [{ uebungId: 'liegestuetz', saetze: 2 }]);
   const { teile, gruppen } = zaehleMuskeln(alsListe(s), uebungMit);
   assert.equal(teile.brust, 2);
   assert.equal(gruppen.brust, 2);
@@ -435,4 +435,14 @@ test('Beispiel: zwei Monate, nichts in der Zukunft, kein Obsidian-Ziel', () => {
     assert.deepEqual(zeiten, [...zeiten].sort());
     if (jetzt.getDay() !== 1 || jetzt.getHours() >= 2) assert.ok(d.saetze.some((s) => s.datum >= p.wochenbeginn(p.lokalesDatum(jetzt))), 'laufende Woche nicht leer');
   }
+});
+
+test('Bewegtes Gewicht pro Muskel: Hilfsmuskeln halb, Zeit und Aufwärmen gar nicht', () => {
+  const teil = (t) => [{ figurTeile: [t] }];
+  const uebungen = { druecken: { muskeln: { haupt: teil('brust'), unterstuetzend: teil('trizeps') } }, stuetz: { muskeln: { haupt: teil('bauch'), unterstuetzend: [] } } };
+  const s = (uebungId, gewicht, wiederholungen, mehr) => ({ uebungId, gewicht, wiederholungen, messung: 'gewicht', ...mehr });
+  const liste = alsListe([s('druecken', 20, 10), s('druecken', 22.5, 8), s('druecken', 10, 10, { art: 'aufwaermen' }), s('stuetz', 5, 60, { messung: 'zeit' })]);
+  assert.deepEqual(zaehleMuskeln(liste, (id) => uebungen[id]).kilo, { brust: 380, trizeps: 190, bauch: 0 });
+  // Geplante Sätze haben kein Gewicht
+  assert.deepEqual(zaehleMuskeln([{ uebungId: 'druecken', saetze: 3 }], (id) => uebungen[id]).kilo, { brust: 0, trizeps: 0 });
 });

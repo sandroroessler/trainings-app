@@ -35,8 +35,9 @@ function zeigeMuskeln(saetze) {
   const grenze = raum === 'Woche' ? 10 : 40;
   const leer = 'In dieser Zeit hast du keine Sätze eingetragen.';
   zeigeKurzbild($('muskel-kurz'), liste, grenze, leer);
+  $('muskel-hinweis').hidden = !liste.length;
   // Die drehbare Figur erst laden, wenn man sie sehen will
-  const drehbar = () => { if ($('muskel-alle').open) zeigeMuskelbild($('analyse-muskeln'), { Gemacht: liste }, { grenze, leer }); };
+  const drehbar = () => { if ($('muskel-alle').open) zeigeMuskelbild($('analyse-muskeln'), { Gemacht: liste }, { grenze, leer, inKilo: true }); };
   $('muskel-alle').ontoggle = drehbar;
   drehbar();
 }

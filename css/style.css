@@ -400,6 +400,7 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .kurzbild .figurbild { width: 60px; height: 150px; }
 .kurzbild .muskeln { flex: 1; min-width: 0; font-size: .94rem; }
 .kurzbild small { white-space: nowrap; }
+#muskel-hinweis { margin: 0 0 12px; }
 #muskel-alle { margin-bottom: -10px; border-top: 1px solid var(--linie); }
 #muskel-alle[open] { margin-bottom: 0; }
 .diagramm svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
@@ -477,6 +478,9 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   .beispiel { font-size: .8rem; }
   .start-training h1 { font-size: 1.7rem; }
   .kurzbild { gap: 12px; }
+  .kurzbild .muskeln { font-size: .82rem; }
+  .kurzbild .muskeln li { gap: 7px; }
+  .kurzbild small { font-size: .78rem; }
   .kurzbild .figurbild { width: 48px; height: 120px; }
   .satz-streifen li { flex-basis: 92px; }
   .steuerung { padding-left: 14px; }
