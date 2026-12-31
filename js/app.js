@@ -133,6 +133,7 @@ async function start() {
     else if (aktuell.ansicht !== 'mehr') mitFokus(() => ANSICHTEN[aktuell.ansicht].zeige(aktuell.id));
   };
   document.addEventListener('daten-geaendert', frische);
+  document.addEventListener('design-geaendert', frische);
   document.addEventListener('visibilitychange', () => { haltWach(Boolean(zustand.daten.training)); if (!document.hidden) frische(); });
   addEventListener('hashchange', () => wechsle());
   history.scrollRestoration = 'manual';

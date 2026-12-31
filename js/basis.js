@@ -54,6 +54,7 @@ export function setzeDesign() {
   const { design } = zustand.daten.einstellungen;
   document.documentElement.dataset.design = design === 'auto' ? (dunkelGewuenscht.matches ? 'dunkel' : 'hell') : design;
   faerbeLeiste();
+  document.dispatchEvent(new Event('design-geaendert'));
 }
 // Die Leiste mit Uhrzeit und Akku bekommt dieselbe Farbe wie der obere Rand der Seite
 export function faerbeLeiste() {

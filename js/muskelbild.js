@@ -28,9 +28,10 @@ async function fotografiere(schluessel, staerken) {
 
 // seite: 0 vorne, 1 hinten. Zuerst erscheint die graue Figur, die farbige folgt, sobald sie gezeichnet ist.
 export function figurBild(seite, staerken, text) {
-  const grau = neu('img', { ...GROESSE, class: 'figurbild', src: `data/figur/ruhe-${seite ? 'hinten' : 'vorne'}.webp`, alt: text });
+  const { design } = document.documentElement.dataset;
+  const grau = neu('img', { ...GROESSE, class: 'figurbild', src: `data/figur/ruhe-${seite ? 'hinten' : 'vorne'}${design === 'dunkel' ? '-dunkel' : ''}.webp`, alt: text });
   if (!Object.keys(staerken).length) return grau;
-  const schluessel = JSON.stringify(Object.entries(staerken).sort());
+  const schluessel = design + JSON.stringify(Object.entries(staerken).sort());
   const farbig = (fertig) => {
     const e = neu('canvas', { ...GROESSE, class: 'figurbild', role: 'img', 'aria-label': text });
     if (!text) e.setAttribute('aria-hidden', 'true');

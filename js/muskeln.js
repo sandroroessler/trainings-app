@@ -1,23 +1,24 @@
 // Jede Muskelgruppe hat überall in der App ihre feste Farbe.
+// Bewusst gedeckt, damit sie zum neutralen Rest passen.
 // «teile» sind die Bereiche der 3D-Figur, die dazugehören.
 export const MUSKELN = {
-  brust: { name: 'Brust', farbe: '#d8322b', teile: ['brust'] },
-  ruecken: { name: 'Rücken', farbe: '#2b62d4', teile: ['trapez', 'latissimus', 'ruecken_unten'] },
-  schultern: { name: 'Schultern', farbe: '#f07d14', teile: ['schultern'] },
-  bizeps: { name: 'Bizeps', farbe: '#8445c9', teile: ['bizeps'] },
-  trizeps: { name: 'Trizeps', farbe: '#e9559f', teile: ['trizeps'] },
-  unterarme: { name: 'Unterarme', farbe: '#1fbcb2', teile: ['unterarme'] },
-  bauch: { name: 'Bauch und Rumpf', kurz: 'Bauch', farbe: '#ecc516', teile: ['bauch', 'schraege'] },
-  gesaess: { name: 'Gesäss', farbe: '#8d5a33', teile: ['gesaess'] },
-  vorne: { name: 'Oberschenkel vorne', kurz: 'Beine vorne', farbe: '#3da63a', teile: ['quadrizeps'] },
-  hinten: { name: 'Oberschenkel hinten', kurz: 'Beine hinten', farbe: '#12798a', teile: ['beinbeuger', 'adduktoren'] },
-  waden: { name: 'Waden', farbe: '#8f931f', teile: ['waden', 'schienbein'] },
+  brust: { name: 'Brust', farbe: '#c0625a', teile: ['brust'] },
+  ruecken: { name: 'Rücken', farbe: '#5f7cb0', teile: ['trapez', 'latissimus', 'ruecken_unten'] },
+  schultern: { name: 'Schultern', farbe: '#cf955c', teile: ['schultern'] },
+  bizeps: { name: 'Bizeps', farbe: '#8a75a8', teile: ['bizeps'] },
+  trizeps: { name: 'Trizeps', farbe: '#ba7f97', teile: ['trizeps'] },
+  unterarme: { name: 'Unterarme', farbe: '#5fa19c', teile: ['unterarme'] },
+  bauch: { name: 'Bauch und Rumpf', kurz: 'Bauch', farbe: '#c4a855', teile: ['bauch', 'schraege'] },
+  gesaess: { name: 'Gesäss', farbe: '#96735a', teile: ['gesaess'] },
+  vorne: { name: 'Oberschenkel vorne', kurz: 'Beine vorne', farbe: '#6b9a6d', teile: ['quadrizeps'] },
+  hinten: { name: 'Oberschenkel hinten', kurz: 'Beine hinten', farbe: '#4f828d', teile: ['beinbeuger', 'adduktoren'] },
+  waden: { name: 'Waden', farbe: '#989a5c', teile: ['waden', 'schienbein'] },
 };
 
 const zuTeil = new Map(Object.values(MUSKELN).flatMap((m) => m.teile.map((t) => [t, m.farbe])));
 
 // Stark beansprucht dunkel, mittel normal, wenig hell
-const MISCHUNG = { stark: ['#000000', 0.3], mittel: ['#000000', 0], wenig: ['#ffffff', 0.5] };
+const MISCHUNG = { stark: ['#000000', 0.16], mittel: ['#ffffff', 0], wenig: ['#ffffff', 0.45] };
 const kanaele = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 export function toene(farbe, staerke) {
