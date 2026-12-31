@@ -6,6 +6,7 @@ import { laden, speichern } from '../js/speicher.js';
 import * as m from '../js/modell.js';
 import { offeneTermine, uebliche, googleAdresse, kalenderDatei } from '../js/termine.js';
 import { beispielDaten } from '../js/beispiel.js';
+import { ANFANG, packe, entpacke } from '../js/uebernahme.js';
 import * as a from '../js/aufwaermen.js';
 import { MUSKELN, teilFarbe, toene, alsListe, zaehleMuskeln, staerkeVon } from '../js/muskeln.js';
 
@@ -481,4 +482,18 @@ test('Sicherung nimmt geplante Trainings mit, alte Sicherungen gehen weiter', ()
   assert.equal(p.fuehreZusammen(r.daten, s).anderes, 0);
   const { termine, ...alt } = m.leer();
   assert.deepEqual(p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify(alt))).daten.termine, []);
+});
+
+test('Persönlicher Link: bringt Workouts, Termine und Geräte, nichts doppelt und nichts weg', async () => {
+  const plan = { version: 2, saetze: [], workouts: [{ id: 'plan-a', name: 'Übung «A»', uebungen: [{ id: 'a1', uebungId: 'crunch', pause: 60, saetze: [{ art: 'normal' }, { art: 'normal' }] }] }],
+    termine: [{ id: 'plan-t1', workoutId: 'plan-a', name: 'Übung «A»', datum: '2030-01-02', zeit: '19:00', minuten: 60 }], einstellungen: { geraete: ['langhantel', 'rakete'] } };
+  const link = `https://beispiel.ch/app/${ANFANG}${await packe(plan)}`;
+  assert.match(link, /^[\w:/.#-]+$/, 'nichts, was ein Link nicht verträgt');
+  for (const x of [link, link.split(ANFANG)[1], ` ${link.slice(0, 40)}\n${link.slice(40)} `, `<${link}>`]) assert.deepEqual(JSON.parse(await entpacke(x)), plan);
+  const r = p.fuehreZusammen(m.leer(), p.leseSicherung(await entpacke(link)));
+  assert.deepEqual([r.neueWorkouts, r.neueTermine, r.daten.termine.length], [1, 1, 1]);
+  assert.deepEqual(r.daten.einstellungen.geraete, [...m.leer().einstellungen.geraete, 'langhantel']);
+  const nochmals = p.fuehreZusammen(r.daten, p.leseSicherung(await entpacke(link)));
+  assert.deepEqual([nochmals.neueWorkouts, nochmals.neueTermine, nochmals.anderes], [0, 0, 0]);
+  for (const x of ['', 'hallo', 'https://beispiel.ch', `${ANFANG}${'A'.repeat(50)}`]) await assert.rejects(entpacke(x), x);
 });

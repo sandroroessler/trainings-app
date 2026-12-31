@@ -11,7 +11,13 @@ export const zustand = { daten: laden(), uebungen: [], aufwaermen: [] };
 const BEISPIEL = 'trainings-app.beispiel';
 // Die Adresse …/#/beispiel öffnet es direkt, ausser ein echtes Training läuft.
 const perAdresse = location.hash === '#/beispiel';
-export const imBeispiel = sessionStorage.getItem(BEISPIEL) === '1' || (perAdresse && !zustand.daten.training);
+// Die Adresse …/?beispiel zeigt immer das Beispiel, auch nach dem Neuladen und vom Home-Bildschirm aus. Zum Weitergeben gedacht.
+export const nurBeispiel = new URLSearchParams(location.search).has('beispiel');
+if (nurBeispiel) {
+  document.querySelector('link[rel="manifest"]').href = 'manifest-beispiel.webmanifest';
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Stemmo Beispiel';
+}
+export const imBeispiel = nurBeispiel || sessionStorage.getItem(BEISPIEL) === '1' || (perAdresse && !zustand.daten.training);
 sessionStorage.removeItem(BEISPIEL);
 if (perAdresse) history.replaceState(null, '', '#/start');
 export function wechsleBeispiel(an) {

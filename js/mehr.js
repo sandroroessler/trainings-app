@@ -1,6 +1,7 @@
 // Einstellungen, Sicherung und Offline-Betrieb
 import * as p from './protokoll.js';
 import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel, zeigeFehler } from './basis.js';
+import { entpacke } from './uebernahme.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
@@ -22,24 +23,39 @@ async function exportiere() {
   if (await teileDatei(datei)) melde('Sicherung erstellt');
 }
 
+const zaehle = (n, eins, viele) => n > 0 && (n === 1 ? `1 ${eins}` : `${n} ${viele}`);
+
 async function lies(datei) {
-  let sicherung;
   try {
     if (datei.size > 20e6) throw new Error('zu gross');
-    sicherung = p.leseSicherung(await datei.text());
+    uebernimm(await datei.text());
   } catch {
     $('import-ergebnis').textContent = 'Diese Datei ist keine Sicherung dieser App. Es wurde nichts geändert.';
-    return;
   }
-  const neuStand = p.fuehreZusammen(zustand.daten, sicherung);
-  const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neueWorkouts === 1 ? '1 neues Workout' : `${neuStand.neueWorkouts} neue Workouts`}${neuStand.neuesEssen ? `, dazu Essen: ${neuStand.neuesEssen === 1 ? '1 Eintrag' : `${neuStand.neuesEssen} Einträge`}` : ''}`;
-  if (!neuStand.neueSaetze && !neuStand.neueWorkouts && !neuStand.neueTrainings && !neuStand.anderes) {
-    $('import-ergebnis').textContent = 'Alles aus dieser Sicherung ist schon in der App.';
-    return;
-  }
-  if (!confirm(`${anzahl} gefunden. Hinzufügen? Deine vorhandenen Einträge bleiben unverändert.`)) return;
-  if (aendere(() => neuStand.daten)) {
-    $('import-ergebnis').textContent = `${anzahl} hinzugefügt.${sicherung.uebersprungen ? ` ${sicherung.uebersprungen} unlesbare Einträge wurden ausgelassen.` : ''}`;
+}
+
+// Ergänzt, was in der App noch fehlt. Wirft einen Fehler, wenn der Text keine Sicherung ist.
+function uebernimm(text) {
+  const sicherung = p.leseSicherung(text);
+  const n = p.fuehreZusammen(zustand.daten, sicherung);
+  const zeige = (t) => { $('import-ergebnis').textContent = t; melde(t); };
+  if (!n.neueSaetze && !n.neueWorkouts && !n.neueTrainings && !n.anderes) { zeige('Alles daraus ist schon in der App.'); return; }
+  const teile = [zaehle(n.neueSaetze, 'Satz', 'Sätze'), zaehle(n.neueWorkouts, 'Workout', 'Workouts'), zaehle(n.neueTermine, 'geplantes Training', 'geplante Trainings'), zaehle(n.neuesEssen, 'Eintrag beim Essen', 'Einträge beim Essen')].filter(Boolean);
+  const was = teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile.at(-1)}` : teile[0] ?? 'Weitere Einträge';
+  if (!confirm(`Neu gefunden: ${was}. Hinzufügen? Deine vorhandenen Einträge bleiben unverändert.`)) return;
+  if (!aendere(() => n.daten)) return;
+  zeigeMehr();
+  zeige(`Hinzugefügt: ${was}.${sicherung.uebersprungen ? ` ${sicherung.uebersprungen} unlesbare Einträge wurden ausgelassen.` : ''}`);
+}
+
+export async function uebernimmLink(link) {
+  if (imBeispiel) { melde('Im Beispiel geht das nicht. Beende es zuerst.'); return false; }
+  try {
+    uebernimm(await entpacke(link));
+    return true;
+  } catch {
+    melde('Dieser Link lässt sich nicht lesen. Kopiere ihn nochmals ganz.');
+    return false;
   }
 }
 
@@ -51,6 +67,10 @@ export function richteMehrEin() {
     const [datei] = e.target.files;
     if (datei) await lies(datei);
     e.target.value = '';
+  });
+  $('link-formular').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if ($('link-text').value.trim() && await uebernimmLink($('link-text').value)) $('link-text').value = '';
   });
   $('pause-dauer').addEventListener('change', (e) => {
     if (aendere((d) => { d.einstellungen.pauseSekunden = Number(e.target.value); })) melde('Pausendauer gespeichert');

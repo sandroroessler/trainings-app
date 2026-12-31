@@ -1,13 +1,14 @@
 // Start der App und Wechsel zwischen den Ansichten
-import { $, aendere, melde, zustand, faerbeLeiste, uebungMit, imBeispiel, wechsleBeispiel } from './basis.js';
+import { $, aendere, melde, zustand, faerbeLeiste, uebungMit, imBeispiel, nurBeispiel, wechsleBeispiel } from './basis.js';
 import { schliesseAb } from './modell.js';
 import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin } from './uebungen.js';
 import { zeigeWorkouts, zeigeWorkout, neuesWorkout } from './workouts.js';
 import { zeigeTraining, zeigeBericht, richteTrainingEin, haltWach } from './training.js';
+import { ANFANG } from './uebernahme.js';
 import { beispielDaten } from './beispiel.js';
 import { zeigeStart, richteStartEin } from './start.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
-import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
+import { zeigeMehr, richteMehrEin, richteOfflineEin, uebernimmLink } from './mehr.js';
 import { richtePlanenEin } from './planen.js';
 import { baueKatalog } from './katalog.js';
 import { richteEigeneEin } from './eigene.js';
@@ -88,6 +89,8 @@ function richteFokusEin() {
 
 const auftakt = beginneAuftakt();
 
+let danach = null; // was erst nach dem Auftakt kommen soll
+
 async function start() {
   try {
     const lade = async (datei) => {
@@ -111,14 +114,19 @@ async function start() {
     const beende = () => { if (!eigeneSaetze() || confirm('Du hast im Beispiel Sätze eingetragen. Beim Beenden gehen sie verloren. Trotzdem beenden?')) wechsleBeispiel(false); };
     for (const id of ['beispiel-ende', 'beispiel-knopf']) $(id).addEventListener('click', beende);
     $('beispiel-knopf').textContent = 'Beispiel beenden';
+    if (nurBeispiel) {
+      for (const id of ['beispiel-ende', 'beispiel-knopf']) $(id).hidden = true;
+      document.querySelector('#beispiel-bereich .hinweis').textContent = 'Diese Adresse zeigt immer nur erfundene Trainings. Nichts wird gespeichert.';
+    }
     let weg = 0;
     document.addEventListener('visibilitychange', () => {
+      if (nurBeispiel) return;
       if (document.hidden) weg = Date.now();
       else if (Date.now() - weg > 10 * 60e3 && !eigeneSaetze()) wechsleBeispiel(false);
     });
   }
   // Aus einem Link, während die App schon offen ist
-  addEventListener('hashchange', () => { if (location.hash === '#/beispiel') location.reload(); });
+  addEventListener('hashchange', () => { if (location.hash === '#/beispiel' || location.hash.startsWith(ANFANG)) location.reload(); });
   // Ein vergessenes Training nach 12 Stunden abschliessen. Eingetragene Sätze bleiben erhalten.
   const { training } = zustand.daten;
   if (training && Date.now() - Date.parse(training.start) > 12 * 3600e3) aendere((d) => { schliesseAb(d); });
@@ -144,8 +152,12 @@ async function start() {
   document.addEventListener('visibilitychange', () => { haltWach(Boolean(zustand.daten.training)); if (!document.hidden) frische(); });
   addEventListener('hashchange', () => wechsle());
   history.scrollRestoration = 'manual';
+  // Persönlicher Link: erst die Startseite zeigen, dann nachfragen
+  const link = location.hash.startsWith(ANFANG) ? location.hash : null;
+  if (link) history.replaceState(null, '', '#/start');
   wechsle(true);
   richteOfflineEin();
+  if (link) danach = () => uebernimmLink(link);
 }
 
-start().catch((fehler) => { console.error(fehler); melde('Etwas ist schiefgelaufen. Öffne die App nochmals.'); }).finally(auftakt.beende);
+start().catch((fehler) => { console.error(fehler); melde('Etwas ist schiefgelaufen. Öffne die App nochmals.'); }).finally(auftakt.beende).then(() => danach?.());

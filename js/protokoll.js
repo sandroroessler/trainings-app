@@ -193,7 +193,8 @@ export function leseSicherung(text) {
   const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '',
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))),
-    ernaehrung: leseErnaehrung(e.ernaehrung) };
+    ernaehrung: leseErnaehrung(e.ernaehrung),
+    geraete: Array.isArray(e.geraete) ? e.geraete.filter((x) => Object.hasOwn(GERAETE, x)) : [] };
   return { ...leseEssen(roh), saetze, workouts, trainings, termine, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
@@ -214,12 +215,15 @@ export function fuehreZusammen(daten, sicherung) {
   const favoriten = sicherung.favoriten.filter((x) => !daten.favoriten.includes(x));
   const { vault, notiz, geprueft = [], aufwaermTausch = {}, ernaehrung } = daten.einstellungen;
   const dazu = sicherung.einstellungen;
+  // Angekreuzte Geräte kommen dazu, es fällt keines weg
+  const geraete = dazu.geraete.filter((x) => !(daten.einstellungen.geraete ?? []).includes(x));
   return {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: termine.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length,
+    anderes: termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length,
     neuesEssen: essen.length,
+    neueTermine: termine.length,
     daten: {
       ...daten,
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
@@ -232,7 +236,7 @@ export function fuehreZusammen(daten, sicherung) {
       essen: [...daten.essen, ...essen].sort((a, b) => a.datum.localeCompare(b.datum)),
       lebensmittel: [...daten.lebensmittel, ...lebensmittel],
       mahlzeiten: [...daten.mahlzeiten, ...mahlzeiten],
-      einstellungen: { ...daten.einstellungen, vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
+      einstellungen: { ...daten.einstellungen, ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
         ernaehrung: { ziel: ernaehrung?.ziel ?? dazu.ernaehrung.ziel, angaben: ernaehrung?.angaben ?? dazu.ernaehrung.angaben } },
     },
   };
