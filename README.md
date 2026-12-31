@@ -9,6 +9,7 @@ Kleine Trainings-App fürs iPhone: 739 Übungen, davon 698 mit 3D-Ablauf, Starts
 - **Geräte in 3D:** jedes einmal in `js/geraete.js`, in echten Massen.
 - **Name und Symbol:** Die App heisst Stemmo. Das Symbol steht in `icons/symbol.svg`, die drei PNG daneben sind daraus gemacht. Speicher und Zwischenspeicher heissen weiter `trainings-app…`, sonst wären die Einträge auf dem Gerät weg.
 - **Aussehen:** alle Farben für Hell und Dunkel stehen am Anfang von `css/style.css`. Die Oberfläche ist neutral, von Weiss bis Hellschwarz. Bunt sind nur die Muskeln (`js/muskeln.js`). Wie die Figur im Hellen und im Dunkeln wirkt, steht unter `AUSSEHEN` in `js/figur.js`. Dazu gehören die vier Standbilder `data/figur/ruhe-….webp`. Die App folgt der Einstellung des iPhones, ausser in den Einstellungen ist etwas anderes gewählt.
+- **Auftakt:** Die Bewegung beim Öffnen steht in `css/style.css` unter «Auftakt», wann sie läuft in `js/auftakt.js`.
 - **Seiten:** `js/start.js` ist die Startseite. `js/verlauf.js` und `js/analyse.js` bilden zusammen die Seite Verlauf.
 - **Planen:** `js/termine.js` und `js/planen.js`. Geplante Trainings bleiben auf dem Gerät. Erst der Knopf «In Google Kalender eintragen» öffnet bei Google einen ausgefüllten Termin mit Name, Datum und Uhrzeit.
 - **Beispiel:** `js/beispiel.js` erfindet zwei Monate Training. In den Einstellungen oder über `#/beispiel` einschaltbar, wird nie gespeichert und nie gesendet.

@@ -47,7 +47,7 @@
 }
 /* Bevor die App geladen ist, soll es im Dunkeln nicht hell aufblitzen */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-design]) { --grund: #0f0f10; --seite: #131314; --leiste: #222225; --leise: #a2a2a7; --linie: #303033; color-scheme: dark; }
+  :root:not([data-design]) { --grund: #0f0f10; --seite: #131314; --text: #f4f4f2; --leiste: #222225; --leise: #a2a2a7; --linie: #303033; color-scheme: dark; }
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -500,6 +500,26 @@ body[data-seite="uebung"]::after { display: none; }
 
 /* iPad: Platz für ganze Workout-Namen */
 @media (min-width: 500px) { .woche { width: 142px; } }
+
+/* Auftakt beim Öffnen, zusammen gut eineinhalb Sekunden. js/auftakt.js setzt «fertig», sobald die App bereit ist. */
+.auftakt { position: fixed; z-index: 10; inset: 0; display: grid; place-content: center; justify-items: center; background: var(--seite); color: var(--text); animation: auftakt-notfalls .3s 6s forwards; }
+.auftakt.fertig { pointer-events: none; animation: auftakt-weg .32s cubic-bezier(.4, 0, 1, 1) forwards; }
+.auftakt svg { width: min(52vw, 230px); height: auto; overflow: visible; stroke: none; fill: currentColor; animation: auftakt-da .2s both; }
+.auftakt :is(.beine, .arme) { fill: none; stroke: #cf955c; stroke-width: 34; }
+.auftakt .beine { stroke: #6b9a6d; }
+.auftakt .rumpf { fill: #c0625a; stroke: #c0625a; stroke-width: 30; }
+.auftakt .arme path { stroke-dasharray: 100 200; animation: auftakt-arme .55s .28s cubic-bezier(.2, .9, .25, 1) both; }
+.auftakt .hantel { animation: auftakt-hantel .55s .28s cubic-bezier(.2, .9, .25, 1) both; }
+.auftakt .koerper { animation: auftakt-koerper .75s .1s both; }
+.auftakt p { margin-top: 6px; font-size: 2.3rem; font-weight: 600; letter-spacing: -.04em; animation: auftakt-name .45s .62s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes auftakt-da { from { opacity: 0; } }
+@keyframes auftakt-hantel { from { transform: translateY(66px); } }
+@keyframes auftakt-arme { from { stroke-dashoffset: 57; } }
+@keyframes auftakt-koerper { 0% { transform: none; } 24% { transform: translateY(12px); animation-timing-function: cubic-bezier(.2, .9, .25, 1); } 100% { transform: none; } }
+@keyframes auftakt-name { from { opacity: 0; transform: translateY(14px); } }
+@keyframes auftakt-weg { to { opacity: 0; transform: scale(1.06); } }
+@keyframes auftakt-notfalls { to { opacity: 0; visibility: hidden; } } /* falls das Programm nicht startet */
+@media (prefers-reduced-motion: reduce) { .auftakt { display: none; } }
 
 /* Kleine iPhones */
 @media (max-width: 359px) {
