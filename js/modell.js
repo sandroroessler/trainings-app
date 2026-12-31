@@ -15,8 +15,11 @@ export const leer = () => ({
   workouts: [],
   trainings: [],
   training: null,
-  einstellungen: { vault: '', notiz: '', pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [] },
+  einstellungen: { vault: '', notiz: '', pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [], ernaehrung: { ziel: null, angaben: null } },
   termine: [], // geplante Trainings, siehe termine.js
+  essen: [], // was gegessen wurde, siehe ernaehrung.js
+  lebensmittel: [], // eigene und gescannte
+  mahlzeiten: [], // gespeicherte, zum schnellen Eintragen
   koerper: [], // [{ id, art, datum, wert }], Arten in koerper.js
   favoriten: [],
   eigeneUebungen: [],

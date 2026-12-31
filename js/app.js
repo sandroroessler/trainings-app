@@ -12,6 +12,7 @@ import { richtePlanenEin } from './planen.js';
 import { baueKatalog } from './katalog.js';
 import { richteEigeneEin } from './eigene.js';
 import { richteTimerEin } from './timer.js';
+import { zeigeEssen, richteEssenEin } from './essen.js';
 import { beginneAuftakt } from './auftakt.js';
 import { zeigeKoerper, richteKoerperEin } from './koerper.js';
 
@@ -24,6 +25,7 @@ const ANSICHTEN = {
   bericht: { zeige: zeigeBericht, reiter: 'verlauf' },
   uebungen: { zeige: zeigeListe, reiter: 'uebungen' },
   uebung: { zeige: zeigeUebung, reiter: 'uebungen' },
+  essen: { zeige: zeigeEssen, reiter: 'essen' },
   verlauf: { zeige: zeigeVerlauf, reiter: 'verlauf' },
   mehr: { zeige: zeigeMehr, reiter: 'start' },
   koerper: { zeige: zeigeKoerper, reiter: 'start' },
@@ -52,7 +54,7 @@ function wechsle(erstes = false) {
     else a.removeAttribute('aria-current');
   }
   // In Listen dort weitermachen, wo man war. Alles andere beginnt oben.
-  scrollTo(0, ['uebungen', 'training', 'verlauf'].includes(ansicht) ? rollstand[ansicht] ?? 0 : 0);
+  scrollTo(0, ['uebungen', 'training', 'verlauf', 'essen'].includes(ansicht) ? rollstand[ansicht] ?? 0 : 0);
   if (!erstes) document.querySelector(`[data-ansicht="${ansicht}"] h1`).focus({ preventScroll: true });
 }
 
@@ -131,6 +133,7 @@ async function start() {
   richteTimerEin();
   richteKoerperEin();
   richteEigeneEin();
+  richteEssenEin();
   richteFokusEin();
   const frische = () => {
     if (aktuell.ansicht === 'uebung') mitFokus(zeigeSaetze);

@@ -370,7 +370,7 @@ test('Sicherung einlesen ergänzt und überschreibt nie', () => {
   const voll = JSON.stringify(r.daten);
   const nochmals = p.fuehreZusammen(m.leer(), p.leseSicherung(voll)).daten;
   assert.deepEqual(nochmals.workouts, r.daten.workouts, 'neue Sicherung geht verlustfrei hin und zurück');
-  assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60, geprueft: [], aufwaermTausch: {} });
+  assert.deepEqual(r.daten.einstellungen, { vault: 'A', notiz: 'N', pauseSekunden: 60, geprueft: [], aufwaermTausch: {}, ernaehrung: { ziel: null, angaben: null } });
   for (const x of ['kein json', '{}', '{"version":3,"saetze":[]}', 'null']) assert.throws(() => p.leseSicherung(x), x);
 });
 
