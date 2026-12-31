@@ -1,6 +1,6 @@
 // Eigene Übungen anlegen, ändern und löschen
 import { neueId } from './modell.js';
-import { $, neu, aendere, melde, zustand, gehe } from './basis.js';
+import { $, neu, aendere, melde, zustand, gehe, zeigeFehler } from './basis.js';
 import { ARTEN, MESSUNGEN, geraetName } from './katalog.js';
 import { MUSKELN } from './muskeln.js';
 import { GERAETE } from './geraeteliste.js';
@@ -16,7 +16,7 @@ export function oeffneEigene(uebung) {
   $('eigene-titel').textContent = uebung ? 'Eigene Übung ändern' : 'Eigene Übung';
   for (const feld of ['name', 'art', 'geraet', 'messung', 'text']) $(`eigene-${feld}`).value = x[feld];
   for (const k of document.querySelectorAll('[data-gruppe]')) k.checked = x[k.dataset.gruppe].includes(k.value);
-  $('eigene-fehler').textContent = '';
+  zeigeFehler('eigene-fehler');
   $('eigene-loeschen').hidden = !uebung;
   $('eigene-blatt').showModal();
   $('eigene-blatt').scrollTop = 0;
@@ -35,7 +35,8 @@ export function richteEigeneEin() {
     const name = $('eigene-name').value.trim();
     const haupt = gewaehlte('haupt');
     if (!name || !haupt.length) {
-      $('eigene-fehler').textContent = name ? 'Kreuze mindestens einen Hauptmuskel an.' : 'Gib der Übung einen Namen.';
+      if (name) zeigeFehler('eigene-fehler', 'Kreuze mindestens einen Hauptmuskel an.');
+      else zeigeFehler('eigene-fehler', 'Gib der Übung einen Namen.', ['eigene-name']);
       return;
     }
     const x = { id: offen?.id ?? `eigene-${neueId()}`, name, art: $('eigene-art').value, geraet: $('eigene-geraet').value, messung: $('eigene-messung').value, haupt, neben: gewaehlte('neben').filter((g) => !haupt.includes(g)), text: $('eigene-text').value.trim() };
@@ -48,7 +49,7 @@ export function richteEigeneEin() {
   $('eigene-loeschen').addEventListener('click', () => {
     const { id, name } = offen;
     if (zustand.daten.training?.uebungen.some((e) => e.uebungId === id) || zustand.daten.workouts.some((w) => w.uebungen.some((e) => e.uebungId === id))) {
-      $('eigene-fehler').textContent = 'Diese Übung steckt noch in einem Workout oder im laufenden Training. Entferne sie zuerst dort.';
+      zeigeFehler('eigene-fehler', 'Diese Übung steckt noch in einem Workout oder im laufenden Training. Entferne sie zuerst dort.');
       return;
     }
     if (!confirm(`«${name}» löschen? Deine eingetragenen Sätze bleiben erhalten.`)) return;

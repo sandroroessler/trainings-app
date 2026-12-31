@@ -37,6 +37,7 @@ function zeige() {
     $('timer-zeit').textContent = zeit(rest);
     if (lauf.halbzeit && Date.now() >= lauf.mitte) {
       $('timer-text').textContent = `${lauf.text}: ${lauf.halbzeit}`;
+      $('timer-ansage').textContent = lauf.halbzeit;
       lauf.halbzeit = null;
       pieps();
     }
@@ -49,6 +50,7 @@ function zeige() {
   $('timer').hidden = false;
   $('timer-text').textContent = lauf.fertigText;
   $('timer-zeit').textContent = lauf.fertigZeit;
+  $('timer-ansage').textContent = `${lauf.fertigText}. ${lauf.fertigZeit}`;
   takt = setTimeout(verstecke, 6000);
   lauf.fertig?.();
 }
@@ -81,6 +83,7 @@ export function starteUhr({ sekunden, ...neu }) {
   $('timer').classList.remove('fertig');
   $('timer').hidden = false;
   $('timer-text').textContent = lauf.text;
+  $('timer-ansage').textContent = '';
   zeige();
   takt = setInterval(zeige, 250);
   // Bildschirm anlassen, solange die Zeit läuft, falls das Gerät es kann

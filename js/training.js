@@ -1,7 +1,7 @@
 // Das laufende Training auf einer Seite und die Zusammenfassung am Schluss
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, uebungsZeile, vorschaubild, richteZaehlerEin, setzeFelder, liesFelder } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, uebungsZeile, vorschaubild, richteZaehlerEin, setzeFelder, liesFelder, zeigeFehler } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { startePause, stoppeUhr } from './timer.js';
 import { aufwaermBlock, aufwaermenOffen, mitAufwaermen } from './aufwaermblock.js';
@@ -135,7 +135,7 @@ export function richteTrainingEin() {
     const notiz = $('blatt-notiz').value.trim();
     const { i, j, satz } = offen;
     const frei = i === undefined && { datum: $('blatt-datum').value, art: $('blatt-aufwaermen').checked ? 'aufwaermen' : 'normal' };
-    if (frei && (!frei.datum || frei.datum > heute())) { $('blatt-fehler').textContent = 'Wähle ein Datum bis heute.'; return; }
+    if (frei && (!frei.datum || frei.datum > heute())) { zeigeFehler('blatt-fehler', 'Wähle ein Datum bis heute.', ['blatt-datum']); return; }
     const u = uebungImBlatt();
     $('satz-blatt').close();
     if (satz) {
@@ -251,8 +251,10 @@ function speichereBericht(ev) {
   const name = $('bericht-feld-name').value.trim();
   const datum = $('bericht-feld-datum').value;
   const minuten = p.leseWiederholungen($('bericht-feld-dauer').value);
-  $('bericht-fehler').textContent = !name ? 'Gib einen Namen ein.' : !datum || datum > heute() ? 'Wähle ein Datum bis heute.' : !minuten ? 'Gib die Dauer in Minuten ein.' : '';
-  if ($('bericht-fehler').textContent) return;
+  if (!name) { zeigeFehler('bericht-fehler', 'Gib einen Namen ein.', ['bericht-feld-name']); return; }
+  if (!datum || datum > heute()) { zeigeFehler('bericht-fehler', 'Wähle ein Datum bis heute.', ['bericht-feld-datum']); return; }
+  if (!minuten) { zeigeFehler('bericht-fehler', 'Gib die Dauer in Minuten ein.', ['bericht-feld-dauer']); return; }
+  zeigeFehler('bericht-fehler');
   document.activeElement?.blur();
   if (aendere((d) => m.aendereTraining(d, berichtId, { name, datum, minuten }))) melde('Training geändert');
 }

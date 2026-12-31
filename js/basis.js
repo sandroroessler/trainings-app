@@ -97,6 +97,22 @@ export function uebungsZeile(u, inhalt, rechts) {
   return [vorschaubild(u), neu('span', { class: 'text' }, neu('strong', {}, u.name), neu('small', {}, inhalt ?? u.zusatz)), rechts ?? neu('span', { class: 'pfeil', 'aria-hidden': 'true' })];
 }
 
+// ---------- Fehler in Formularen
+
+// Zeigt die Meldung und markiert die betroffenen Felder. Ohne Text wird alles wieder normal.
+export function zeigeFehler(id, text = '', felder = []) {
+  $(id).textContent = text;
+  for (const f of $(id).closest('form').querySelectorAll('[aria-invalid]')) f.removeAttribute('aria-invalid');
+  for (const f of felder) {
+    $(f).setAttribute('aria-invalid', 'true');
+    $(f).setAttribute('aria-describedby', id);
+  }
+  // Bei Datum und Uhrzeit nicht hinspringen, sonst klappt das iPhone ungefragt die Auswahl auf
+  const erstes = felder[0] && $(felder[0]);
+  if (erstes && !['date', 'time'].includes(erstes.type)) erstes.focus();
+}
+document.addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));
+
 // ---------- Eingabe von Gewicht und Wiederholungen (Übungsseite und Eingabeblatt im Training)
 
 const ANZAHL = { zeit: 'Sekunden', minuten: 'Minuten' };
@@ -112,19 +128,19 @@ export function setzeFelder(vor, u, werte) {
   $(`${vor}band-feld`).hidden = !mitBand;
   const baender = [...new Set(['', ...zustand.daten.einstellungen.baender, werte.band ?? ''])];
   $(`${vor}band`).replaceChildren(...baender.map((b) => neu('option', { value: b, selected: b === (werte.band ?? '') }, b || 'ohne Angabe')));
-  $(`${vor}fehler`).textContent = '';
+  zeigeFehler(`${vor}fehler`);
 }
 
 export function liesFelder(vor, u) {
   const gewicht = leseGewicht($(`${vor}gewicht`).value);
   const wiederholungen = leseWiederholungen($(`${vor}wiederholungen`).value);
-  $(`${vor}fehler`).textContent = gewicht === null ? 'Gib das Gewicht als Zahl von 0 bis 500 ein, zum Beispiel 12,5.'
-    : wiederholungen === null ? `Gib die ${ANZAHL[u.messung] ?? 'Wiederholungen'} als ganze Zahl von 1 bis 999 ein.` : '';
   if (gewicht !== null && wiederholungen !== null) {
     const band = $(`${vor}band-feld`).hidden ? '' : $(`${vor}band`).value;
+    zeigeFehler(`${vor}fehler`);
     return { gewicht, wiederholungen, band: band || undefined };
   }
-  $(`${vor}${gewicht === null ? 'gewicht' : 'wiederholungen'}`).focus();
+  zeigeFehler(`${vor}fehler`, gewicht === null ? 'Gib das Gewicht als Zahl von 0 bis 500 ein, zum Beispiel 12,5.' : `Gib die ${ANZAHL[u.messung] ?? 'Wiederholungen'} als ganze Zahl von 1 bis 999 ein.`,
+    [gewicht === null && `${vor}gewicht`, wiederholungen === null && `${vor}wiederholungen`].filter(Boolean));
   return null;
 }
 
@@ -137,6 +153,7 @@ export function richteZaehlerEin(bereich, uebung) {
       const jetzt = (istGewicht ? leseGewicht : leseWiederholungen)(feld.value) ?? 0;
       const schritt = Number(knopf.dataset.richtung) * (istGewicht ? u.eingabe.gewichtSchritt : u.messung === 'zeit' ? 5 : 1);
       feld.value = formatiereZahl(Math.min(istGewicht ? 500 : 999, Math.max(istGewicht ? 0 : 1, Math.round((jetzt + schritt) * 100) / 100)));
+      feld.removeAttribute('aria-invalid');
     });
   }
 }

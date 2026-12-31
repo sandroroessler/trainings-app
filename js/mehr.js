@@ -1,6 +1,6 @@
 // Einstellungen, Sicherung und Offline-Betrieb
 import * as p from './protokoll.js';
-import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel } from './basis.js';
+import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel, zeigeFehler } from './basis.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
@@ -79,7 +79,7 @@ export function richteMehrEin() {
     e.preventDefault();
     const vault = $('vault').value.trim();
     const notiz = p.bereinigeNotizpfad($('notiz').value);
-    $('einstellungen-fehler').textContent = vault && notiz ? '' : 'Fülle beide Felder aus.';
+    zeigeFehler('einstellungen-fehler', vault && notiz ? '' : 'Fülle beide Felder aus.', [!vault && 'vault', !notiz && 'notiz'].filter(Boolean));
     if (!vault || !notiz) return;
     document.activeElement?.blur();
     if (aendere((d) => { Object.assign(d.einstellungen, { vault, notiz }); })) melde('Ziel gespeichert');

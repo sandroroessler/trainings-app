@@ -66,10 +66,10 @@ function zeigeWoche() {
   const breite = held.clientWidth;
   const eng = breite < 360;
   const rechts = breite - (eng ? 86 : 98);
-  const links = eng ? 100 : 118;
+  const links = eng ? 100 : breite >= 500 ? 166 : 118;
   const b = Math.min(190, rechts - links - 6);
   const h = b * 2.5;
-  const hoehe = Math.max(h, 412);
+  const hoehe = Math.max(h, 434);
   const x0 = links + (rechts - links - 6 - b) / 2;
   const y0 = (hoehe - h) / 2;
   held.style.height = `${hoehe}px`;
