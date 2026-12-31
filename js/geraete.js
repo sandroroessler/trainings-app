@@ -6,8 +6,8 @@ const chrom = new T.MeshStandardMaterial({ color: 0xc4c8c9, roughness: 0.28, met
 const polster = new T.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.6 });
 const gestell = new T.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.4, metalness: 0.7 });
 const gummi = new T.MeshStandardMaterial({ color: 0x1b1e21, roughness: 0.6, metalness: 0.1, side: T.DoubleSide });
-const band = new T.MeshStandardMaterial({ color: 0xe0a21a, roughness: 0.65 });
-const matte = new T.MeshStandardMaterial({ color: 0x1f5f73, roughness: 0.9 });
+const band = new T.MeshStandardMaterial({ color: 0xc9a35a, roughness: 0.65 });
+const matte = new T.MeshStandardMaterial({ color: 0x4a4d52, roughness: 0.9 });
 
 function netz(gruppe, form, material, x, y, z) {
   const n = new T.Mesh(form, material);
@@ -293,7 +293,7 @@ export function baueBandstueck(art = 'band') {
 }
 
 // ---------- Bälle, Rolle, Box, Wand, Kabelzug
-const ballstoff = new T.MeshStandardMaterial({ color: 0x3c6f8c, roughness: 0.55 });
+const ballstoff = new T.MeshStandardMaterial({ color: 0x5d666f, roughness: 0.55 });
 const wandfarbe = new T.MeshStandardMaterial({ color: 0x4a515b, roughness: 0.9 });
 const holz = new T.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.75 });
 const stahlseil = new T.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.35, metalness: 0.6 });

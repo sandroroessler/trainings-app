@@ -12,6 +12,11 @@ const weich = (t) => t * t * (3 - 2 * t);
 // Bewegungen über einen Zwischenpunkt laufen ohne Halt durch: erst schneller, dann langsamer werden
 const TAKT = { an: (t) => t * t, aus: (t) => t * (2 - t), gleich: (t) => t };
 const FOTO_HOEHE = 1.86; // Meter, die auf ein Standbild passen
+// Die Figur ist im Hellen wie Porzellan, im Dunkeln wie Grafit. Bunt sind nur die trainierten Muskeln.
+const AUSSEHEN = {
+  hell: { muskel: '#c6c7c8', sehne: '#dcdcdc', knochen: '#d2d3d3', umgebung: 0.62, sonne: 1.9, gegen: 0.7, rand: '#000000' },
+  dunkel: { muskel: '#666669', sehne: '#858588', knochen: '#747477', umgebung: 0.5, sonne: 2.7, gegen: 2.4, rand: '#1a1a1c' },
+};
 const vek = (a) => new T.Vector3(...a);
 
 async function hole(datei, art) {
@@ -28,18 +33,16 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = T.NeutralToneMapping;
 
   const [bau, daten] = await Promise.all([hole('figur.json', 'json'), hole('figur.bin', 'arrayBuffer')]);
 
   const szene = new T.Scene();
   const umgebung = new T.PMREMGenerator(renderer);
   szene.environment = umgebung.fromScene(new T.RoomEnvironment(), 0.04).texture;
-  szene.environmentIntensity = 0.55;
   umgebung.dispose();
   const kamera = new T.PerspectiveCamera(30, 1, 0.1, 40);
-  const sonne = new T.DirectionalLight(0xfff1de, 2.6);
+  const sonne = new T.DirectionalLight(0xfff6ec, 1.9);
   sonne.position.set(2, 4.2, 2.8);
   sonne.castShadow = true;
   sonne.shadow.mapSize.set(2048, 2048);
@@ -48,7 +51,7 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
   sonne.shadow.bias = -0.0004;
   sonne.shadow.normalBias = 0.012;
   szene.add(sonne);
-  const gegenlicht = new T.DirectionalLight(0xcfeaf0, 1.1);
+  const gegenlicht = new T.DirectionalLight(0xf2f5ff, 0.7);
   gegenlicht.position.set(-2.5, 2.6, -3);
   szene.add(gegenlicht);
   const boden = baueStudio(szene);
@@ -79,6 +82,10 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     farben: { value: bau.gruppen.map((g) => new T.Color(teilFarbe(g.name) ?? g.farbe)) },
     betont: { value: bau.gruppen.map(() => 0) },
     nurTrainierte: { value: 1 },
+    cMuskel: { value: new T.Color() },
+    cSehne: { value: new T.Color() },
+    cKnochen: { value: new T.Color() },
+    cRand: { value: new T.Color() },
   };
   const material = new T.MeshStandardMaterial({ roughness: 0.5 });
   material.onBeforeCompile = (s) => {
@@ -101,6 +108,7 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
         vFaser = vec4(normalize(faser.xyz), faser.w);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         uniform float nurTrainierte;
+        uniform vec3 cMuskel, cSehne, cKnochen, cRand;
         varying vec3 vFarbe;
         varying vec4 vInfo;
         varying vec3 vRuhe;
@@ -121,10 +129,12 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
         faserOrt += vFaser.xyz * laengs * 9.0;
         float breite = length(fwidth(faserOrt));
         float faserung = (rauschen(faserOrt) - 0.5) * vInfo.w * smoothstep(1.6, 0.3, breite);
-        vec3 ton = mix(vFarbe, vec3(0.80, 0.72, 0.62), vInfo.y * 0.85);
-        float ruhig = nurTrainierte * (1.0 - vInfo.x) * vInfo.w;
-        ton = mix(ton, vec3(0.30, 0.29, 0.29) + 0.25 * vInfo.y, ruhig * 0.93);
-        diffuseColor.rgb = ton * mix(0.3, 1.0, vInfo.z) * (1.0 + faserung * 0.55);`)
+        float bunt = vInfo.w * mix(1.0, vInfo.x, nurTrainierte);
+        vec3 ruhe = mix(cKnochen, mix(cMuskel, cSehne, vInfo.y), vInfo.w);
+        vec3 ton = mix(ruhe, mix(vFarbe, cSehne, vInfo.y * 0.4), clamp(bunt, 0.0, 1.0));
+        diffuseColor.rgb = ton * mix(0.42, 1.0, vInfo.z) * (1.0 + faserung * 0.25);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += cRand * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.5);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
         vec3 quer1 = cross(dy, normal), quer2 = cross(normal, dx);
@@ -160,6 +170,20 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     uniforms.nurTrainierte.value = alleMuskeln && !steht ? 0 : 1;
     neuZeichnen = true;
   };
+
+  const setzeAussehen = () => {
+    const a = AUSSEHEN[document.documentElement.dataset.design] ?? AUSSEHEN.hell;
+    uniforms.cMuskel.value.set(a.muskel);
+    uniforms.cSehne.value.set(a.sehne);
+    uniforms.cKnochen.value.set(a.knochen);
+    uniforms.cRand.value.set(a.rand);
+    szene.environmentIntensity = a.umgebung;
+    sonne.intensity = a.sonne;
+    gegenlicht.intensity = a.gegen;
+    neuZeichnen = true;
+  };
+  setzeAussehen();
+  document.addEventListener('design-geaendert', setzeAussehen);
 
   const bewegung = baueBewegung(bau, knochen, ruhe);
   // Mitte des Griffs in der Faust, dazu Richtung der Finger und der Handfläche

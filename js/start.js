@@ -52,6 +52,15 @@ export function verteile(wunsch, abstand, bis) {
   return y;
 }
 
+function drehPfeil() {
+  const pfeil = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [k, w] of Object.entries({ class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' })) pfeil.setAttribute(k, w);
+  const p = document.createElementNS(pfeil.namespaceURI, 'path');
+  p.setAttribute('d', 'M4 12.500c0 2.800 3.600 4.500 8 4.500s8-1.700 8-4.500S16.400 8 12 8M15 5l-3 3 3 3');
+  pfeil.append(p);
+  return pfeil;
+}
+
 function zeigeWoche() {
   const montag = new Date(`${p.wochenbeginn(heute())}T12:00`);
   const tage = WOCHENTAGE.map((_, i) => p.lokalesDatum(new Date(montag.getFullYear(), montag.getMonth(), montag.getDate() + i)));
@@ -69,31 +78,32 @@ function zeigeWoche() {
   const links = eng ? 100 : breite >= 500 ? 166 : 118;
   const b = Math.min(190, rechts - links - 6);
   const h = b * 2.5;
-  const hoehe = Math.max(h, 434);
+  const hoehe = Math.max(h + 22, 414);
   const x0 = links + (rechts - links - 6 - b) / 2;
-  const y0 = (hoehe - h) / 2;
+  const y0 = (hoehe - h) / 2 - 6;
   held.style.height = `${hoehe}px`;
   const setze = (e, stil) => { for (const [k, w] of Object.entries(stil)) e.style[k] = typeof w === 'number' ? `${w}px` : w; return e; };
 
-  const gezeigt = Object.entries(gruppen).filter(([g]) => PUNKTE[seite][g]).sort(([, a], [, c]) => c - a).slice(0, 5)
+  const gezeigt = Object.entries(gruppen).filter(([g]) => PUNKTE[seite][g]).sort(([, a], [, c]) => c - a).slice(0, 3)
     .map(([g, n]) => ({ g, n, x: x0 + PUNKTE[seite][g][0] * b, y: y0 + PUNKTE[seite][g][1] * h })).sort((a, c) => a.y - c.y);
-  const oben = verteile(gezeigt.map((e) => e.y - 24), 46, hoehe - 192);
+  const oben = verteile(gezeigt.map((e) => e.y - 24), 56, hoehe - 130);
   const linien = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   linien.setAttribute('aria-hidden', 'true');
   gezeigt.forEach((e, i) => {
     const form = (tag, a) => { const f = document.createElementNS(linien.namespaceURI, tag); for (const [k, w] of Object.entries(a)) f.setAttribute(k, w); linien.append(f); };
     form('path', { d: `M${e.x} ${e.y}L${rechts - 22} ${oben[i] + 10}H${rechts - 5}` });
-    form('circle', { cx: e.x, cy: e.y, r: 3 });
+    form('circle', { cx: e.x, cy: e.y, r: 2.5 });
   });
   held.replaceChildren(
-    neu('h2', {}, 'Diese Woche'),
+    neu('h2', { class: 'vh' }, 'Diese Woche'),
     neu('ol', { class: 'woche' }, tage.map(tagZeile)),
+    setze(neu('div', { class: 'boden' }), { left: x0 + b * 0.1, top: y0 + h - 20, width: b * 0.8, height: 26 }),
     setze(figurBild(seite, staerken, `Figur von ${namen[seite]} mit den Muskeln dieser Woche`), { left: x0, top: y0, width: b, height: h }),
     linien,
     ...gezeigt.map((e, i) => setze(neu('p', { class: 'marke' }, neu('strong', {}, MUSKELN[e.g].kurz ?? MUSKELN[e.g].name), saetzeText(e.n)), { left: rechts, top: oben[i] })),
     ...(Object.keys(gruppen).length ? [] : [setze(neu('p', { class: 'marke' }, 'Was du trainierst, wird hier farbig.'), { left: rechts, top: 60 })]),
     setze(neu('button', { class: 'drehen', 'aria-label': `Figur von ${namen[1 - seite]} zeigen`, onclick: () => { gewaehlt = 1 - seite; zeigeWoche(); document.querySelector('.drehen').focus({ preventScroll: true }); } },
-      figurBild(1 - seite, staerken, ''), neu('span', {}, seite ? 'Vorne' : 'Hinten')), { left: rechts }));
+      drehPfeil(), neu('span', {}, seite ? 'Vorne' : 'Rücken')), { left: rechts }));
 }
 
 function zeigeUnten() {
@@ -106,10 +116,10 @@ function zeigeUnten() {
   const gewicht = daten.koerper.filter((x) => x.art === 'gewicht').sort((x, y) => x.datum.localeCompare(y.datum)).at(-1);
   const tag = (d) => p.tagText(d, heute());
   $('start-unten').replaceChildren(...[
-    b && kasten(`bericht/${letztes.id}`, 'Letztes Training', b.name, `${tag(b.datum)}, ${b.minuten} Min., ${saetzeText(b.saetze)}`),
     best && kasten('verlauf', 'Letzter Bestwert', p.satzText(best.satz), `${best.uebung.name}, ${tag(best.satz.datum)}`),
     gewicht && kasten('koerper', 'Körpergewicht', `${p.formatiereZahl(gewicht.wert)} kg`, tag(gewicht.datum)),
-  ].filter(Boolean));
+    b && kasten(`bericht/${letztes.id}`, 'Letztes Training', b.name, `${tag(b.datum)}, ${b.minuten} Min.`),
+  ].filter(Boolean).slice(0, 2));
   // Solange noch wenig da ist, zeigt ein Beispiel, wie es später aussieht
   $('start-beispiel').hidden = imBeispiel || Boolean(daten.training) || daten.trainings.length > 2;
 }
