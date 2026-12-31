@@ -6,6 +6,9 @@
 // lebensmittel: eigene und gescannte, { id, name, marke?, barcode?, einheit, pro, portion?, quelle? }
 // mahlzeit:     gespeicherte Mahlzeit, { id, name, pro } mit den Werten einer Portion
 
+// essensplan:   { datum, mahlzeit, ref }, ref ist die Kennung einer gespeicherten Mahlzeit. Zählt erst, wenn es gegessen und eingetragen ist.
+// aktiv:        { datum, kcal }, aktive Kalorien von der Uhr, höchstens ein Wert pro Tag
+
 export const MAHLZEITEN = { morgen: 'Frühstück', mittag: 'Mittag', abend: 'Abend', snack: 'Snacks' };
 export const STOFFE = { eiweiss: 'Eiweiss', kh: 'Kohlenhydrate', fett: 'Fett' };
 export const WERTE = ['kcal', ...Object.keys(STOFFE)];
@@ -73,6 +76,17 @@ export function zuletzt(essen, max = 25) {
     if (!gesehen.has(kennung)) { gesehen.add(kennung); liste.push(e); }
   }
   return liste;
+}
+
+// Was für den Tag geplant und noch nicht eingetragen ist, je Mahlzeit. Wer etwas zu einer anderen Zeit isst, hat es auch gegessen.
+export function offenGeplant({ essensplan, essen, mahlzeiten }, datum) {
+  const offen = essensplan.filter((x) => x.datum === datum && mahlzeiten.some((m) => m.id === x.ref));
+  for (const e of essen.filter((x) => x.datum === datum && x.ref)) {
+    const i = offen.findIndex((x) => x.ref === e.ref && x.mahlzeit === e.mahlzeit);
+    const j = i >= 0 ? i : offen.findIndex((x) => x.ref === e.ref);
+    if (j >= 0) offen.splice(j, 1);
+  }
+  return offen.map((x) => ({ ...mahlzeiten.find((m) => m.id === x.ref), mahlzeit: x.mahlzeit }));
 }
 
 // ---------- Barcode
@@ -147,7 +161,9 @@ export function leseEssen(roh) {
   const lebensmittel = alsListe(roh.lebensmittel).filter((x) => istText(x.id) && istText(x.name) && ['g', 'ml'].includes(x.einheit) && proTeil(x.pro, 910))
     .map(({ id, name, marke, barcode, einheit, pro, portion, quelle }) => ({ id, name, ...(istText(marke) && { marke }), ...(pruefeBarcode(barcode ?? '') && { barcode: pruefeBarcode(barcode) }), einheit, pro: proTeil(pro, 910), ...(portion > 0 && istZahl(portion, 5000) && { portion }), ...(quelle === 'off' && { quelle }) }));
   const mahlzeiten = alsListe(roh.mahlzeiten).filter((x) => istText(x.id) && istText(x.name) && proTeil(x.pro, 20000)).map(({ id, name, pro }) => ({ id, name, pro: proTeil(pro, 20000) }));
-  return { essen, lebensmittel, mahlzeiten };
+  const essensplan = alsListe(roh.essensplan).filter((x) => istDatum(x.datum) && Object.hasOwn(MAHLZEITEN, x.mahlzeit) && istText(x.ref)).map(({ datum, mahlzeit, ref }) => ({ datum, mahlzeit, ref }));
+  const aktiv = alsListe(roh.aktiv).filter((x) => istDatum(x.datum) && Number.isInteger(x.kcal) && istZahl(x.kcal, 9999) && x.kcal > 0).map(({ datum, kcal }) => ({ datum, kcal }));
+  return { essen, lebensmittel, mahlzeiten, essensplan, aktiv };
 }
 export function leseErnaehrung(x) {
   const ziel = x?.ziel && istZahl(x.ziel.kcal, 10000) && x.ziel.kcal > 0 ? proTeil(x.ziel, 10000) : null;

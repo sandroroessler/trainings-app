@@ -20,6 +20,8 @@ export const leer = () => ({
   essen: [], // was gegessen wurde, siehe ernaehrung.js
   lebensmittel: [], // eigene und gescannte
   mahlzeiten: [], // gespeicherte, zum schnellen Eintragen
+  essensplan: [], // was an einem Tag geplant ist
+  aktiv: [], // aktive Kalorien von der Uhr
   koerper: [], // [{ id, art, datum, wert }], Arten in koerper.js
   favoriten: [],
   eigeneUebungen: [],

@@ -29,10 +29,11 @@ function zeigeBilanz(eintraege) {
   const rest = z && Math.round(z.kcal - s.kcal);
   $('essen-bilanz').replaceChildren(...[
     neu('div', { class: 'bilanz-kopf' },
-      neu('p', {}, neu('strong', {}, p.formatiereZahl(Math.abs(z ? rest : Math.round(s.kcal)))), neu('span', {}, z ? (rest >= 0 ? 'kcal übrig' : 'kcal über dem Ziel') : 'kcal gegessen')),
-      neu('button', { class: 'textknopf', onclick: oeffneZiel }, z ? `Ziel ${p.formatiereZahl(z.kcal)}` : 'Ziel festlegen')),
+      neu('p', {}, neu('strong', {}, p.formatiereZahl(Math.abs(z ? rest : Math.round(s.kcal)))), neu('span', {}, z ? (rest >= 0 ? 'kcal übrig' : 'kcal über dem Limit') : 'kcal gegessen')),
+      neu('button', { class: 'textknopf', onclick: oeffneZiel }, z ? `Limit ${p.formatiereZahl(z.kcal)}` : 'Limit festlegen')),
     z && neu('div', { class: 'stand', 'aria-hidden': 'true' }, balken(s.kcal, z.kcal)),
-    neu('dl', { class: 'stoffe' }, Object.entries(e.STOFFE).map(([k, name]) => neu('div', {}, neu('dt', {}, name), neu('dd', {}, neu('strong', {}, String(Math.round(s[k]))), z ? ` / ${z[k]} g` : ' g'), z && balken(s[k], z[k]))))].filter(Boolean));
+    neu('dl', { class: 'stoffe' }, Object.entries(e.STOFFE).map(([k, name]) => neu('div', {}, neu('dt', {}, name), neu('dd', {}, neu('strong', {}, String(Math.round(s[k]))), z ? ` / ${z[k]} g` : ' g'), z && balken(s[k], z[k])))),
+    neu('button', { class: 'uhr', onclick: oeffneAktiv }, neu('span', { class: 'text' }, neu('strong', {}, 'Apple Watch'), neu('small', {}, 'Aktive Kalorien')), neu('span', { class: 'wert' }, aktivAm(datum()) ? kcal(aktivAm(datum())) : 'Eintragen'))].filter(Boolean));
 }
 function balken(wert, voll) {
   const b = neu('span', { class: 'balken', 'aria-hidden': 'true' }, neu('i'));
@@ -40,14 +41,37 @@ function balken(wert, voll) {
   return b;
 }
 
-function mahlzeitBlock(m, name, eintraege) {
+const aktivAm = (d) => zustand.daten.aktiv.find((x) => x.datum === d)?.kcal;
+function oeffneAktiv() {
+  $('aktiv-titel').textContent = `Apple Watch, ${p.tagText(datum(), heute())}`;
+  $('aktiv-kcal').value = aktivAm(datum()) ?? '';
+  $('aktiv-loeschen').hidden = !aktivAm(datum());
+  zeigeFehler('aktiv-fehler');
+  $('aktiv-blatt').showModal();
+}
+function speichereAktiv(wert) {
+  const d0 = datum();
+  $('aktiv-blatt').close();
+  if (aendere((d) => { d.aktiv = [...d.aktiv.filter((x) => x.datum !== d0), ...(wert ? [{ datum: d0, kcal: wert }] : [])].sort((a, b) => a.datum.localeCompare(b.datum)); })) melde(wert ? 'Aktive Kalorien gespeichert' : 'Wert gelöscht');
+}
+
+// Geplantes ist blass und zählt nicht. Ein Tipp trägt es als gegessen ein.
+function tragePlanEin(m, liste) {
+  mahlzeit = m;
+  if (aendere((d) => { for (const x of liste) d.essen.push({ id: neueId(), datum: datum(), mahlzeit: m, name: x.name, menge: 1, einheit: 'Portion', pro: x.pro, ref: x.id }); })) melde(liste.length === 1 ? `${liste[0].name} eingetragen` : `${liste.length} Einträge gemacht`);
+}
+
+function mahlzeitBlock(m, name, eintraege, geplant) {
   const s = e.summe(eintraege);
   return neu('article', { class: 'mahlzeit' },
     neu('header', {}, neu('h2', {}, name), eintraege.length > 0 && neu('span', {}, kcal(s.kcal)),
       neu('button', { class: 'rund dazu', 'aria-label': `Zu ${name} hinzufügen`, onclick: () => oeffneAuswahl(m) }, '+')),
     eintraege.length > 0 && neu('ul', {}, eintraege.map((x) => neu('li', {}, neu('button', { onclick: () => oeffneMenge(x, { eintrag: x }) },
       neu('span', { class: 'text' }, neu('strong', {}, mitMarke(x)), neu('small', {}, mengeText(x))), neu('span', { class: 'wert' }, p.formatiereZahl(Math.round(e.werteVon(x).kcal))))))),
-    eintraege.length > 1 && neu('button', { class: 'textknopf merken', onclick: () => oeffneMerken(name, eintraege) }, 'Als Mahlzeit speichern'));
+    geplant.length > 0 && neu('ul', { class: 'geplant', 'aria-label': `Geplant für ${name}` }, geplant.map((x) => neu('li', {}, neu('button', { 'aria-label': `${x.name}, ${kcal(x.pro.kcal)}, geplant, als gegessen eintragen`, onclick: () => tragePlanEin(m, [x]) },
+      neu('span', { class: 'text' }, neu('strong', {}, x.name), neu('small', {}, `Geplant, ${kcal(x.pro.kcal)}, ${gramm(x.pro.eiweiss)} Eiweiss`)), neu('span', { class: 'kreis', 'aria-hidden': 'true' }))))),
+    geplant.length > 1 && neu('button', { class: 'textknopf merken', onclick: () => tragePlanEin(m, geplant) }, `Alle ${geplant.length} eintragen`),
+    eintraege.length > 1 && !geplant.length && neu('button', { class: 'textknopf merken', onclick: () => oeffneMerken(name, eintraege) }, 'Als Mahlzeit speichern'));
 }
 
 function zeigeWoche() {
@@ -73,12 +97,14 @@ function zeigeWoche() {
   grenze.setDate(grenze.getDate() - 28);
   const [jetzt, damals] = [gewichte.at(-1), gewichte.find((x) => x.datum >= p.lokalesDatum(grenze))];
   const anders = jetzt && damals && damals !== jetzt ? Math.round((jetzt.wert - damals.wert) * 10) / 10 : null;
+  const uhr = zustand.daten.aktiv.filter((x) => tage.slice(0, -1).includes(x.datum));
+  const uhrSchnitt = uhr.length && Math.round(uhr.reduce((n, x) => n + x.kcal, 0) / uhr.length);
   $('essen-woche').replaceChildren(saeulen,
     neu('dl', { class: 'kennzahlen' },
       neu('div', {}, neu('dt', {}, 'Im Schnitt'), neu('dd', {}, kcal(schnitt.kcal))),
       neu('div', {}, neu('dt', {}, 'Eiweiss'), neu('dd', {}, gramm(schnitt.eiweiss))),
       jetzt && neu('div', {}, neu('dt', {}, 'Gewicht'), neu('dd', {}, `${p.formatiereZahl(jetzt.wert)} kg`))),
-    neu('p', { class: 'hinweis' }, `Durchschnitt aus ${anzahl === 1 ? 'einem Tag' : `${anzahl} Tagen`} mit Einträgen${fertige.anzahl ? ', ohne heute' : ''}.${anders === null ? '' : ` Gewicht in vier Wochen: ${anders > 0 ? '+' : anders < 0 ? '−' : ''}${p.formatiereZahl(Math.abs(anders))} kg.`}`));
+    neu('p', { class: 'hinweis' }, `Durchschnitt aus ${anzahl === 1 ? 'einem Tag' : `${anzahl} Tagen`} mit Einträgen${fertige.anzahl ? ', ohne heute' : ''}.${anders === null ? '' : ` Gewicht in vier Wochen: ${anders > 0 ? '+' : anders < 0 ? '−' : ''}${p.formatiereZahl(Math.abs(anders))} kg.`}${uhrSchnitt ? ` Apple Watch im Schnitt: ${kcal(uhrSchnitt)} aktiv.` : ''}`));
 }
 
 export function zeigeEssen() {
@@ -86,7 +112,8 @@ export function zeigeEssen() {
   $('essen-tag').textContent = p.tagText(datum(), heute());
   $('essen-vor').disabled = datum() >= heute();
   zeigeBilanz(eintraege);
-  $('essen-mahlzeiten').replaceChildren(...Object.entries(e.MAHLZEITEN).map(([m, name]) => mahlzeitBlock(m, name, eintraege.filter((x) => x.mahlzeit === m))));
+  const geplant = e.offenGeplant(zustand.daten, datum());
+  $('essen-mahlzeiten').replaceChildren(...Object.entries(e.MAHLZEITEN).map(([m, name]) => mahlzeitBlock(m, name, eintraege.filter((x) => x.mahlzeit === m), geplant.filter((x) => x.mahlzeit === m))));
   zeigeWoche();
   return true;
 }
@@ -367,5 +394,12 @@ export function richteEssenEin() {
   $('ziel-berechnen').addEventListener('click', berechneZiel);
   $('ziel-formular').addEventListener('submit', speichereZiel);
   $('ziel-entfernen').addEventListener('click', () => { $('ziel-blatt').close(); if (aendere((d) => { d.einstellungen.ernaehrung.ziel = null; })) melde('Ziel entfernt'); });
+  $('aktiv-formular').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const wert = e.leseZahl($('aktiv-kcal').value, 9999, 0);
+    if (!wert) { zeigeFehler('aktiv-fehler', 'Gib die Kalorien als Zahl ein, zum Beispiel 520.', ['aktiv-kcal']); return; }
+    speichereAktiv(wert);
+  });
+  $('aktiv-loeschen').addEventListener('click', () => speichereAktiv(null));
   richteScannerEin();
 }
