@@ -18,6 +18,19 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Auftakt: Die Figur aus dem Symbol stemmt die Hantel. Läuft allein mit CSS, js/auftakt.js räumt ihn weg. -->
+  <div class="auftakt" id="auftakt" aria-hidden="true">
+    <svg viewBox="70 60 372 420">
+      <g class="koerper">
+        <g class="beine"><path d="M238 382 204 446M274 382l34 64"/></g>
+        <path class="rumpf" d="M222 290h68l-14 54h-40z"/>
+        <circle cx="256" cy="222" r="31"/>
+        <g class="arme"><path pathLength="100" d="M214 272Q196 258 196 232V162"/><path pathLength="100" d="M298 272Q316 258 316 232V162"/></g>
+        <g class="hantel"><rect x="92" y="136" width="328" height="20" rx="10"/><rect x="104" y="106" width="30" height="80" rx="13"/><rect x="138" y="84" width="30" height="124" rx="13"/><rect x="344" y="84" width="30" height="124" rx="13"/><rect x="378" y="106" width="30" height="80" rx="13"/></g>
+      </g>
+    </svg>
+    <p>Stemmo</p>
+  </div>
   <div class="beispiel" id="beispiel" hidden><p><strong>Beispiel</strong> Nichts wird gespeichert.</p><button type="button" id="beispiel-ende">Beenden</button></div>
   <main>
     <p class="fehler ladefehler" id="ladefehler" role="alert" hidden>Die Übungen konnten nicht geladen werden. Prüfe die Internetverbindung und öffne die App nochmals.</p>

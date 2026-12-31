@@ -12,6 +12,7 @@ import { richtePlanenEin } from './planen.js';
 import { baueKatalog } from './katalog.js';
 import { richteEigeneEin } from './eigene.js';
 import { richteTimerEin } from './timer.js';
+import { beginneAuftakt } from './auftakt.js';
 import { zeigeKoerper, richteKoerperEin } from './koerper.js';
 
 // Adresse #/uebung/kniebeuge … → Ansicht «uebung» mit Kennung
@@ -83,11 +84,14 @@ function richteFokusEin() {
   addEventListener('keydown', () => { delete document.documentElement.dataset.finger; }, true);
 }
 
+const auftakt = beginneAuftakt();
+
 async function start() {
   try {
     const lade = async (datei) => {
       const antwort = await fetch(`data/${datei}.json`);
       if (!antwort.ok) throw new Error(String(antwort.status));
+      await auftakt.oben;
       return antwort.json();
     };
     const [grund, katalog, warm, ablaeufe] = await Promise.all(['uebungen', 'katalog', 'aufwaermen', 'ablaeufe'].map(lade));
@@ -141,4 +145,4 @@ async function start() {
   richteOfflineEin();
 }
 
-start().catch((fehler) => { console.error(fehler); melde('Etwas ist schiefgelaufen. Öffne die App nochmals.'); });
+start().catch((fehler) => { console.error(fehler); melde('Etwas ist schiefgelaufen. Öffne die App nochmals.'); }).finally(auftakt.beende);
