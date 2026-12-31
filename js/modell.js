@@ -1,7 +1,7 @@
 // Aufbau der Daten und Regeln für Workouts und Trainings. Ohne Bildschirm, wird in tests/ geprüft.
 //
 // workout:  { id, name, archiviert, uebungen: [eintrag] }
-// eintrag:  { id, uebungId, pause?, mitVoriger?, saetze: [{ art: 'normal' | 'aufwaermen', gewicht?, wiederholungen? }] }
+// eintrag:  { id, uebungId, pause?, bereich?: [von, bis], mitVoriger?, saetze: [{ art: 'normal' | 'aufwaermen', gewicht?, wiederholungen? }] }
 //           Ohne Gewicht oder Wiederholungen gelten die Werte vom letzten Mal.
 // training: { id, workoutId, name, start, datum, notizen, uebungen: [eintrag, dessen Sätze zusätzlich satzId haben] }
 //           Dazu aufwaermen, siehe aufwaermen.js. Sätze mit «anteil» gehören zum Aufwärmteil.
@@ -80,6 +80,14 @@ export function letztesMal(saetze, uebungId, trainingId = null, vorDatum = null)
 
 const art = (s) => s.art ?? 'normal';
 
+// Angestrebter Bereich, zum Beispiel 8–12 Wiederholungen oder 20–45 Sekunden
+export const istBereich = (b) => Array.isArray(b) && b.length === 2 && b.every((n) => Number.isInteger(n) && n >= 1 && n <= 999) && b[0] <= b[1];
+export function bereichText(b, messung = 'gewicht', kurz = false) {
+  const [eins, viele] = messung === 'zeit' ? ['Sekunde', kurz ? 's' : 'Sekunden'] : messung === 'minuten' ? ['Minute', kurz ? 'Min.' : 'Minuten'] : ['Wiederholung', kurz ? 'Wdh.' : 'Wiederholungen'];
+  return `${b[0] === b[1] ? b[0] : `${b[0]}–${b[1]}`} ${b[1] === 1 && !kurz ? eins : viele}`;
+}
+const imBereich = (n, b) => (b ? Math.min(b[1], Math.max(b[0], n)) : n);
+
 // Vorausgefüllte Werte. Reihenfolge: feste Vorgabe, letztes Mal, voriger Satz von heute, Startwert der Übung.
 export function vorschlag(eintrag, stelle, uebung, saetze, trainingId) {
   const plan = eintrag.saetze[stelle];
@@ -96,7 +104,7 @@ export function vorschlag(eintrag, stelle, uebung, saetze, trainingId) {
     const arbeit = schwer >= 0 ? vorschlag(eintrag, schwer, uebung, saetze, trainingId).gewicht : uebung.eingabe.gewicht;
     gewicht = Math.round(arbeit * (anteil ?? 0.5) / uebung.eingabe.gewichtSchritt) * uebung.eingabe.gewichtSchritt;
   }
-  return { gewicht: gewicht ?? uebung.eingabe.gewicht, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? uebung.eingabe.wiederholungen, ...(basis?.band && { band: basis.band }), zuletzt };
+  return { gewicht: gewicht ?? uebung.eingabe.gewicht, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? imBereich(uebung.eingabe.wiederholungen, art(plan) === 'normal' && eintrag.bereich), ...(basis?.band && { band: basis.band }), zuletzt };
 }
 
 // Übungen, die als Supersatz zusammengehören: [von, bis]

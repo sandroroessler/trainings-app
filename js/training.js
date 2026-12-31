@@ -79,6 +79,8 @@ function fuelleBlatt(titel, werte) {
   $('blatt-loeschen').hidden = frei && !satz;
   $('blatt-loeschen').textContent = satz ? 'Eintrag löschen' : 'Satz aus dem Training entfernen';
   zeigeScheiben();
+  const e = frei ? null : laufend().uebungen[i];
+  $('blatt-bereich').textContent = e?.bereich && e.saetze[offen.j].art !== 'aufwaermen' ? `Ziel: ${m.bereichText(e.bereich, u.messung)}` : '';
   $('satz-blatt').showModal();
 }
 
@@ -231,6 +233,7 @@ export function zeigeTraining() {
     return neu('article', { class: `uebungs-block${e.mitVoriger && i ? ' verbunden' : ''}` },
       e.mitVoriger && i ? neu('p', { class: 'supersatz' }, 'Supersatz, ohne Pause weiter') : null,
       neu('a', { class: 'zeile', href: `#/uebung/${u.id}` }, uebungsZeile(u)),
+      e.bereich && neu('p', { class: 'bereich' }, `Ziel: ${m.bereichText(e.bereich, u.messung)} pro Satz`),
       neu('ol', { class: 'satz-liste' }, e.saetze.map((_, j) => satzZeile(t, i, j, j === naechster))),
       notiz ? neu('p', { class: 'notiz' }, notiz) : alteNotiz ? neu('p', { class: 'notiz' }, `Notiz vom letzten Mal: ${alteNotiz}`) : null,
       neu('div', { class: 'reihe still' },
