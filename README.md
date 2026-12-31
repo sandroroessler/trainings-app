@@ -5,6 +5,7 @@ Kleine Trainings-App fürs iPhone: 739 Übungen, davon 698 mit 3D-Ablauf, eigene
 - **Übungen:** stehen in `data/`, getrennt vom Code. `uebungen.json`: Grundübungen mit eigenem Text und die Vorschläge für Workouts. `katalog.json`: die grosse Liste. `aufwaermen.json`: der Aufwärmteil. `original.json`: englische Originaltexte der Quelle.
 - **3D-Abläufe:** `data/ablaeufe.json` ordnet einer Übung über ihre Kennung eine Bewegung zu. Übungen ohne Eintrag zeigen Text und Muskeln, ihr Vorschaubild ist die Figur mit dem Hauptmuskel (`muskel-….webp`).
 - **3D-Ablauf ergänzen:** in der passenden Datei unter `werkzeuge/ablaeufe/` einen Eintrag schreiben, `node werkzeuge/ablaeufe.mjs` ausführen, auf `werkzeuge/pruefen.html` ansehen und ein Vorschaubild `data/vorschau/<Kennung>.webp` (160 × 160) ablegen. Die Liste für den Offline-Speicher (`data/vorschau.json`) schreibt das Werkzeug selbst. Das Format erklären `js/bewegung.js` und der Anfang von `werkzeuge/ablaeufe.mjs`.
+- **3D-Abläufe messen:** `node werkzeuge/messen.mjs [Kennung …]` geht jede Bewegung durch und meldet Rucke, verdrehte Gelenke und Körperteile oder Gewichte, die ineinander stecken (`--teil=1/6` misst nur einen Teil). Zwischenhaltungen, damit Hände und Füsse einen freien Weg nehmen, stehen in `werkzeuge/ablaeufe/feinschliff.mjs`.
 - **Geräte in 3D:** jedes einmal in `js/geraete.js`, in echten Massen.
 - **Nach jeder Änderung:** in `sw.js` die Zahl bei `VERSION` um 1 erhöhen. Sonst zeigt das iPhone die alte Fassung.
 - **Trainingsdaten:** bleiben auf dem Gerät. Sie gehören nie in diesen Ordner.

@@ -185,7 +185,7 @@
           "bein": {"fuss": [0.13, 0, 0.12], "zehen": 10, "knie": [0.17, 0, 1]},
           "arm": {"ober": [0.1, -1, -0.02], "unter": [0.05, -1, 0.1], "flaeche": [-1, 0, 0]},
           "beinL": {"fuss": [0.1, 0, 0.22], "zehen": 4, "knie": [0.05, 0, 1]},
-          "beinR": {"fuss": null, "knoechel": [0.1, 0.53, -0.62], "kippe": 100, "zehen": 0, "knie": [0.05, -0.3, 1]}
+          "beinR": {"fuss": null, "knoechel": [0.1, 0.52, -0.66], "kippe": 140, "zehen": 0, "knie": [0.05, -0.3, 1]}
         },
         "phasen": [
           {"text": "Runter, einatmen", "sekunden": 2, "ziel": {"becken": [0.53, -0.1], "neigung": 16, "kopf": -8}},
@@ -590,7 +590,7 @@
         "geraete": [{"typ": "kurzhantel", "seite": "R"}, {"typ": "bank", "mitte": [0.13, 0.12]}],
         "blickwinkel": -55,
         "start": {
-          "becken": [0.86, -0.2],
+          "becken": [0.9, -0.2],
           "neigung": 78,
           "ruecken": 0,
           "kopf": -6,

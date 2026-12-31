@@ -6,7 +6,7 @@
 // arm: stange [Höhe, vor] + breite (halber Griffabstand) + griff 'ober'/'unter', oder griffort/hand/ober+unter als [aussen, oben, vorne].
 import { MUSKELN } from '../js/muskeln.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { ergaenze } from '../js/bewegung.js';
+import { ergaenze, mische, posenVon } from '../js/bewegung.js';
 
 const alle = {};
 const a = (id, plan) => { if (alle[id]) throw new Error(`doppelt: ${id}`); alle[id] = plan; };
@@ -14,6 +14,20 @@ const ph = (text, sekunden, ziel = {}, takt) => ({ text, sekunden, ziel, ...(tak
 // Hin und zurück über einen Zwischenpunkt, damit die Stange nicht durch Knie oder Kopf geht
 const ueber = (hin, her, mitte, ende, { t = [0.8, 0.8, 0.4, 1, 1, 0.5], halt = 'Kurz halten', ruhe = 'Kurz halten' } = {}) => [
   ph(hin, t[0], mitte, 'an'), ph(hin, t[1], ende, 'aus'), ph(halt, t[2], ende), ph(her, t[3], mitte, 'an'), ph(her, t[4], {}, 'aus'), ph(ruhe, t[5])];
+// Eine Phase unterwegs über eine Zwischenhaltung führen, damit Arm oder Bein nicht durch den Körper oder ein Gerät geht.
+// Alles, was «halt» nicht nennt, steht genau in der Mitte der beiden Haltungen.
+const runde = (w) => (typeof w === 'number' ? Math.round(w * 1000) / 1000 : Array.isArray(w) ? w.map(runde) : w && typeof w === 'object' ? Object.fromEntries(Object.entries(w).map(([k, x]) => [k, runde(x)])) : w);
+const umweg = (id, nummern, halt, anteil = 0.5, dauer) => {
+  const plan = alle[id];
+  const posen = posenVon(plan);
+  plan.phasen = plan.phasen.flatMap((f, i) => {
+    if (![nummern].flat().includes(i)) return [f];
+    const mitte = { ...mische(posen[i], posen[i + 1], anteil) };
+    for (const k of Object.keys(mitte)) if (mitte[k]?.von) mitte[k] = mitte[k].von;
+    const s = dauer ?? f.sekunden;
+    return [ph(f.text, runde(s * anteil), runde({ ...mitte, ...(typeof halt === 'function' ? halt(i) : halt) }), f.takt === 'gleich' || f.takt === 'aus' ? 'gleich' : 'an'), ph(f.text, runde(s * (1 - anteil)), f.ziel, f.takt === 'gleich' || f.takt === 'an' ? 'gleich' : 'aus')];
+  });
+};
 const einfach = (hin, her, ende, { t = [1.9, 0.4, 1.5, 0.5], halt = 'Kurz halten', ruhe = 'Kurz halten' } = {}) => [ph(hin, t[0], ende), ph(halt, t[1], ende), ph(her, t[2]), ph(ruhe, t[3])];
 const HOCH = ['Hoch, ausatmen', 'Runter, einatmen'];
 const RUNTER = ['Runter, einatmen', 'Hoch, ausatmen'];
@@ -46,8 +60,8 @@ a('wadenheben-mit-langhantel', { griff: 'faust', geraete: [LANGHANTEL], blickwin
 const griffTief = (breite, y, z) => ({ stange: [y, z], breite, griff: 'ober', ellbogen: [0.4, 0, -1] });
 const STEHT = { becken: [0.93, 0], neigung: 0, kopf: 0, arm: { stange: [0.83, 0.135] } };
 const heben = (start, mitte, ende = STEHT) => ({ griff: 'faust', geraete: [LANGHANTEL], blickwinkel: 62, start, phasen: ueber(...HOCH, mitte, ende, { t: [0.9, 0.8, 0.6, 0.9, 1.1, 0.5], halt: 'Aufrecht stehen' }) });
-a('kreuzheben', heben({ becken: [0.55, -0.33], neigung: 58, ruecken: 0, kopf: -28, bein: bein(0.11, 6), arm: griffTief(0.27, 0.226, 0.115) }, { becken: [0.74, -0.27], neigung: 50, kopf: -20, arm: { stange: [0.5, 0.125] } }));
-a('sumo-kreuzheben', heben({ becken: [0.5, -0.2], neigung: 46, ruecken: 0, kopf: -22, bein: bein(0.42, 38), arm: griffTief(0.17, 0.226, 0.13) }, { becken: [0.68, -0.17], neigung: 38, kopf: -16, arm: { stange: [0.5, 0.135] } }, { becken: [0.85, 0], neigung: 0, kopf: 0, arm: { stange: [0.76, 0.135] } }));
+a('kreuzheben', heben({ becken: [0.55, -0.33], neigung: 58, ruecken: 0, kopf: -28, bein: bein(0.11, 6), arm: griffTief(0.27, 0.226, 0.115) }, { becken: [0.74, -0.27], neigung: 50, kopf: -20, arm: { stange: [0.5, 0.165] } }));
+a('sumo-kreuzheben', heben({ becken: [0.5, -0.2], neigung: 46, ruecken: 0, kopf: -22, bein: bein(0.42, 38), arm: griffTief(0.17, 0.226, 0.13) }, { becken: [0.68, -0.17], neigung: 38, kopf: -16, arm: { stange: [0.5, 0.2] } }, { becken: [0.85, 0], neigung: 0, kopf: 0, arm: { stange: [0.76, 0.155] } }));
 const strecke = (tief) => ({ griff: 'faust', geraete: [LANGHANTEL], blickwinkel: 75, start: stehend(griffTief(0.25, 0.83, 0.135), { bein: bein(0.11, 4) }), phasen: einfach('Hüfte zurück, einatmen', 'Aufrichten, ausatmen', tief, { t: [2.2, 0.3, 1.6, 0.6], ruhe: 'Aufrecht stehen' }) });
 a('rumaenisches-kreuzheben-mit-langhantel', strecke({ becken: [0.87, -0.2], neigung: 74, kopf: -14, arm: { stange: [0.43, 0.12] } }));
 a('gestrecktes-kreuzheben-mit-langhantel', strecke({ becken: [0.905, -0.15], neigung: 88, kopf: -14, arm: { stange: [0.36, 0.2] } }));
@@ -97,6 +111,7 @@ const SZ = { typ: 'sz' };
 a('bizepscurl-mit-langhantel', curl(0.25, LANGHANTEL));
 a('breiter-curl-mit-langhantel', curl(0.36, LANGHANTEL));
 a('curl-im-obergriff-mit-langhantel', curl(0.25, LANGHANTEL, 'ober'));
+alle['curl-im-obergriff-mit-langhantel'].start.arm = { ...alle['curl-im-obergriff-mit-langhantel'].start.arm, ober: [0.08, -1, 0.1], unter: [0, -1, 0.3] }; // Stange vor den Oberschenkeln
 a('curl-mit-sz-stange', curl(0.135, SZ, 'unter', 18));
 a('stirndruecken-mit-sz-stange', { griff: 'faust', geraete: [SZ, BANK], blickwinkel: 65, start: { ...AUF_BANK, arm: { ober: [0, 1, -0.1], unter: [0, 1, -0.06], breite: 0.135, griff: 'ober', kante: 18, ellbogen: [0.2, 0, 1] } },
   phasen: einfach('Senken, einatmen', 'Strecken, ausatmen', { arm: { ober: [0, 1, -0.22], unter: [0, -0.25, -1] } }, { t: [1.8, 0.3, 1.4, 0.4], ruhe: 'Oben halten' }) });
@@ -214,8 +229,8 @@ const variante = (von, { start = {}, ziel = {}, ...rest } = {}) => {
 // Ablauf aus einzelnen Schritten [Text, Sekunden, Ziel, Takt]
 const folge = (start, schritte, rest = {}) => ({ griff: 'faust', blickwinkel: 55, ...rest, start, phasen: schritte.map((s) => ph(...s)) });
 const abwechselnd = (hin, her, ziel, t = [1.4, 0.4, 1.7, 0.3], ruhe = 'Seite wechseln') => ['L', 'R'].flatMap((s) => [ph(hin, t[0], ziel(s, s === 'L' ? 'R' : 'L')), ph('Kurz halten', t[1], ziel(s, s === 'L' ? 'R' : 'L')), ph(her, t[2]), ph(ruhe, t[3])]);
-const h = { a, ph, alle, ueber, einfach, HOCH, RUNTER, ZUG, LANGHANTEL, SZ, bein, stehend, RUECKENLAGE, TIEF, RACK, BANK, AUF_BANK, AUF_SCHRAEG, SCHRAEGBANK, AUF_NEGATIV, NEGATIVBANK, HANTELN, HAENGT, STANGE, HUEFTE, VIER, BODEN, MATTE, KNIET, LOCKER, NEUTRAL, RUDERN, UNTERM_FUSS, pfosten, vomPfosten, griffTief, variante, folge, abwechselnd };
-for (const datei of ['kraft', 'kabel', 'maschine', 'rest', 'band', 'beweglich', 'dehnen', 'ausdauer']) {
+const h = { a, ph, alle, umweg, ueber, einfach, HOCH, RUNTER, ZUG, LANGHANTEL, SZ, bein, stehend, RUECKENLAGE, TIEF, RACK, BANK, AUF_BANK, AUF_SCHRAEG, SCHRAEGBANK, AUF_NEGATIV, NEGATIVBANK, HANTELN, HAENGT, STANGE, HUEFTE, VIER, BODEN, MATTE, KNIET, LOCKER, NEUTRAL, RUDERN, UNTERM_FUSS, pfosten, vomPfosten, griffTief, variante, folge, abwechselnd };
+for (const datei of ['kraft', 'kabel', 'maschine', 'rest', 'band', 'beweglich', 'dehnen', 'ausdauer', 'feinschliff']) {
   if (existsSync(`werkzeuge/ablaeufe/${datei}.mjs`)) (await import(`./ablaeufe/${datei}.mjs`)).default(h);
 }
 
