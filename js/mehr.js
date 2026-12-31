@@ -32,7 +32,7 @@ async function lies(datei) {
     return;
   }
   const neuStand = p.fuehreZusammen(zustand.daten, sicherung);
-  const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neueWorkouts === 1 ? '1 neues Workout' : `${neuStand.neueWorkouts} neue Workouts`}`;
+  const anzahl = `${neuStand.neueSaetze === 1 ? '1 neuer Satz' : `${neuStand.neueSaetze} neue Sätze`} und ${neuStand.neueWorkouts === 1 ? '1 neues Workout' : `${neuStand.neueWorkouts} neue Workouts`}${neuStand.neuesEssen ? `, dazu Essen: ${neuStand.neuesEssen === 1 ? '1 Eintrag' : `${neuStand.neuesEssen} Einträge`}` : ''}`;
   if (!neuStand.neueSaetze && !neuStand.neueWorkouts && !neuStand.neueTrainings && !neuStand.anderes) {
     $('import-ergebnis').textContent = 'Alles aus dieser Sicherung ist schon in der App.';
     return;

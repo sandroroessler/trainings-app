@@ -2,8 +2,8 @@
 <html lang="de-CH">
 <head>
   <meta charset="utf-8">
-  <!-- Sicherheitsregel: Die App darf nur Dateien von ihrer eigenen Adresse laden und nirgendwohin senden. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- Sicherheitsregel: Die App lädt nur Dateien von ihrer eigenen Adresse. Einzige Ausnahme: Beim Scannen fragt sie Open Food Facts nach der Nummer des Strichcodes. «wasm-unsafe-eval» braucht der Barcode-Leser in lib/. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stemmo</title>
   <meta name="theme-color" content="#fafafa">
@@ -243,6 +243,15 @@
       </section>
     </div>
 
+    <div data-ansicht="essen" hidden>
+      <header class="kopf mit-monat"><h1 tabindex="-1">Essen</h1>
+        <div class="blaettern"><button type="button" class="rund" id="essen-zurueck" aria-label="Voriger Tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.500 8.500 12l6.500 6.500"/></svg></button><strong id="essen-tag" aria-live="polite"></strong><button type="button" class="rund" id="essen-vor" aria-label="Nächster Tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg></button></div>
+      </header>
+      <section class="flaeche" id="essen-bilanz" aria-label="Bilanz"></section>
+      <section id="essen-mahlzeiten"></section>
+      <section id="essen-woche-bereich" hidden><h2>Letzte 7 Tage</h2><div class="flaeche" id="essen-woche"></div></section>
+    </div>
+
     <div data-ansicht="koerper" hidden>
       <header class="kopf"><a class="zurueck" href="#/mehr">Einstellungen</a><h1 tabindex="-1">Körperwerte</h1></header>
       <section><div class="koerper-wahl" id="koerper-wahl" role="group" aria-label="Messwert"></div></section>
@@ -325,6 +334,7 @@
       <section class="flaeche">
         <h2>Über Stemmo</h2>
       <p class="hinweis">Figur: verändert nach <a href="https://github.com/Charleeh/ecorche">Écorché</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>. Grundlage: BodyParts3D, © The Database Center for Life Science, und Z-Anatomy.</p>
+        <p class="hinweis">Nährwerte: <a href="https://naehrwertdaten.ch">Schweizer Nährwertdatenbank</a>, Version 7.1, Bundesamt für Lebensmittelsicherheit und Veterinärwesen BLV. Gescannte Produkte: © <a href="https://world.openfoodfacts.org">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. Beim Scannen geht nur die Nummer des Strichcodes ins Internet, sonst bleibt alles auf deinem Gerät.</p>
         <p class="hinweis" id="offline-status" role="status">Offline-Betrieb wird vorbereitet …</p>
       </section>
     </div>
@@ -389,6 +399,95 @@
     <div class="warm-inhalt" id="warm-inhalt"></div>
   </dialog>
 
+  <dialog id="essen-blatt" aria-labelledby="essen-titel">
+    <div class="auswahl-kopf"><h2 id="essen-titel"></h2><button type="button" data-schliesst="essen-blatt">Schliessen</button></div>
+    <form class="suchfeld" id="essen-suche-formular" role="search">
+      <input type="search" id="essen-suche" placeholder="Lebensmittel suchen" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search">
+      <div class="zwei"><button type="button" class="haupt" id="essen-scannen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 8.500v7M11 8.500v7M13.500 8.500v7M16 8.500v7"/></svg>Barcode</button><button type="button" class="zweit" id="essen-selbst">Selbst eintragen</button></div>
+    </form>
+    <div class="essen-treffer" id="essen-treffer"></div>
+  </dialog>
+
+  <dialog class="blatt" id="scan-blatt" aria-labelledby="scan-titel">
+    <div class="auswahl-kopf"><h2 id="scan-titel">Barcode scannen</h2><button type="button" data-schliesst="scan-blatt">Schliessen</button></div>
+    <div class="scan">
+      <div class="scan-rahmen" id="scan-rahmen"><video id="scan-bild" playsinline muted></video><i></i></div>
+      <p id="scan-hinweis" role="status"></p>
+      <button type="button" class="zweit" id="scan-foto">Foto vom Strichcode machen</button>
+      <input type="file" id="scan-datei" accept="image/*" capture="environment" aria-label="Foto vom Strichcode" hidden>
+      <form id="scan-formular" novalidate><div class="feld"><label for="scan-nummer">Oder die Nummer eintippen</label><div class="nebeneinander"><input id="scan-nummer" inputmode="numeric" autocomplete="off" maxlength="16"><button class="zweit" type="submit">Suchen</button></div></div></form>
+      <p class="hinweis">Das Bild bleibt auf deinem Gerät. Nur die Nummer geht an Open Food Facts, eine freie Produkt-Datenbank.</p>
+    </div>
+  </dialog>
+
+  <dialog class="blatt" id="lm-blatt" aria-labelledby="lm-titel">
+    <div class="auswahl-kopf"><h2 id="lm-titel"></h2><button type="button" data-schliesst="lm-blatt">Schliessen</button></div>
+    <form id="lm-formular" class="satz-formular" novalidate>
+      <p class="hinweis breit" id="lm-hinweis" role="status"></p>
+      <div class="feld breit"><label for="lm-name">Name</label><input id="lm-name" maxlength="80" autocomplete="off"></div>
+      <div class="feld"><label for="lm-marke">Marke, falls du willst</label><input id="lm-marke" maxlength="60" autocomplete="off"></div>
+      <div class="feld"><label for="lm-einheit">Werte gelten für</label><select id="lm-einheit"><option value="g">100 g</option><option value="ml">100 ml</option></select></div>
+      <div class="feld"><label for="lm-kcal">Kalorien in kcal</label><input id="lm-kcal" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="lm-eiweiss">Eiweiss in g</label><input id="lm-eiweiss" inputmode="decimal" autocomplete="off" ></div>
+      <div class="feld"><label for="lm-kh">Kohlenhydrate in g</label><input id="lm-kh" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="lm-fett">Fett in g</label><input id="lm-fett" inputmode="decimal" autocomplete="off" ></div>
+      <div class="feld breit"><label for="lm-portion">Deine übliche Portion in g oder ml, falls du willst</label><input id="lm-portion" inputmode="decimal" autocomplete="off" ></div>
+      <p class="fehler" id="lm-fehler" role="alert"></p>
+      <button class="haupt" type="submit">Weiter</button>
+      <button class="leise breit" type="button" id="lm-loeschen">Lebensmittel löschen</button>
+    </form>
+  </dialog>
+
+  <dialog class="blatt" id="menge-blatt" aria-labelledby="menge-titel">
+    <div class="auswahl-kopf"><h2 id="menge-titel"></h2><button type="button" data-schliesst="menge-blatt">Schliessen</button></div>
+    <form id="menge-formular" class="satz-formular gross" novalidate>
+      <div class="feld">
+        <label for="menge" id="menge-einheit">Gramm</label>
+        <div class="zaehler"><button type="button" data-menge="-1" aria-label="Menge verringern">−</button><input id="menge" inputmode="decimal" autocomplete="off"><button type="button" data-menge="1" aria-label="Menge erhöhen">+</button></div>
+      </div>
+      <div class="reihe breit" id="menge-vorgaben"></div>
+      <dl class="naehrwerte breit" id="menge-werte" aria-live="polite"></dl>
+      <div class="feld einfach"><label for="menge-mahlzeit">Mahlzeit</label><select id="menge-mahlzeit"></select></div>
+      <p class="hinweis breit" id="menge-quelle">Werte von Open Food Facts, von Freiwilligen erfasst. Vergleiche sie beim ersten Mal mit der Packung.</p>
+      <p class="fehler" id="menge-fehler" role="alert"></p>
+      <button class="haupt" type="submit" id="menge-speichern">Eintragen</button>
+      <button class="leise ruhig breit" type="button" id="menge-werte-aendern">Nährwerte ändern</button>
+      <button class="leise breit" type="button" id="menge-vergessen">Aus meinen Mahlzeiten löschen</button>
+      <button class="leise breit" type="button" id="menge-loeschen">Eintrag löschen</button>
+    </form>
+  </dialog>
+
+  <dialog class="blatt" id="merken-blatt" aria-labelledby="merken-titel">
+    <div class="auswahl-kopf"><h2 id="merken-titel">Als Mahlzeit speichern</h2><button type="button" data-schliesst="merken-blatt">Schliessen</button></div>
+    <form id="merken-formular" class="satz-formular" novalidate>
+      <p class="hinweis breit" id="merken-inhalt"></p>
+      <div class="feld breit"><label for="merken-name">Name, zum Beispiel «Mein Müesli»</label><input id="merken-name" maxlength="60" autocomplete="off"></div>
+      <div class="feld breit"><label for="merken-portionen">Reicht für so viele Portionen</label><input id="merken-portionen" inputmode="decimal" autocomplete="off" ></div>
+      <p class="fehler" id="merken-fehler" role="alert"></p>
+      <button class="haupt" type="submit">Mahlzeit speichern</button>
+    </form>
+  </dialog>
+
+  <dialog class="blatt" id="ziel-blatt" aria-labelledby="ziel-titel">
+    <div class="auswahl-kopf"><h2 id="ziel-titel">Tagesziel</h2><button type="button" data-schliesst="ziel-blatt">Schliessen</button></div>
+    <form id="ziel-formular" class="satz-formular" novalidate>
+      <details class="breit" id="ziel-vorschlag"><summary><strong>Vorschlag berechnen</strong></summary>
+        <div class="satz-formular">
+          <div class="feld"><label for="ziel-geschlecht">Rechnen als</label><select id="ziel-geschlecht"><option value="m">Mann</option><option value="w">Frau</option></select></div>
+          <div class="feld"><label for="ziel-alter">Alter</label><input id="ziel-alter" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-groesse">Grösse in cm</label><input id="ziel-groesse" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-gewicht">Gewicht in kg</label><input id="ziel-gewicht" inputmode="decimal" autocomplete="off" ></div>
+          <div class="feld breit"><label for="ziel-aktivitaet">Alltag ohne Sport</label><select id="ziel-aktivitaet"></select></div>
+          <div class="feld breit"><label for="ziel-richtung">Mein Ziel</label><select id="ziel-richtung"></select></div>
+          <button class="zweit" type="button" id="ziel-berechnen">Vorschlag eintragen</button>
+        </div>
+        <p class="hinweis">Eine grobe Schätzung mit einer verbreiteten Formel, kein ärztlicher Rat. Schau nach zwei bis drei Wochen auf dein Gewicht und passe sie an.</p>
+      </details>
+      <p class="hinweis breit" id="ziel-notiz" role="status"></p>
+      <div class="feld"><label for="ziel-kcal">Kalorien in kcal</label><input id="ziel-kcal" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-eiweiss">Eiweiss in g</label><input id="ziel-eiweiss" inputmode="decimal" autocomplete="off" ></div>
+      <div class="feld"><label for="ziel-kh">Kohlenhydrate in g</label><input id="ziel-kh" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-fett">Fett in g</label><input id="ziel-fett" inputmode="decimal" autocomplete="off" ></div>
+      <p class="fehler" id="ziel-fehler" role="alert"></p>
+      <button class="haupt" type="submit">Ziel speichern</button>
+      <button class="leise breit" type="button" id="ziel-entfernen">Ziel entfernen</button>
+    </form>
+  </dialog>
+
   <dialog class="blatt" id="plan-blatt" aria-labelledby="plan-titel">
     <div class="auswahl-kopf"><h2 id="plan-titel"></h2><button type="button" data-schliesst="plan-blatt">Schliessen</button></div>
     <form id="plan-formular" class="satz-formular" novalidate>
@@ -420,6 +519,7 @@
     <a href="#/start" data-reiter="start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.600 12 4l8 6.600V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Start</span></a>
     <a href="#/workouts" data-reiter="workouts"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M9 8.500h6M9 12h6M9 15.500h3.500"/></svg><span>Workouts</span></a>
     <a href="#/uebungen" data-reiter="uebungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="3.600" height="12" rx="1.400"/><rect x="15.400" y="6" width="3.600" height="12" rx="1.400"/><path d="M8.600 12h6.800M2.500 9.800v4.400M21.500 9.800v4.400"/></svg><span>Übungen</span></a>
+    <a href="#/essen" data-reiter="essen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500v17M4.500 3.500v4.700a2.500 2.500 0 0 0 5 0V3.500M17 20.500v-7M17 13.500c-2.200-.4-3-2.500-3-5 0-2.800 1.300-5 3-5s3 2.200 3 5c0 2.500-.8 4.600-3 5z"/></svg><span>Essen</span></a>
     <a href="#/verlauf" data-reiter="verlauf"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 9.800h16M8.500 3v3.500M15.500 3v3.500"/></svg><span>Verlauf</span></a>
   </nav>
   <p class="meldung" id="meldung" role="status"></p>

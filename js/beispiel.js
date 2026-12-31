@@ -13,6 +13,16 @@ const WOCHEN = 9;
 const AUSGELASSEN = [7, 16, 17]; // Niemand trainiert immer
 const LEICHT = 5; // eine ruhigere Woche
 
+// Was gegessen wurde: [Mahlzeit, Kennung und Name aus data/naehrwerte.json, Gramm, kcal, Eiweiss, Kohlenhydrate, Fett pro 100 g]
+const TELLER = [
+  [['morgen', 'ch-198', 'Haferflocken', 70, 381, 13.5, 59.5, 7.5], ['morgen', 'ch-52', 'Joghurt, nature', 180, 66, 3.9, 4.5, 3.6], ['morgen', 'ch-381', 'Banane, roh', 120, 90, 1.1, 19.7, 0.2],
+    ['mittag', 'ch-22', 'Poulet, Brust, ohne Haut, roh', 180, 107, 24.6, 0, 1], ['mittag', 'ch-427', 'Reis poliert, trocken', 90, 352, 7.4, 78, 0.9], ['mittag', 'ch-351', 'Broccoli, roh', 200, 39, 3.6, 3.2, 0.6],
+    ['snack', 'ch-273', 'Mandel', 30, 624, 25.6, 7.8, 52.1], ['abend', 'ch-194', 'Lachs, Zucht, roh', 150, 223, 19.9, 0, 15.9], ['abend', 'ch-800', 'Teigwaren ohne Ei, trocken', 90, 353, 12.6, 70.5, 1.2]],
+  [['morgen', 'ch-198', 'Haferflocken', 60, 381, 13.5, 59.5, 7.5], ['morgen', 'ch-52', 'Joghurt, nature', 200, 66, 3.9, 4.5, 3.6], ['morgen', 'ch-378', 'Apfel, roh', 150, 52, 0.3, 11.6, 0.3],
+    ['mittag', 'ch-800', 'Teigwaren ohne Ei, trocken', 120, 353, 12.6, 70.5, 1.2], ['mittag', 'ch-22', 'Poulet, Brust, ohne Haut, roh', 150, 107, 24.6, 0, 1], ['mittag', 'ch-591', 'Olivenöl', 10, 900, 0, 0, 100],
+    ['snack', 'ch-381', 'Banane, roh', 120, 90, 1.1, 19.7, 0.2], ['abend', 'ch-22', 'Poulet, Brust, ohne Haut, roh', 200, 107, 24.6, 0, 1], ['abend', 'ch-427', 'Reis poliert, trocken', 80, 352, 7.4, 78, 0.9]],
+];
+
 export function beispielDaten(uebungMit, einstellungen, jetzt = new Date()) {
   const daten = leer();
   // Ohne Obsidian-Ziel, damit Erfundenes nie in einer echten Notiz landet
@@ -70,5 +80,15 @@ export function beispielDaten(uebungMit, einstellungen, jetzt = new Date()) {
     daten.koerper.push({ id: `beispiel-k${i}`, art: 'gewicht', datum: lokalesDatum(tagVor(t)), wert: Math.round((81.4 - i * 0.12 + [0, 0.4, -0.2, 0.2, -0.3][i % 5]) * 10) / 10 });
     if (i % 5 === 0) daten.koerper.push({ id: `beispiel-b${i}`, art: 'taille', datum: lokalesDatum(tagVor(t)), wert: 88 - i * 0.1 });
   }
+  // Drei Wochen Essen. Heute fehlt noch das Abendessen.
+  for (let t = 20; t >= 0; t--) {
+    if (t === 9) continue;
+    TELLER[t % 2].forEach(([mahlzeit, ref, name, gramm, kcal, eiweiss, kh, fett], i) => {
+      if (t === 0 && ['abend', 'snack'].includes(mahlzeit)) return;
+      daten.essen.push({ id: `beispiel-e${t}-${i}`, datum: lokalesDatum(tagVor(t)), mahlzeit, name, ref, menge: Math.round((gramm * (1 + ((t * 7 + i) % 5 - 2) * 0.06)) / 5) * 5, einheit: 'g', pro: { kcal, eiweiss, kh, fett } });
+    });
+  }
+  daten.mahlzeiten.push({ id: 'beispiel-m1', name: 'Mein Müesli', pro: { kcal: 494, eiweiss: 18, kh: 74, fett: 12 } });
+  daten.einstellungen.ernaehrung = { ziel: { kcal: 2200, eiweiss: 145, kh: 240, fett: 75 }, angaben: null };
   return daten;
 }

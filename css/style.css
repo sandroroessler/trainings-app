@@ -150,7 +150,7 @@ input:is([type="date"], [type="time"]) { -webkit-appearance: none; appearance: n
 .satz-formular { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .satz-formular[hidden] { display: none; }
 .feld { min-width: 0; }
-.satz-formular > :is(.fehler, .haupt, .zweit, .breit) { grid-column: 1 / -1; margin: 0; }
+.satz-formular :is(.fehler, .haupt, .zweit, .breit) { grid-column: 1 / -1; margin: 0; }
 .gross { grid-template-columns: 1fr; gap: 10px; }
 /* Grosse Zahl zwischen zwei runden Knöpfen, darunter die Bezeichnung */
 .gross .feld:not(.einfach) { display: grid; grid-template: auto auto / 58px 1fr 58px; align-items: center; }
@@ -439,6 +439,69 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .bestwerte .text > * { display: block; }
 .bestwerte .wert { font-weight: 600; white-space: nowrap; }
 
+/* Essen */
+.bilanz-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.bilanz-kopf p > * { display: block; }
+.bilanz-kopf strong { font-size: 3.1rem; line-height: 1; font-weight: 500; letter-spacing: -.05em; }
+.bilanz-kopf span { margin-top: 4px; color: var(--leise); }
+.bilanz-kopf .textknopf { min-height: 44px; margin-bottom: -11px; padding-right: 0; text-align: right; }
+.balken { display: block; height: 4px; border-radius: 2px; background: var(--linie); overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 2px; background: var(--akzent); }
+.stand { margin-top: 14px; }
+.stand .balken { height: 7px; border-radius: 4px; }
+.stand .balken i { border-radius: 4px; }
+.stoffe { grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.stoffe > div { min-width: 0; }
+.stoffe dt { font-size: .85rem; font-weight: 400; color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
+.stoffe dd { margin: 1px 0 6px; font-size: .87rem; color: var(--leise); white-space: nowrap; }
+.stoffe dd strong { font-size: 1.15rem; color: var(--text); letter-spacing: -.02em; }
+#essen-mahlzeiten { display: grid; gap: 12px; margin-top: 16px; }
+.mahlzeit { padding: 8px 10px 8px 18px; border-radius: 26px; background: var(--flaeche); box-shadow: var(--schatten); }
+.mahlzeit header { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.mahlzeit h2 { flex: 1; font-size: 1.12rem; }
+.mahlzeit header span { color: var(--leise); }
+.dazu { background: var(--fuell); font-size: 1.45rem; font-weight: 300; line-height: 1; }
+.mahlzeit ul { padding: 0; list-style: none; }
+.mahlzeit li { border-top: 1px solid var(--linie); margin-right: 8px; }
+.mahlzeit li button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 7px 0; text-align: left; }
+.mahlzeit li .text { min-width: 0; overflow-wrap: anywhere; }
+.mahlzeit li strong { display: block; font-weight: 500; line-height: 1.25; }
+.mahlzeit li small { display: block; }
+.merken { width: calc(100% - 8px); padding-left: 0; padding-right: 0; text-align: left; border-top: 1px solid var(--linie); font-size: .94rem; }
+.saeulen { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0; list-style: none; }
+.saeulen button { display: grid; justify-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0; font-size: .8rem; color: var(--leise); }
+.saeulen span { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 104px; }
+.saeulen i { width: 14px; min-height: 3px; border-radius: 7px; background: color-mix(in srgb, var(--rand) 55%, transparent); }
+.saeulen [aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.saeulen [aria-pressed="true"] i { background: var(--akzent); }
+.ziellinie { position: absolute; inset: 0 0 auto; height: 104px; pointer-events: none; }
+.ziellinie b { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--rand); }
+#essen-woche .kennzahlen { margin: 16px 0 0; justify-content: space-between; gap: 12px; }
+#essen-woche .kennzahlen dd { font-size: 1.15rem; font-weight: 600; }
+#essen-scannen { gap: 8px; }
+.essen-treffer { padding: 6px 0 40px; }
+.essen-treffer h3 { margin: 20px 20px 2px; font-size: .94rem; color: var(--leise); }
+.essen-treffer > .hinweis { margin: 20px; }
+.essen-treffer > .zweit { width: calc(100% - 40px); margin: 0 20px; }
+.essen-treffer li { display: flex; align-items: center; padding-right: 14px; }
+.essen-treffer .liste .zeile { min-height: 62px; padding: 9px 12px 9px 20px; }
+.essen-treffer .liste li + li::before { left: 20px; }
+.essen-treffer strong { font-weight: 500; line-height: 1.25; }
+.scan { display: grid; gap: 12px; padding: 0 20px calc(18px + env(safe-area-inset-bottom)); }
+#scan-formular { padding: 0; }
+.scan-rahmen { position: relative; height: 34svh; min-height: 170px; border-radius: 26px; background: #0c0c0d; overflow: hidden; }
+.scan-rahmen video { width: 100%; height: 100%; object-fit: cover; }
+.scan-rahmen > i { position: absolute; inset: 24% 9%; border: 2px solid rgb(255 255 255 / .85); border-radius: 20px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .38); opacity: 0; transition: opacity .2s; }
+.scan-rahmen.an > i { opacity: 1; }
+#scan-hinweis { min-height: 2.7em; text-align: center; font-weight: 500; }
+.nebeneinander { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.nebeneinander .zweit { min-height: 48px; }
+.naehrwerte { grid-template-columns: 1fr 1fr 1.25fr 1fr; gap: 6px; padding: 12px 14px; border-radius: 20px; background: var(--fuell); text-align: center; }
+.naehrwerte dt { font-size: .8rem; font-weight: 400; color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
+.naehrwerte dd { font-weight: 600; white-space: nowrap; }
+#menge-vorgaben { flex-wrap: nowrap; gap: 6px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+#menge-vorgaben > * { padding: 4px 10px; font-size: .9rem; white-space: nowrap; }
+
 /* Körperwerte */
 .koerper-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .koerper-wahl button { padding: 13px 16px; border-radius: 22px; background: var(--flaeche); box-shadow: var(--schatten); text-align: left; }
@@ -529,6 +592,13 @@ body[data-seite="uebung"]::after { display: none; }
   .start-training h1 { font-size: 1.75rem; }
   .woche { left: 16px; }
   .reiter, .timer { left: 12px; right: 12px; }
+  .bilanz-kopf strong { font-size: 2.6rem; }
+  .stoffe { grid-template-columns: 1fr 1.2fr .9fr; gap: 8px; }
+  .stoffe dt { font-size: .75rem; }
+  .stoffe dd { font-size: .78rem; }
+  .stoffe dd strong { font-size: 1rem; }
+  .naehrwerte { padding: 12px 6px; }
+  .naehrwerte dt { font-size: .7rem; }
   .plan-eintrag .mini { flex-direction: column; gap: 2px; }
   .kurzbild { gap: 12px; }
   .kurzbild .muskeln { font-size: .82rem; }
