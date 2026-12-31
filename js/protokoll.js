@@ -98,6 +98,32 @@ export function bereinigeNotizpfad(pfad) {
   return String(pfad).trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/^\/|\/$/g, '').replace(/\.md$/i, '');
 }
 
+// ---------- Sicherung in Obsidian
+
+const zweistellig = (n) => String(n).padStart(2, '0');
+export const uhrzeit = (d) => `${zweistellig(d.getHours())}:${zweistellig(d.getMinutes())}`;
+export const SICHERUNGSORDNER = 'Stemmo Sicherungen';
+
+export function sicherungsText({ saetze, trainings, essen, koerper }, link, jetzt) {
+  const n = (zahl, eins, viele) => `- ${zahl === 1 ? `1 ${eins}` : `${zahl} ${viele}`}`;
+  return ['---', 'tags:', '  - stemmo-sicherung', '---', '', `Sicherung von Stemmo, ${formatiereDatum(lokalesDatum(jetzt))} um ${uhrzeit(jetzt)} Uhr.`, '',
+    n(trainings.length, 'Training', 'Trainings'), n(saetze.length, 'Satz', 'Sätze'), n(essen.length, 'Eintrag beim Essen', 'Einträge beim Essen'), n(koerper.length, 'Körperwert', 'Körperwerte'), '',
+    'Zurückholen: Den ganzen Text im Kasten kopieren und in Stemmo unter Einstellungen → Sicherung → «Link einfügen» einsetzen.', '', '```text', link, '```', ''].join('\n');
+}
+// Ohne Text holt Obsidian den Inhalt aus der Zwischenablage
+export function sicherungsAdresse({ vault, sicherungsOrdner }, text, jetzt) {
+  const datei = `${bereinigeNotizpfad(sicherungsOrdner || SICHERUNGSORDNER)}/Stemmo Sicherung ${lokalesDatum(jetzt)} ${uhrzeit(jetzt).replace(':', '-')}`;
+  const felder = { vault: vault.trim(), file: datei, ...(text === null ? { clipboard: 'true' } : { content: text }) };
+  return 'obsidian://new?' + Object.entries(felder).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+}
+// Fällig, wenn seit der letzten eingestellten Uhrzeit nichts gesichert wurde. Ohne Uhrzeit wird nie erinnert.
+export function sicherungFaellig({ sicherungsZeit, letzteSicherung }, jetzt = new Date()) {
+  if (!Number.isInteger(sicherungsZeit)) return false;
+  const grenze = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate(), sicherungsZeit);
+  if (grenze > jetzt) grenze.setDate(grenze.getDate() - 1);
+  return !letzteSicherung || new Date(letzteSicherung) < grenze;
+}
+
 // Immer append, nie overwrite: Bestehende Notizen werden nur ergänzt.
 // encodeURIComponent statt URLSearchParams, weil Obsidian Leerzeichen als %20 erwartet.
 export function obsidianAdresse({ vault, notiz }, text) {
@@ -194,6 +220,7 @@ export function leseSicherung(text) {
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))),
     ernaehrung: leseErnaehrung(e.ernaehrung),
+    sicherungsOrdner: istText(e.sicherungsOrdner) ? e.sicherungsOrdner : '',
     geraete: Array.isArray(e.geraete) ? e.geraete.filter((x) => Object.hasOwn(GERAETE, x)) : [] };
   return { ...leseEssen(roh), saetze, workouts, trainings, termine, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
@@ -230,6 +257,7 @@ export function fuehreZusammen(daten, sicherung) {
       return { ...u, bereich };
     }) };
   });
+  const neuerOrdner = daten.einstellungen.sicherungsOrdner ? '' : dazu.sicherungsOrdner;
   const neuesZiel = ernaehrung?.ziel ? null : dazu.ernaehrung.ziel;
   // Angekreuzte Geräte kommen dazu, es fällt keines weg
   const geraete = dazu.geraete.filter((x) => !(daten.einstellungen.geraete ?? []).includes(x));
@@ -237,7 +265,8 @@ export function fuehreZusammen(daten, sicherung) {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length + essensplan.length + aktiv.length + (neuesZiel ? 1 : 0),
+    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length + essensplan.length + aktiv.length + (neuesZiel ? 1 : 0) + (neuerOrdner ? 1 : 0),
+    neuerOrdner,
     neuesEssen: essen.length,
     neueTermine: termine.length,
     neueBereiche,
@@ -258,7 +287,7 @@ export function fuehreZusammen(daten, sicherung) {
       mahlzeiten: [...daten.mahlzeiten, ...mahlzeiten],
       essensplan: [...(daten.essensplan ?? []), ...essensplan],
       aktiv: [...(daten.aktiv ?? []), ...aktiv].sort((a, b) => a.datum.localeCompare(b.datum)),
-      einstellungen: { ...daten.einstellungen, ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
+      einstellungen: { ...daten.einstellungen, ...(neuerOrdner && { sicherungsOrdner: neuerOrdner }), ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
         ernaehrung: { ziel: ernaehrung?.ziel ?? dazu.ernaehrung.ziel, angaben: ernaehrung?.angaben ?? dazu.ernaehrung.angaben } },
     },
   };

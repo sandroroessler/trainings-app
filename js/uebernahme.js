@@ -9,12 +9,13 @@ export async function packe(daten) {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// Nimmt den ganzen Link oder nur den hinteren Teil. Ergibt den Text einer Sicherung.
+// Nimmt den ganzen Link, nur den hinteren Teil oder die ganze Sicherungsnotiz aus Obsidian. Ergibt den Text einer Sicherung.
 export async function entpacke(link) {
-  const code = String(link).replace(/\s/g, '').split(ANFANG).at(-1).replace(/[>)]+$/, '');
-  if (!/^[\w-]{20,60000}$/.test(code)) throw new Error('Kein Trainingslink');
+  const code = (String(link).match(/```(?:text)?([^`]+)```/)?.[1] ?? String(link)).replace(/\s/g, '').split(ANFANG).at(-1).replace(/[>)]+$/, '');
+  if (!/^[\w-]{20,}$/.test(code)) throw new Error('Kein Trainingslink');
+  if (code.length > 4e6) throw new Error('Zu gross');
   const roh = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
   const text = new TextDecoder().decode(await durch(Uint8Array.from(roh, (z) => z.charCodeAt(0)), new DecompressionStream('deflate-raw')));
-  if (text.length > 5e6) throw new Error('Zu gross');
+  if (text.length > 40e6) throw new Error('Zu gross');
   return text;
 }

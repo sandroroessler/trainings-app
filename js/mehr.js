@@ -2,12 +2,16 @@
 import * as p from './protokoll.js';
 import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel, zeigeFehler } from './basis.js';
 import { entpacke } from './uebernahme.js';
+import { nachObsidian, bereiteVor, sichere, letzteSicherung } from './sicherung.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
   const { vault, notiz, pauseSekunden } = zustand.daten.einstellungen;
   $('vault').value = vault;
   $('notiz').value = notiz;
+  $('sicherungs-ordner').value = zustand.daten.einstellungen.sicherungsOrdner;
+  $('sicherungs-zeit').value = String(zustand.daten.einstellungen.sicherungsZeit ?? '');
+  zeigeSicherung();
   $('pause-dauer').value = String(pauseSekunden);
   for (const k of document.querySelectorAll('[data-geraet]')) k.checked = zustand.daten.einstellungen.geraete.includes(k.dataset.geraet);
   const { stangen, scheiben, baender, design } = zustand.daten.einstellungen;
@@ -15,6 +19,14 @@ export function zeigeMehr() {
   for (const k of document.querySelectorAll('[data-scheibe]')) k.value = String(scheiben[k.dataset.scheibe] ?? 0);
   $('baender').value = baender.join(', ');
   $('design').value = design;
+}
+
+function zeigeSicherung() {
+  const da = nachObsidian();
+  $('sicherungs-stand').textContent = da ? letzteSicherung() : 'Trage unten bei «Obsidian-Ziel» deinen Vault ein, dann landet die Sicherung direkt dort.';
+  $('export-datei').hidden = !da;
+  $('sicherungs-zeit-feld').hidden = !da;
+  bereiteVor();
 }
 
 async function exportiere() {
@@ -41,7 +53,7 @@ function uebernimm(text) {
   const zeige = (t) => { $('import-ergebnis').textContent = t; melde(t); };
   if (!n.neueSaetze && !n.neueWorkouts && !n.neueTrainings && !n.anderes) { zeige('Alles daraus ist schon in der App.'); return; }
   const teile = [zaehle(n.neueSaetze, 'Satz', 'Sätze'), zaehle(n.neueWorkouts, 'Workout', 'Workouts'), zaehle(n.neueTermine, 'geplantes Training', 'geplante Trainings'), zaehle(n.neueBereiche, 'Übung mit Zielbereich', 'Übungen mit Zielbereich'), zaehle(n.neuesEssen, 'Eintrag beim Essen', 'Einträge beim Essen'),
-    zaehle(n.neueMahlzeiten, 'gespeicherte Mahlzeit', 'gespeicherte Mahlzeiten'), zaehle(n.neuePlantage, 'Tag mit Essensplan', 'Tage mit Essensplan'), n.neuesZiel && `ein Limit von ${n.neuesZiel.kcal} kcal pro Tag`].filter(Boolean);
+    zaehle(n.neueMahlzeiten, 'gespeicherte Mahlzeit', 'gespeicherte Mahlzeiten'), zaehle(n.neuePlantage, 'Tag mit Essensplan', 'Tage mit Essensplan'), n.neuerOrdner && 'der Ordner für Sicherungen', n.neuesZiel && `ein Limit von ${n.neuesZiel.kcal} kcal pro Tag`].filter(Boolean);
   const was = teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile.at(-1)}` : teile[0] ?? 'Weitere Einträge';
   if (!confirm(`Neu gefunden: ${was}. Hinzufügen? Deine vorhandenen Einträge bleiben unverändert.`)) return;
   if (!aendere(() => n.daten)) return;
@@ -61,7 +73,12 @@ export async function uebernimmLink(link) {
 }
 
 export function richteMehrEin() {
-  $('export').addEventListener('click', exportiere);
+  $('export').addEventListener('click', () => (nachObsidian() ? sichere() : exportiere()));
+  $('export-datei').addEventListener('click', exportiere);
+  $('sicherungs-zeit').addEventListener('change', (e) => {
+    if (aendere((d) => { d.einstellungen.sicherungsZeit = e.target.value === '' ? null : Number(e.target.value); })) melde('Erinnerung gespeichert');
+  });
+  document.addEventListener('daten-geaendert', () => { if (!document.querySelector('[data-ansicht="mehr"]').hidden) zeigeSicherung(); });
   $('import').addEventListener('click', () => $('import-datei').click());
   if (!imBeispiel) $('beispiel-knopf').addEventListener('click', () => (zustand.daten.training ? melde('Beende zuerst dein laufendes Training.') : wechsleBeispiel(true)));
   $('import-datei').addEventListener('change', async (e) => {
@@ -103,7 +120,7 @@ export function richteMehrEin() {
     zeigeFehler('einstellungen-fehler', vault && notiz ? '' : 'Fülle beide Felder aus.', [!vault && 'vault', !notiz && 'notiz'].filter(Boolean));
     if (!vault || !notiz) return;
     document.activeElement?.blur();
-    if (aendere((d) => { Object.assign(d.einstellungen, { vault, notiz }); })) melde('Ziel gespeichert');
+    if (aendere((d) => { Object.assign(d.einstellungen, { vault, notiz, sicherungsOrdner: p.bereinigeNotizpfad($('sicherungs-ordner').value) }); })) melde('Ziel gespeichert');
   });
 }
 
