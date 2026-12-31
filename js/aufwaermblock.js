@@ -88,7 +88,7 @@ function oeffne(stelle) {
     neu('dl', { class: 'tipps' }, [['Häufiger Fehler', x.fehler], ['Leichter', x.leichter], ['Schwerer', x.schwerer]].flatMap(([t, w]) => [neu('dt', {}, t), neu('dd', {}, w)])),
     neu('label', { class: 'schalter' }, neu('input', { type: 'checkbox', checked: geprueft, onchange: (ev) => {
       aendere((d) => { d.einstellungen.geprueft = d.einstellungen.geprueft.filter((i) => i !== x.id).concat(ev.target.checked ? x.id : []); }, true);
-    } }), neu('span', {}, 'Von mir geprüft. Ohne Haken gilt der Text als ungeprüft.')),
+    } }), neu('span', {}, 'Ich habe diese Übung geprüft')),
     neu('button', { class: 'zweit', onclick: zeigeTausch }, 'Andere Übung wählen'));
   if (!$('warm-blatt').open) $('warm-blatt').showModal();
   $('warm-blatt').scrollTop = 0;

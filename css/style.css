@@ -184,7 +184,7 @@ dl { display: grid; grid-template-columns: 6.4rem 1fr; gap: 10px 12px; }
 dt { font-weight: 600; }
 dd { margin: 0; }
 ul { padding-left: 1.2rem; }
-.rueckfrage, .warnung, .ungeprueft { padding: 12px 14px; border-radius: 13px; background: var(--warn); }
+.rueckfrage, .warnung { padding: 12px 14px; border-radius: 13px; background: var(--warn); }
 .rueckfrage { margin-top: 14px; }
 .rueckfrage .reihe > * { background: var(--flaeche); }
 .warnung { margin-top: 14px; }
@@ -366,7 +366,6 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .schritte li { margin-bottom: 8px; padding-left: 4px; }
 .schritte:empty, dl:empty { display: none; }
 #varianten { margin-top: 16px; }
-.ungeprueft { margin-bottom: 14px; font-size: .9rem; }
 .muskeln { padding: 0; list-style: none; }
 .muskeln li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .muskeln i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--linie); }

@@ -111,9 +111,7 @@ function zeigeHerkunft() {
   $('eigene-aendern').hidden = u.quelle !== 'du';
   $('herkunft').hidden = u.quelle === 'du';
   if (u.quelle === 'du') return;
-  const geprueft = zustand.daten.einstellungen.geprueft.includes(u.id);
-  $('ungeprueft').hidden = geprueft;
-  $('geprueft').checked = geprueft;
+  $('geprueft').checked = zustand.daten.einstellungen.geprueft.includes(u.id);
   $('quelle').textContent = u.quelle === 'fedb'
     ? 'Quelle: free-exercise-db auf GitHub, frei verwendbar (Unlicense). Deutscher Name, Schritte und Varianten sind von der App ergänzt. Die Schritte beschreiben die Bewegungsart allgemein.'
     : 'Quelle: für diese App selbst geschrieben, frei verwendbar.';
