@@ -88,6 +88,7 @@ export function beispielDaten(uebungMit, einstellungen, jetzt = new Date()) {
       daten.essen.push({ id: `beispiel-e${t}-${i}`, datum: lokalesDatum(tagVor(t)), mahlzeit, name, ref, menge: Math.round((gramm * (1 + ((t * 7 + i) % 5 - 2) * 0.06)) / 5) * 5, einheit: 'g', pro: { kcal, eiweiss, kh, fett } });
     });
   }
+  daten.aktiv = Array.from({ length: 21 }, (_, i) => ({ datum: lokalesDatum(tagVor(21 - i)), kcal: 430 + ((i * 97) % 260) }));
   daten.mahlzeiten.push({ id: 'beispiel-m1', name: 'Mein Müesli', pro: { kcal: 494, eiweiss: 18, kh: 74, fett: 12 } });
   daten.einstellungen.ernaehrung = { ziel: { kcal: 2200, eiweiss: 145, kh: 240, fett: 75 }, angaben: null };
   return daten;

@@ -112,3 +112,24 @@ test('Sicherung: Essen kommt vollständig zurück, Unsinn bleibt draussen', () =
   assert.equal(p.leseSicherung(JSON.stringify(boese)).essen.length, 0);
   assert.deepEqual(p.leseSicherung(JSON.stringify({ version: 2, saetze: [] })).essen, [], 'alte Sicherung ohne Essen');
 });
+
+test('Essensplan und Uhr: Geplantes verschwindet beim Essen, Sicherung bringt alles zurück', () => {
+  const d = m.leer();
+  const pro = { kcal: 100, eiweiss: 5, kh: 10, fett: 2 };
+  d.mahlzeiten = [{ id: 'brot', name: 'Brot', pro }, { id: 'suppe', name: 'Suppe', pro }];
+  const t = '2030-01-02';
+  d.essensplan = [{ datum: t, mahlzeit: 'mittag', ref: 'brot' }, { datum: t, mahlzeit: 'abend', ref: 'brot' }, { datum: t, mahlzeit: 'abend', ref: 'suppe' }, { datum: t, mahlzeit: 'abend', ref: 'geloescht' }];
+  d.aktiv = [{ datum: t, kcal: 520 }];
+  d.einstellungen.ernaehrung.ziel = { kcal: 2000, eiweiss: 100, kh: 200, fett: 80 };
+  const offen = (essen) => e.offenGeplant({ ...d, essen }, t).map((x) => `${x.mahlzeit} ${x.name}`);
+  assert.deepEqual(offen([]), ['mittag Brot', 'abend Brot', 'abend Suppe']);
+  assert.deepEqual(offen([{ datum: t, mahlzeit: 'abend', ref: 'brot' }]), ['mittag Brot', 'abend Suppe']);
+  assert.deepEqual(offen([{ datum: t, mahlzeit: 'snack', ref: 'suppe' }]), ['mittag Brot', 'abend Brot'], 'zu anderer Zeit gegessen');
+  const text = JSON.stringify(d);
+  const r = p.fuehreZusammen(m.leer(), p.leseSicherung(text));
+  for (const k of ['essensplan', 'aktiv', 'mahlzeiten']) assert.deepEqual(r.daten[k], d[k], k);
+  assert.deepEqual([r.neueMahlzeiten, r.neuePlantage, r.neuesZiel.kcal], [2, 1, 2000]);
+  assert.equal(p.fuehreZusammen(r.daten, p.leseSicherung(text)).anderes, 0);
+  const s = p.leseSicherung(JSON.stringify({ ...d, aktiv: [{ datum: t, kcal: -4 }, { datum: 'x', kcal: 5 }], essensplan: [{ datum: t, mahlzeit: 'nacht', ref: 'brot' }] }));
+  assert.deepEqual([s.aktiv, s.essensplan], [[], []]);
+});

@@ -464,6 +464,12 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .stoffe dt { font-size: .85rem; font-weight: 400; color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
 .stoffe dd { margin: 1px 0 6px; font-size: .87rem; color: var(--leise); white-space: nowrap; }
 .stoffe dd strong { font-size: 1.15rem; color: var(--text); letter-spacing: -.02em; }
+.uhr { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin: 16px 0 -8px; padding: 8px 0 0; border-top: 1px solid var(--linie); text-align: left; }
+.uhr strong { display: block; font-weight: 500; line-height: 1.25; }
+.uhr small { display: block; }
+.uhr .wert { font-weight: 600; }
+.geplant strong, .geplant small { color: var(--leise); }
+.geplant .kreis { flex: none; width: 28px; height: 28px; margin-right: 1px; border: 1.5px solid var(--rand); border-radius: 50%; }
 #essen-mahlzeiten { display: grid; gap: 12px; margin-top: 16px; }
 .mahlzeit { padding: 8px 10px 8px 18px; border-radius: 26px; background: var(--flaeche); box-shadow: var(--schatten); }
 .mahlzeit header { display: flex; align-items: center; gap: 10px; min-height: 48px; }

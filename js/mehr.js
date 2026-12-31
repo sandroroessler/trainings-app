@@ -40,7 +40,8 @@ function uebernimm(text) {
   const n = p.fuehreZusammen(zustand.daten, sicherung);
   const zeige = (t) => { $('import-ergebnis').textContent = t; melde(t); };
   if (!n.neueSaetze && !n.neueWorkouts && !n.neueTrainings && !n.anderes) { zeige('Alles daraus ist schon in der App.'); return; }
-  const teile = [zaehle(n.neueSaetze, 'Satz', 'Sätze'), zaehle(n.neueWorkouts, 'Workout', 'Workouts'), zaehle(n.neueTermine, 'geplantes Training', 'geplante Trainings'), zaehle(n.neueBereiche, 'Übung mit Zielbereich', 'Übungen mit Zielbereich'), zaehle(n.neuesEssen, 'Eintrag beim Essen', 'Einträge beim Essen')].filter(Boolean);
+  const teile = [zaehle(n.neueSaetze, 'Satz', 'Sätze'), zaehle(n.neueWorkouts, 'Workout', 'Workouts'), zaehle(n.neueTermine, 'geplantes Training', 'geplante Trainings'), zaehle(n.neueBereiche, 'Übung mit Zielbereich', 'Übungen mit Zielbereich'), zaehle(n.neuesEssen, 'Eintrag beim Essen', 'Einträge beim Essen'),
+    zaehle(n.neueMahlzeiten, 'gespeicherte Mahlzeit', 'gespeicherte Mahlzeiten'), zaehle(n.neuePlantage, 'Tag mit Essensplan', 'Tage mit Essensplan'), n.neuesZiel && `ein Limit von ${n.neuesZiel.kcal} kcal pro Tag`].filter(Boolean);
   const was = teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile.at(-1)}` : teile[0] ?? 'Weitere Einträge';
   if (!confirm(`Neu gefunden: ${was}. Hinzufügen? Deine vorhandenen Einträge bleiben unverändert.`)) return;
   if (!aendere(() => n.daten)) return;

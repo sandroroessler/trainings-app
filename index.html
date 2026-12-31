@@ -468,6 +468,17 @@
     </form>
   </dialog>
 
+  <dialog class="blatt" id="aktiv-blatt" aria-labelledby="aktiv-titel">
+    <div class="auswahl-kopf"><h2 id="aktiv-titel"></h2><button type="button" data-schliesst="aktiv-blatt">Schliessen</button></div>
+    <form id="aktiv-formular" class="satz-formular" novalidate>
+      <div class="feld breit"><label for="aktiv-kcal">Aktive Kalorien in kcal</label><input id="aktiv-kcal" inputmode="numeric" autocomplete="off"></div>
+      <p class="hinweis breit">Du findest sie auf dem iPhone in der App «Fitness» beim Ring «Bewegen», am besten am Abend. Dein Limit bleibt gleich, denn Uhren schätzen den Verbrauch oft ungenau.</p>
+      <p class="fehler" id="aktiv-fehler" role="alert"></p>
+      <button class="haupt" type="submit">Speichern</button>
+      <button class="leise breit" type="button" id="aktiv-loeschen">Wert löschen</button>
+    </form>
+  </dialog>
+
   <dialog class="blatt" id="ziel-blatt" aria-labelledby="ziel-titel">
     <div class="auswahl-kopf"><h2 id="ziel-titel">Tagesziel</h2><button type="button" data-schliesst="ziel-blatt">Schliessen</button></div>
     <form id="ziel-formular" class="satz-formular" novalidate>
@@ -482,7 +493,7 @@
         <p class="hinweis">Eine grobe Schätzung mit einer verbreiteten Formel, kein ärztlicher Rat. Schau nach zwei bis drei Wochen auf dein Gewicht und passe sie an.</p>
       </details>
       <p class="hinweis breit" id="ziel-notiz" role="status"></p>
-      <div class="feld"><label for="ziel-kcal">Kalorien in kcal</label><input id="ziel-kcal" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-eiweiss">Eiweiss in g</label><input id="ziel-eiweiss" inputmode="decimal" autocomplete="off" ></div>
+      <div class="feld"><label for="ziel-kcal">Limit in kcal</label><input id="ziel-kcal" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-eiweiss">Eiweiss in g</label><input id="ziel-eiweiss" inputmode="decimal" autocomplete="off" ></div>
       <div class="feld"><label for="ziel-kh">Kohlenhydrate in g</label><input id="ziel-kh" inputmode="decimal" autocomplete="off" ></div><div class="feld"><label for="ziel-fett">Fett in g</label><input id="ziel-fett" inputmode="decimal" autocomplete="off" ></div>
       <p class="fehler" id="ziel-fehler" role="alert"></p>
       <button class="haupt" type="submit">Ziel speichern</button>
