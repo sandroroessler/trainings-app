@@ -1,9 +1,10 @@
 // Start der App und Wechsel zwischen den Ansichten
-import { $, aendere, melde, zustand, faerbeLeiste } from './basis.js';
+import { $, aendere, melde, zustand, faerbeLeiste, uebungMit, imBeispiel, wechsleBeispiel } from './basis.js';
 import { schliesseAb } from './modell.js';
 import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin } from './uebungen.js';
 import { zeigeWorkouts, zeigeWorkout, neuesWorkout } from './workouts.js';
 import { zeigeTraining, zeigeBericht, richteTrainingEin, haltWach } from './training.js';
+import { beispielDaten } from './beispiel.js';
 import { zeigeStart, richteStartEin } from './start.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
 import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
@@ -65,6 +66,21 @@ async function start() {
   } catch {
     $('ladefehler').hidden = false;
     return;
+  }
+  if (imBeispiel) {
+    zustand.daten = beispielDaten(uebungMit, zustand.daten.einstellungen);
+    document.body.dataset.beispiel = '';
+    $('beispiel').hidden = false;
+    // Wer das Beispiel vergisst und darin trainiert, soll seine Sätze nicht unbemerkt verlieren
+    const eigeneSaetze = () => zustand.daten.saetze.some((s) => !s.id.startsWith('beispiel-'));
+    const beende = () => { if (!eigeneSaetze() || confirm('Du hast im Beispiel Sätze eingetragen. Beim Beenden gehen sie verloren. Trotzdem beenden?')) wechsleBeispiel(false); };
+    for (const id of ['beispiel-ende', 'beispiel-knopf']) $(id).addEventListener('click', beende);
+    $('beispiel-knopf').textContent = 'Beispiel beenden';
+    let weg = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) weg = Date.now();
+      else if (Date.now() - weg > 10 * 60e3 && !eigeneSaetze()) wechsleBeispiel(false);
+    });
   }
   // Ein vergessenes Training nach 12 Stunden abschliessen. Eingetragene Sätze bleiben erhalten.
   const { training } = zustand.daten;

@@ -1,6 +1,6 @@
 // Einstellungen, Sicherung und Offline-Betrieb
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute, setzeDesign } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel } from './basis.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
@@ -58,6 +58,7 @@ async function lies(datei) {
 export function richteMehrEin() {
   $('export').addEventListener('click', exportiere);
   $('import').addEventListener('click', () => $('import-datei').click());
+  if (!imBeispiel) $('beispiel-knopf').addEventListener('click', () => (zustand.daten.training ? melde('Beende zuerst dein laufendes Training.') : wechsleBeispiel(true)));
   $('import-datei').addEventListener('change', async (e) => {
     const [datei] = e.target.files;
     if (datei) await lies(datei);

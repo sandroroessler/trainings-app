@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div class="beispiel" id="beispiel" hidden><p><strong>Beispiel</strong> Nichts wird gespeichert.</p><button type="button" id="beispiel-ende">Beenden</button></div>
   <main>
     <p class="fehler ladefehler" id="ladefehler" role="alert" hidden>Die Übungen konnten nicht geladen werden. Prüfe die Internetverbindung und öffne die App nochmals.</p>
 
@@ -278,6 +279,11 @@
         <h2>Design</h2>
         <label for="design">Hell oder dunkel</label>
         <select id="design"><option value="auto">Wie das Gerät</option><option value="hell">Hell</option><option value="dunkel">Dunkel</option></select>
+      </section>
+      <section class="flaeche" id="beispiel-bereich">
+        <h2>Beispiel</h2>
+        <button type="button" class="zweit" id="beispiel-knopf">Beispiel ansehen</button>
+        <p class="hinweis">Zeigt die App mit zwei Monaten erfundenem Training. Deine eigenen Einträge bleiben unberührt und sind nach dem Beenden wieder da.</p>
       </section>
       <section class="flaeche">
         <h2>Sicherung</h2>

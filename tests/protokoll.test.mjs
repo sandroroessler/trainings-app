@@ -4,6 +4,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as p from '../js/protokoll.js';
 import { laden, speichern } from '../js/speicher.js';
 import * as m from '../js/modell.js';
+import { beispielDaten } from '../js/beispiel.js';
 import * as a from '../js/aufwaermen.js';
 import { MUSKELN, teilFarbe, toene, alsListe, zaehleMuskeln, staerkeVon } from '../js/muskeln.js';
 
@@ -408,4 +409,30 @@ test('Alle Dateien der App stehen im Offline-Vorrat', () => {
   const sw = readFileSync('sw.js', 'utf8');
   for (const f of readdirSync('js')) assert.ok(sw.includes(`'./js/${f}'`), f);
   for (const f of readdirSync('data/figur')) assert.ok(sw.includes(`'./data/figur/${f}'`), f);
+});
+
+test('Beispiel: zwei Monate, nichts in der Zukunft, kein Obsidian-Ziel', () => {
+  const grund = JSON.parse(readFileSync('data/uebungen.json', 'utf8')).uebungen;
+  const mit = (id) => grund.find((u) => u.id === id);
+  // Verschiedene Wochentage und Uhrzeiten, auch kurz nach Mitternacht und über die Zeitumstellung
+  for (const jetzt of [new Date(2026, 11, 31, 16), new Date(2027, 0, 4, 9), new Date(2027, 0, 4, 1), new Date(2027, 0, 3, 0, 5), new Date(2027, 3, 5, 12), new Date(2027, 1, 28, 23, 59)]) {
+    const einstellungen = { ...m.leer().einstellungen, vault: 'Meiner', notiz: 'Log' };
+    const d = beispielDaten(mit, einstellungen, jetzt);
+    assert.equal(d.einstellungen.vault + d.einstellungen.notiz, '');
+    assert.equal(einstellungen.vault, 'Meiner');
+    assert.equal(d.trainings.length, 24);
+    assert.ok(d.trainings[0].datum <= p.lokalesDatum(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - 60)));
+    assert.equal(new Set(d.saetze.map((s) => s.id)).size, d.saetze.length);
+    assert.equal(new Set(d.trainings.map((t) => t.datum)).size, 24, 'ein Training pro Tag');
+    for (const w of d.workouts) for (const e of w.uebungen) assert.ok(mit(e.uebungId));
+    assert.deepEqual(d.workouts.map((w) => w.uebungen.length), [6, 5, 6]);
+    for (const s of d.saetze) {
+      assert.ok(new Date(s.zeit) <= jetzt, `${s.zeit} liegt in der Zukunft`);
+      assert.equal(p.lokalesDatum(new Date(s.zeit)), s.datum);
+      assert.ok(Number.isInteger(s.wiederholungen) && s.wiederholungen >= 5 && s.gewicht >= 0 && s.gewicht < 30);
+    }
+    const zeiten = d.saetze.map((s) => s.zeit);
+    assert.deepEqual(zeiten, [...zeiten].sort());
+    if (jetzt.getDay() !== 1 || jetzt.getHours() >= 2) assert.ok(d.saetze.some((s) => s.datum >= p.wochenbeginn(p.lokalesDatum(jetzt))), 'laufende Woche nicht leer');
+  }
 });

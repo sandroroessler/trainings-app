@@ -15,6 +15,8 @@
   --rot: #b3261e;
   --warn: #fdf1d3;
   --leiste: rgb(250 250 252 / .9);
+  --oben: env(safe-area-inset-top); /* Abstand zu Uhr und Akku */
+  --fest: 0px; /* Höhe des Streifens im Beispiel */
   --schrift: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
   color-scheme: light;
 }
@@ -71,7 +73,7 @@ small { font-size: .9rem; color: var(--leise); }
 .leer { padding: 18px 20px 0; }
 
 /* Seitenkopf */
-.kopf { padding: calc(env(safe-area-inset-top) + 14px) 20px 10px; }
+.kopf { padding: calc(var(--oben) + 14px) 20px 10px; }
 .kopf p { margin-top: 2px; color: var(--leise); }
 .zurueck { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0 0 -4px; color: var(--akzent); font-weight: 500; }
 .zurueck::before { content: ""; width: 10px; height: 10px; margin: 0 7px 0 4px; border: solid; border-width: 0 0 2px 2px; transform: rotate(45deg); }
@@ -79,6 +81,15 @@ small { font-size: .9rem; color: var(--leise); }
 .mit-monat .blaettern { margin-left: auto; }
 .rund { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
 .rund:active { background: var(--fuell); }
+
+/* Streifen oben, solange das Beispiel offen ist */
+[data-beispiel] { --fest: calc(env(safe-area-inset-top) + 44px); --oben: 0px; padding-top: var(--fest); }
+.beispiel { position: fixed; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--fest); padding: env(safe-area-inset-top) 12px 0 20px; background: var(--akzent); color: var(--auf-akzent); font-size: .9rem; }
+.beispiel strong { margin-right: 6px; }
+.beispiel button { min-height: 44px; padding: 0 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Einstellungen und Sicherung gehören zu den echten Daten */
+[data-beispiel] [data-ansicht="mehr"] section:not(#beispiel-bereich) { display: none; }
 
 /* Abschnitte und Karten */
 main section { margin: 28px 16px 0; }
@@ -179,7 +190,7 @@ ul { padding-left: 1.2rem; }
 .warnung { margin-top: 14px; }
 
 /* Startseite */
-.start-kopf { display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 6px) 8px 0 20px; color: var(--leise); font-size: .94rem; }
+.start-kopf { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--oben) + 6px) 8px 0 20px; color: var(--leise); font-size: .94rem; }
 .start-kopf .rund { color: var(--text); }
 .start-training { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 2px 20px 0; }
 .start-training > div { flex: 1; min-width: 0; }
@@ -211,7 +222,7 @@ ul { padding-left: 1.2rem; }
 .start-unten strong { margin: 2px 0; font-size: 1.2rem; line-height: 1.3; letter-spacing: -.01em; }
 
 /* Workouts */
-.karten { display: grid; gap: 14px; margin-bottom: 16px; }
+.karten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
 .karte { padding: 14px 16px 16px; border-radius: 22px; background: var(--flaeche); }
 #archiv .karte { padding: 10px 0; }
 .karten-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
@@ -243,7 +254,7 @@ ul { padding-left: 1.2rem; }
 .verbunden { margin-top: -6px; box-shadow: inset 3px 0 var(--akzent); }
 
 /* Training */
-.trainings-kopf { position: sticky; top: 0; z-index: 2; background: var(--leiste); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.trainings-kopf { position: sticky; top: var(--fest); z-index: 2; background: var(--leiste); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .trainings-kopf div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .trainings-kopf h1 { font-size: 1.6rem; }
 .trainings-kopf p { margin: 0; white-space: nowrap; font-size: .9rem; }
@@ -293,7 +304,7 @@ dialog .suchfeld { padding-top: 12px; }
 dialog .suchfeld :is(input, select), dialog .filter button { background-color: var(--fuell); }
 .suchfeld .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .suchfeld select { min-width: 0; }
-.filter { display: flex; gap: 8px; padding: 10px 16px; overflow-x: auto; position: sticky; top: 0; z-index: 2; background: var(--grund); scrollbar-width: none; }
+.filter { display: flex; gap: 8px; padding: 10px 16px; overflow-x: auto; position: sticky; top: var(--fest); z-index: 2; background: var(--grund); scrollbar-width: none; }
 .filter::-webkit-scrollbar { display: none; }
 .filter button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 20px; background: var(--flaeche); font-size: .94rem; font-weight: 500; }
 .filter button[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
@@ -308,7 +319,7 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .buehne canvas { position: absolute; inset: 0; display: block; touch-action: pan-y; cursor: grab; }
 .buehne canvas:active { cursor: grabbing; }
 .buehne canvas:focus-visible { outline-offset: -4px; }
-.buehne header { position: absolute; top: calc(env(safe-area-inset-top) + 4px); left: 8px; right: 8px; z-index: 1; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; text-align: center; font-size: .94rem; pointer-events: none; }
+.buehne header { position: absolute; top: calc(var(--oben) + 4px); left: 8px; right: 8px; z-index: 1; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; text-align: center; font-size: .94rem; pointer-events: none; }
 .buehne header :is(a, button) { pointer-events: auto; }
 .buehne header strong { grid-column: 2; }
 .buehne header .rund { background: color-mix(in srgb, var(--flaeche) 70%, transparent); }
@@ -461,6 +472,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 @media (max-width: 359px) {
   .woche { width: 78px; }
   .marke { width: 80px; }
+  .beispiel { font-size: .8rem; }
   .start-training h1 { font-size: 1.7rem; }
   .kurzbild { gap: 12px; }
   .kurzbild .figurbild { width: 48px; height: 120px; }

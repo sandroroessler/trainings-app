@@ -9,6 +9,7 @@ Kleine Trainings-App fürs iPhone: 739 Übungen, davon 698 mit 3D-Ablauf, Starts
 - **Geräte in 3D:** jedes einmal in `js/geraete.js`, in echten Massen.
 - **Aussehen:** alle Farben für Hell und Dunkel stehen am Anfang von `css/style.css`. Die App folgt der Einstellung des iPhones, ausser in den Einstellungen ist etwas anderes gewählt.
 - **Seiten:** `js/start.js` ist die Startseite. `js/verlauf.js` und `js/analyse.js` bilden zusammen die Seite Verlauf.
+- **Beispiel:** `js/beispiel.js` erfindet zwei Monate Training. In den Einstellungen einschaltbar, wird nie gespeichert und nie gesendet.
 - **Nach jeder Änderung:** in `sw.js` die Zahl bei `VERSION` um 1 erhöhen. Sonst zeigt das iPhone die alte Fassung.
 - **Trainingsdaten:** bleiben auf dem Gerät. Sie gehören nie in diesen Ordner.
 - **Figur:** `data/figur/` entsteht aus `ecorche.glb` mit `werkzeuge/1_vereinfachen.mjs` und danach `werkzeuge/2_figur_bauen.py`. Die Farben der Muskelgruppen stehen in `js/muskeln.js`.

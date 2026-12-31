@@ -7,6 +7,16 @@ export const $ = (id) => document.getElementById(id);
 export const heute = () => lokalesDatum();
 export const zustand = { daten: laden(), uebungen: [], aufwaermen: [] };
 
+// Das Beispiel gilt für genau einen Start. Wird die App neu geöffnet, sind immer die eigenen Einträge da.
+const BEISPIEL = 'trainings-app.beispiel';
+export const imBeispiel = sessionStorage.getItem(BEISPIEL) === '1';
+sessionStorage.removeItem(BEISPIEL);
+export function wechsleBeispiel(an) {
+  if (an) sessionStorage.setItem(BEISPIEL, '1');
+  history.replaceState(null, '', '#/start');
+  location.reload();
+}
+
 // Mitgelieferte und eigene Übungen zusammen. Wird nur neu gebaut, wenn sich etwas geändert hat.
 let liste = { uebungen: [], mitId: new Map() };
 function verzeichnis() {
@@ -44,7 +54,7 @@ export function setzeDesign() {
 }
 // Die Leiste mit Uhrzeit und Akku bekommt dieselbe Farbe wie der obere Rand der Seite
 export function faerbeLeiste() {
-  const oben = document.body.dataset.seite === 'uebung' ? $('buehne') : document.body;
+  const oben = imBeispiel ? $('beispiel') : document.body.dataset.seite === 'uebung' ? $('buehne') : document.body;
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(oben).backgroundColor;
 }
 dunkelGewuenscht.addEventListener('change', setzeDesign);
@@ -52,7 +62,7 @@ setzeDesign();
 
 let uhr;
 export function melde(text) {
-  $('meldung').textContent = text;
+  $('meldung').textContent = imBeispiel && /gespeichert/i.test(text) ? 'Nur im Beispiel, nicht gespeichert' : text;
   clearTimeout(uhr);
   uhr = setTimeout(() => { $('meldung').textContent = ''; }, 3500);
 }
@@ -64,7 +74,7 @@ export function aendere(aenderung, still = false) {
   const ersatz = aenderung(kopie);
   const daten = ersatz && typeof ersatz === 'object' ? ersatz : kopie;
   try {
-    speichern(daten);
+    if (!imBeispiel) speichern(daten);
   } catch {
     melde('Speichern hat nicht geklappt. Ist der Gerätespeicher voll?');
     return false;

@@ -2,7 +2,7 @@
 import * as p from './protokoll.js';
 import * as m from './modell.js';
 import { zeigeAnalyse } from './analyse.js';
-import { $, neu, aendere, melde, zustand, heute } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, imBeispiel } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { trageSatzNach } from './training.js';
 import { satzListe } from './uebungen.js';
@@ -58,7 +58,7 @@ function zeigeObsidian() {
   const { daten } = zustand;
   const offen = ungesendet();
   const { vault, notiz } = daten.einstellungen;
-  const bereit = Boolean(vault && notiz);
+  const bereit = Boolean(vault && notiz) && !imBeispiel;
   const wartet = daten.wartetAufBestaetigung.length > 0;
   const knopf = $('obsidian');
   const aktiv = offen.length > 0 && bereit && !wartet;
@@ -67,6 +67,7 @@ function zeigeObsidian() {
   else knopf.removeAttribute('href');
   $('rueckfrage').hidden = !wartet;
   $('obsidian-hinweis').textContent = wartet ? ''
+    : imBeispiel ? 'Im Beispiel wird nichts gesendet.'
     : !bereit ? 'Trage zuerst in den Einstellungen das Obsidian-Ziel ein.'
     : offen.length ? `${offen.length === 1 ? '1 Satz wird' : `${offen.length} Sätze werden`} an «${notiz}» angehängt.`
     : daten.saetze.length ? 'Alles ist bereits gesendet.' : 'Speichere zuerst einen Satz.';
