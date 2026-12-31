@@ -1,6 +1,6 @@
 // Legt alle App-Dateien auf dem Gerät ab, damit die App ohne Internet läuft.
 // Bei jeder Änderung an der App die Nummer erhöhen, sonst bleibt die alte Fassung aktiv.
-const VERSION = 6;
+const VERSION = 7;
 const VORRAT = `trainings-app-v${VERSION}`;
 const DATEIEN = [
   './',
@@ -38,99 +38,9 @@ const DATEIEN = [
   './data/katalog.json',
   './data/ablaeufe.json',
   './data/original.json',
+  './data/vorschau.json',
   './data/figur/figur.bin',
   './data/figur/figur.json',
-  './data/vorschau/kniebeuge-kurzhantel-brust.webp',
-  './data/vorschau/kniebeuge-frei.webp',
-  './data/vorschau/ausfallschritt-rueckwaerts.webp',
-  './data/vorschau/bulgarische-kniebeuge.webp',
-  './data/vorschau/rumaenisches-kreuzheben.webp',
-  './data/vorschau/beckenheben.webp',
-  './data/vorschau/hueftheben-bank.webp',
-  './data/vorschau/wadenheben.webp',
-  './data/vorschau/liegestuetz.webp',
-  './data/vorschau/liegestuetz-erhoeht.webp',
-  './data/vorschau/bankdruecken.webp',
-  './data/vorschau/fliegende.webp',
-  './data/vorschau/rudern-einarmig.webp',
-  './data/vorschau/rudern-vorgebeugt.webp',
-  './data/vorschau/ueberzug.webp',
-  './data/vorschau/rueckenstrecker.webp',
-  './data/vorschau/schulterdruecken.webp',
-  './data/vorschau/seitheben.webp',
-  './data/vorschau/seitheben-vorgebeugt.webp',
-  './data/vorschau/bizepscurl.webp',
-  './data/vorschau/hammercurl.webp',
-  './data/vorschau/trizepsstrecken.webp',
-  './data/vorschau/dips-bank.webp',
-  './data/vorschau/unterarmstuetz.webp',
-  './data/vorschau/dead-bug.webp',
-  './data/vorschau/crunch.webp',
-  './data/vorschau/kniebeuge-mit-langhantel.webp',
-  './data/vorschau/tiefe-kniebeuge-mit-langhantel.webp',
-  './data/vorschau/breite-kniebeuge-mit-langhantel.webp',
-  './data/vorschau/frontkniebeuge.webp',
-  './data/vorschau/vorbeugen-mit-langhantel.webp',
-  './data/vorschau/ausfallschritt-mit-langhantel.webp',
-  './data/vorschau/wadenheben-mit-langhantel.webp',
-  './data/vorschau/kreuzheben.webp',
-  './data/vorschau/sumo-kreuzheben.webp',
-  './data/vorschau/rumaenisches-kreuzheben-mit-langhantel.webp',
-  './data/vorschau/gestrecktes-kreuzheben-mit-langhantel.webp',
-  './data/vorschau/langhantelrudern-vorgebeugt.webp',
-  './data/vorschau/langhantelrudern-im-untergriff.webp',
-  './data/vorschau/aufrechtes-rudern-mit-langhantel.webp',
-  './data/vorschau/bankdruecken-mit-langhantel.webp',
-  './data/vorschau/enges-bankdruecken.webp',
-  './data/vorschau/breites-bankdruecken.webp',
-  './data/vorschau/bankdruecken-im-untergriff.webp',
-  './data/vorschau/schraegbankdruecken-mit-langhantel.webp',
-  './data/vorschau/negativbankdruecken-mit-langhantel.webp',
-  './data/vorschau/schraegbankdruecken-mit-kurzhanteln.webp',
-  './data/vorschau/schraegbankdruecken-neutraler-griff.webp',
-  './data/vorschau/negativbankdruecken-mit-kurzhanteln.webp',
-  './data/vorschau/schulterdruecken-im-stehen-mit-langhantel.webp',
-  './data/vorschau/bizepscurl-mit-langhantel.webp',
-  './data/vorschau/breiter-curl-mit-langhantel.webp',
-  './data/vorschau/curl-im-obergriff-mit-langhantel.webp',
-  './data/vorschau/curl-mit-sz-stange.webp',
-  './data/vorschau/stirndruecken-mit-sz-stange.webp',
-  './data/vorschau/trizepsstrecken-ueber-kopf-mit-langhantel.webp',
-  './data/vorschau/hueftheben-mit-langhantel-an-der-bank.webp',
-  './data/vorschau/beckenheben-mit-langhantel.webp',
-  './data/vorschau/goblet-kniebeuge-mit-kettlebell.webp',
-  './data/vorschau/kettlebell-schwung.webp',
-  './data/vorschau/klimmzug-im-obergriff.webp',
-  './data/vorschau/klimmzug-im-untergriff.webp',
-  './data/vorschau/beinheben-im-hang.webp',
-  './data/vorschau/dips-am-dipstaender.webp',
-  './data/vorschau/dips-mit-brustbetonung.webp',
-  './data/vorschau/frontheben-mit-hantelscheibe.webp',
-  './data/vorschau/rudern-mit-band-im-stehen.webp',
-  './data/vorschau/band-rudern-leicht.webp',
-  './data/vorschau/face-pull-mit-band.webp',
-  './data/vorschau/trizepsdruecken-mit-band.webp',
-  './data/vorschau/band-trizeps-leicht.webp',
-  './data/vorschau/bizepscurl-mit-band.webp',
-  './data/vorschau/band-curl-leicht.webp',
-  './data/vorschau/hammercurl-mit-band.webp',
-  './data/vorschau/seitheben-mit-band.webp',
-  './data/vorschau/frontheben-mit-band.webp',
-  './data/vorschau/band-auseinander.webp',
-  './data/vorschau/rumaenisches-kreuzheben-mit-band.webp',
-  './data/vorschau/latzug-mit-band-kniend.webp',
-  './data/vorschau/marschieren.webp',
-  './data/vorschau/knieheben.webp',
-  './data/vorschau/anfersen.webp',
-  './data/vorschau/hampelmann.webp',
-  './data/vorschau/armkreisen.webp',
-  './data/vorschau/hueftbeuge-frei.webp',
-  './data/vorschau/kniebeuge-tempo.webp',
-  './data/vorschau/bruecke-dynamisch.webp',
-  './data/vorschau/katze-kuh.webp',
-  './data/vorschau/arm-bein-strecken.webp',
-  './data/vorschau/tiefe-hocke-halten.webp',
-  './data/vorschau/bein-heben-in-rueckenlage.webp',
   './lib/three.min.js',
   './icons/icon-180.png',
   './icons/icon-192.png',
@@ -139,6 +49,23 @@ const DATEIEN = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VORRAT).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' })))));
+});
+
+// Die vielen Vorschaubilder kommen erst nach dem Start dazu, in kleinen Gruppen.
+// Bricht das Laden ab, holt der nächste Start mit Internet die fehlenden nach.
+async function ladeBilder() {
+  const vorrat = await caches.open(VORRAT);
+  const liste = await (await vorrat.match('./data/vorschau.json'))?.json() ?? [];
+  const da = new Set((await vorrat.keys()).map((k) => new URL(k.url).pathname.split('/').pop()));
+  const fehlt = liste.filter((n) => !da.has(`${n}.webp`));
+  for (let i = 0; i < fehlt.length; i += 12) {
+    const klappt = await Promise.all(fehlt.slice(i, i + 12).map((n) => vorrat.add(new Request(`./data/vorschau/${n}.webp`, { cache: 'no-cache' })).then(() => true, () => false)));
+    if (!klappt.includes(true)) return; // kein Internet
+  }
+}
+let laedt;
+self.addEventListener('message', (e) => {
+  if (e.data === 'bilder') e.waitUntil(laedt ??= ladeBilder().finally(() => { laedt = null; }));
 });
 
 self.addEventListener('activate', (e) => {
@@ -155,6 +82,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const vorrat = await caches.open(VORRAT);
     const treffer = await vorrat.match(e.request, { ignoreSearch: true });
-    return treffer ?? fetch(e.request);
+    if (treffer) return treffer;
+    const antwort = await fetch(e.request);
+    if (antwort.ok && e.request.url.includes('/data/vorschau/')) e.waitUntil(vorrat.put(e.request, antwort.clone()).catch(() => {}));
+    return antwort;
   })());
 });

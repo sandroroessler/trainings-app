@@ -83,7 +83,7 @@ function strebe(gruppe, von, bis, r = 0.02, material = gestell) {
 // Trainingsbank, längs in Blickrichtung oder quer dazu.
 // winkel: 0 flach, positiv = Rückenlehne hoch (Schrägbank), negativ = Kopf tiefer (Negativbank)
 // Bei der Schrägbank ist «mitte» der Knick zwischen Sitz und Lehne.
-export function baueBank({ mitte = [0, 0], quer = false, laenge = 1.15, winkel = 0 } = {}) {
+export function baueBank({ mitte = [0, 0], quer = false, richtung = 1, laenge = 1.15, winkel = 0, erhoeht = 0 } = {}) {
   const bank = new T.Group();
   const w = (winkel * Math.PI) / 180;
   if (winkel > 0) {
@@ -118,8 +118,10 @@ export function baueBank({ mitte = [0, 0], quer = false, laenge = 1.15, winkel =
       }
     }
   }
-  bank.position.set(mitte[0], 0, mitte[1]);
+  if (erhoeht) for (const x of [-0.2, 0.2]) for (const z of [-laenge * 0.36, laenge * 0.36]) netz(bank, quader(0.12, erhoeht, 0.12), holz, x, -erhoeht / 2, z);
+  bank.position.set(mitte[0], erhoeht, mitte[1]);
   if (quer) bank.rotation.y = Math.PI / 2;
+  if (richtung < 0) bank.rotation.y = Math.PI;
   return bank;
 }
 
@@ -175,10 +177,22 @@ function huelsen(stange, innen, aussen, radius) {
 }
 
 // Langhantel: 2,20 m lang, Griff 28 mm dick, zwischen den Hülsen 1,31 m. Grosse Scheiben haben 45 cm Durchmesser.
-export function baueLanghantel({ scheibe = 0.225 } = {}) {
+export function baueLanghantel({ scheibe = 0.225, kurz = false } = {}) {
   const g = new T.Group();
+  // Bauchroller: kurzer Griff mit einem Rad in der Mitte
+  if (kurz) { liegend(netz(g, rohrform(0.42, 0.014), chrom, 0, 0, 0)); liegend(netz(g, scheibenForm(0.1, 0.05), gummi, 0, 0, 0)); return g; }
   liegend(netz(g, rohrform(1.31, 0.014), chrom, 0, 0, 0));
   huelsen(g, 0.655, 1.1, scheibe);
+  return g;
+}
+
+// Langhantel, die mit einem Ende am Boden steht. Nullpunkt ist das Ende am Boden, sie zeigt entlang y.
+export function baueStangeImWinkel({ scheibe = 1.64 } = {}) {
+  const g = new T.Group();
+  netz(g, rohrform(1.6, 0.014), chrom, 0, 0.8, 0);
+  netz(g, rohrform(0.42, 0.025), chrom, 0, 1.8, 0);
+  netz(g, scheibenForm(0.15, 0.045), gummi, 0, scheibe, 0);
+  netz(g, rohrform(0.1, 0.04), gestell, 0, 0.05, 0);
   return g;
 }
 
@@ -265,17 +279,212 @@ export function bauePfosten({ ort = [0, 1.05, 1.1] } = {}) {
 }
 
 // Trainingsband: ein Stück zwischen zwei Punkten, das sich mitdehnt
-export function baueBandstueck() {
-  const n = new T.Mesh(rohrform(1, 1), band);
+export function baueBandstueck(art = 'band') {
+  const n = new T.Mesh(rohrform(1, 1), { band, kabel: stahlseil, gurt, stange: chrom }[art]);
   n.castShadow = true;
   n.spanne = (a, b) => {
     const l = a.distanceTo(b);
-    const r = 0.0075 / Math.sqrt(Math.max(0.5, l * 1.6)); // gedehnt wird es dünner
+    const r = { band: 0.0075 / Math.sqrt(Math.max(0.5, l * 1.6)), kabel: 0.004, gurt: 0.009, stange: 0.014 }[art]; // gedehnt wird das Band dünner
     n.position.copy(a).add(b).multiplyScalar(0.5);
     n.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     n.scale.set(r, l, r);
   };
   return n;
+}
+
+// ---------- Bälle, Rolle, Box, Wand, Kabelzug
+const ballstoff = new T.MeshStandardMaterial({ color: 0x3c6f8c, roughness: 0.55 });
+const wandfarbe = new T.MeshStandardMaterial({ color: 0x4a515b, roughness: 0.9 });
+const holz = new T.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.75 });
+const stahlseil = new T.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.35, metalness: 0.6 });
+const gurt = new T.MeshStandardMaterial({ color: 0x25282c, roughness: 0.8 });
+
+export function baueBall({ radius = 0.12 } = {}) {
+  const g = new T.Group();
+  const kugel = [];
+  for (let i = 0; i <= 28; i++) { const a = -Math.PI / 2 + (i / 28) * Math.PI; kugel.push([Math.cos(a) * radius, Math.sin(a) * radius]); }
+  netz(g, new T.LatheGeometry(kugel.map(v2), 48), radius > 0.2 ? ballstoff : gummi, 0, 0, 0);
+  return g;
+}
+
+// Faszienrolle, 15 cm dick und 45 cm lang, quer
+export function baueRolle({ radius = 0.075, laenge = 0.45, laengs = false } = {}) {
+  const g = new T.Group();
+  const n = netz(g, rohrform(laenge, radius), ballstoff, 0, 0, 0);
+  if (laengs) n.rotation.x = Math.PI / 2; else liegend(n);
+  return g;
+}
+
+const quader = (b, h, t) => zieheKoerper([[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]], t);
+export function baueBox({ mitte = [0, 0.5], hoehe = 0.45, breite = 0.55, tiefe = 0.45, boden = 0 } = {}) {
+  const g = new T.Group();
+  netz(g, quader(breite, hoehe, tiefe), holz, mitte[0], boden + hoehe / 2, mitte[1]);
+  return g;
+}
+
+// Stuhl ohne Armlehnen, Sitz 45 cm hoch. richtung 1: Lehne hinten
+export function baueStuhl({ mitte = [0, 0], richtung = 1, lehne = true, hoehe = 0.45 } = {}) {
+  const g = new T.Group();
+  netz(g, quader(0.42, 0.035, 0.42), holz, 0, hoehe - 0.0175, 0);
+  for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) strebe(g, [x, 0, z], [x, hoehe - 0.03, z], 0.014);
+  if (lehne) {
+    for (const x of [-0.18, 0.18]) strebe(g, [x, hoehe - 0.03, -0.2], [x, hoehe + 0.42, -0.24], 0.014);
+    const l = netz(g, quader(0.42, 0.2, 0.025), holz, 0, hoehe + 0.33, -0.235);
+    l.rotation.x = -0.08;
+  }
+  g.position.set(mitte[0], 0, mitte[1]);
+  if (richtung < 0) g.rotation.y = Math.PI;
+  return g;
+}
+
+export function baueWand({ z, x, breite = 1.3, hoehe = 2.15 } = {}) {
+  const g = new T.Group();
+  const n = x === undefined ? netz(g, quader(breite, hoehe, 0.05), wandfarbe, 0, hoehe / 2, z + Math.sign(z) * 0.025) : netz(g, quader(0.05, hoehe, breite), wandfarbe, x + Math.sign(x) * 0.025, hoehe / 2, z ?? 0);
+  n.castShadow = false;
+  return g;
+}
+
+// Stab oder kurze Griffstange, liegt auf der x-Achse
+export function baueStab({ laenge = 1.3, radius = 0.013, holzig = true } = {}) {
+  const g = new T.Group();
+  liegend(netz(g, rohrform(laenge, radius), holzig ? holz : chrom, 0, 0, 0));
+  return g;
+}
+
+// Kabelzug: Säule mit Gewichtsblock. ort = Umlenkrolle [x, Höhe, z], die Säule steht dahinter.
+export function baueKabelturm({ ort = [0, 2, 1], hinten = [0, 1], ausleger = 0.2 } = {}) {
+  const g = new T.Group();
+  const [x, y, z] = ort;
+  const [hx, hz] = hinten;
+  const sx = x + hx * ausleger;
+  const sz = z + hz * ausleger;
+  // quer zur Zugrichtung
+  const q = [hz, hx];
+  for (const s of [-1, 1]) {
+    const px = sx + q[0] * s * 0.13;
+    const pz = sz + q[1] * s * 0.13;
+    strebe(g, [px, 0.03, pz], [px, 2.18, pz], 0.022);
+    strebe(g, [px - hx * 0.3, 0.02, pz - hz * 0.3], [px + hx * 0.25, 0.02, pz + hz * 0.25], 0.022);
+  }
+  strebe(g, [sx - q[0] * 0.15, 2.18, sz - q[1] * 0.15], [sx + q[0] * 0.15, 2.18, sz + q[1] * 0.15], 0.022);
+  for (let i = 0; i < 8; i++) { const n = netz(g, quader(0.2, 0.045, 0.1), eisen, sx, 0.12 + i * 0.052, sz); if (hx) n.rotation.y = Math.PI / 2; }
+  strebe(g, [sx, 0.5, sz], [sx, 2.15, sz], 0.004, stahlseil);
+  strebe(g, [sx, y, sz], [x, y, z], 0.014, eisen);
+  const rad = netz(g, new T.CylinderGeometry(0.04, 0.04, 0.02, 28), eisen, x, y, z);
+  if (hx) rad.rotation.x = Math.PI / 2; else rad.rotation.z = Math.PI / 2;
+  return g;
+}
+
+// ---------- Teile für Kraftmaschinen
+export function baueSitz({ mitte = [0, 0], hoehe = 0.45, laenge = 0.42, lehne, lehnenlaenge = 0.75, richtung = 1 } = {}) {
+  const g = new T.Group();
+  netz(g, polsterForm(laenge, 0.36, 0.07), polster, 0, hoehe - 0.035, laenge / 2 - 0.1);
+  strebe(g, [0, 0.03, 0.05], [0, hoehe - 0.07, 0.05], 0.03);
+  strebe(g, [-0.24, 0.03, 0.05], [0.24, 0.03, 0.05], 0.025);
+  strebe(g, [0, 0.03, -0.3], [0, 0.03, 0.3], 0.025);
+  if (lehne !== undefined) {
+    // lehne: Winkel zum Boden, 90 = senkrecht
+    const w = (lehne * Math.PI) / 180;
+    const c = [hoehe + 0.02 + Math.sin(w) * (lehnenlaenge / 2), -0.13 - Math.cos(w) * (lehnenlaenge / 2)];
+    const l = netz(g, polsterForm(lehnenlaenge, 0.32, 0.07), polster, 0, c[0] - Math.cos(w) * 0.035, c[1] - Math.sin(w) * 0.035);
+    l.rotation.x = w;
+    strebe(g, [0, hoehe - 0.08, -0.05], [0, c[0], c[1] - 0.08], 0.022);
+  }
+  g.position.set(mitte[0], 0, mitte[1]);
+  if (richtung < 0) g.rotation.y = Math.PI;
+  return g;
+}
+// Curlpult: schräge Auflage für die Oberarme. mitte = [Höhe, z] der Auflage
+export function bauePult({ mitte = [0.92, 0.3], winkel = 45, breite = 0.55 } = {}) {
+  const g = new T.Group();
+  const w = (winkel * Math.PI) / 180;
+  const [y, z] = mitte;
+  const p = netz(g, polsterForm(0.36, breite, 0.06), polster, 0, y - Math.cos(w) * 0.03, z - Math.sin(w) * 0.03);
+  p.rotation.x = w;
+  strebe(g, [0, 0.03, z], [0, y - 0.07, z - 0.03], 0.028);
+  strebe(g, [0, 0.03, z - 0.35], [0, 0.03, z + 0.3], 0.028);
+  strebe(g, [-0.25, 0.03, z + 0.3], [0.25, 0.03, z + 0.3], 0.025);
+  return g;
+}
+// Gepolsterte Walze, liegt quer
+export function baueWalze({ breite = 0.4, radius = 0.045 } = {}) {
+  const g = new T.Group();
+  liegend(netz(g, rohrform(breite + 0.04, 0.012), chrom, 0, 0, 0));
+  liegend(netz(g, rohrform(breite, radius), polster, 0, 0, 0));
+  return g;
+}
+export function bauePlatte({ breite = 0.55, hoehe = 0.42, winkel = 0 } = {}) {
+  const g = new T.Group();
+  const n = netz(g, quader(breite, hoehe, 0.03), gestell, 0, 0, 0);
+  n.rotation.x = (winkel * Math.PI) / 180;
+  return g;
+}
+// Festes Polster. mitte = [x, y, z], winkel 0 = liegend, 90 = senkrecht
+export function bauePolster({ mitte = [0, 0, 0], laenge = 0.4, breite = 0.32, winkel = 0, fuss = false } = {}) {
+  const g = new T.Group();
+  const p = netz(g, polsterForm(laenge, breite, 0.07), polster, ...mitte);
+  p.rotation.x = (winkel * Math.PI) / 180;
+  if (fuss) {
+    strebe(g, [mitte[0], 0.03, mitte[2]], [mitte[0], mitte[1] - 0.03, mitte[2]], 0.03);
+    strebe(g, [mitte[0] - 0.24, 0.03, mitte[2]], [mitte[0] + 0.24, 0.03, mitte[2]], 0.025);
+  }
+  return g;
+}
+// Trap-Bar: sechseckiger Rahmen, die Griffe liegen seitlich neben dem Körper
+export function baueTrapBar() {
+  const g = new T.Group();
+  const ecken = [[-0.66, 0], [-0.31, 0.3], [0.31, 0.3], [0.66, 0], [0.31, -0.3], [-0.31, -0.3]];
+  ecken.forEach(([x, z], i) => { const [x2, z2] = ecken[(i + 1) % 6]; strebe(g, [x, 0, z], [x2, 0, z2], 0.016, chrom); });
+  for (const s of [-1, 1]) strebe(g, [s * 0.31, 0, -0.3], [s * 0.31, 0, 0.3], 0.015, chrom);
+  huelsen(g, 0.66, 1.0, 0.225);
+  return g;
+}
+export function baueSaeule({ von, bis, radius = 0.025 }) {
+  const g = new T.Group();
+  strebe(g, von, bis, radius);
+  return g;
+}
+export function baueLaufband() {
+  const g = new T.Group();
+  netz(g, quader(0.62, 0.1, 1.6), gestell, 0, 0.05, 0);
+  netz(g, quader(0.48, 0.012, 1.5), gummi, 0, 0.104, 0);
+  for (const s of [-1, 1]) { strebe(g, [s * 0.34, 0.08, 0.72], [s * 0.34, 1.05, 0.62], 0.025); strebe(g, [s * 0.34, 0.95, 0.62], [s * 0.34, 0.92, 0.2], 0.018); }
+  const k = netz(g, quader(0.66, 0.2, 0.05), eisen, 0, 1.1, 0.62);
+  k.rotation.x = -0.4;
+  return g;
+}
+// Standvelo. Tretlager [y, z], Sattel und Lenker als Orte [y, z]
+export function baueVelo({ lager = [0.32, 0.14], sattel = [0.86, -0.12], lenker = [1.08, 0.5], raeder = false } = {}) {
+  const g = new T.Group();
+  strebe(g, [0, lager[0], lager[1]], [0, sattel[0] - 0.04, sattel[1]], 0.025);
+  strebe(g, [0, lager[0], lager[1]], [0, lenker[0] - 0.12, lenker[1]], 0.025);
+  strebe(g, [0, lenker[0] - 0.4, lenker[1] - 0.03], [0, lenker[0], lenker[1]], 0.02);
+  strebe(g, [-0.24, lenker[0], lenker[1]], [0.24, lenker[0], lenker[1]], 0.016, eisen);
+  for (const s of [-1, 1]) strebe(g, [s * 0.24, lenker[0], lenker[1]], [s * 0.24, lenker[0] + 0.02, lenker[1] + 0.12], 0.016, eisen);
+  netz(g, polsterForm(0.26, 0.17, 0.05, 0.02), polster, 0, sattel[0] - 0.025, sattel[1] + 0.03);
+  const reif = (z, r) => { const n = netz(g, scheibenForm(r, 0.03), gummi, 0, r + 0.02, z); n.rotation.z = Math.PI / 2; };
+  if (raeder) { reif(lager[1] - 0.44, 0.33); reif(lager[1] + 0.62, 0.33); strebe(g, [0, 0.35, lager[1] - 0.44], [0, lager[0], lager[1]], 0.018); strebe(g, [0, 0.35, lager[1] + 0.62], [0, lenker[0] - 0.15, lenker[1]], 0.02); strebe(g, [0, 0.35, lager[1] - 0.44], [0, sattel[0] - 0.12, sattel[1] + 0.03], 0.012); } else {
+    reif(lager[1] + 0.42, 0.24);
+    strebe(g, [0, 0.03, lager[1] - 0.45], [0, 0.03, lager[1] + 0.65], 0.03);
+    strebe(g, [0, 0.03, lager[1]], [0, lager[0], lager[1]], 0.03);
+    for (const z of [lager[1] - 0.45, lager[1] + 0.65]) strebe(g, [-0.24, 0.03, z], [0.24, 0.03, z], 0.025);
+  }
+  return g;
+}
+
+// Kleines Hütchen am Boden
+export function baueHuetchen({ ort = [0, 0], hoehe = 0.23 } = {}) {
+  const g = new T.Group();
+  netz(g, quader(0.2, 0.012, 0.2), ballstoff, ort[0], 0.006, ort[1]);
+  netz(g, new T.LatheGeometry([[0.075, 0.01], [0.02, hoehe], [0, hoehe]].map(([x, y]) => new T.Vector2(x, y)), 24), ballstoff, ort[0], 0, ort[1]);
+  return g;
+}
+
+export function baueRucksack() {
+  const g = new T.Group();
+  netz(g, polsterForm(0.3, 0.44, 0.16, 0.05), ballstoff, 0, 0, 0).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { strebe(g, [s * 0.1, 0.2, 0.08], [s * 0.1, 0.2, 0.2], 0.014, polster); strebe(g, [s * 0.1, 0.2, 0.2], [s * 0.13, 0.0, 0.3], 0.014, polster); }
+  return g;
 }
 
 export function baueMatte({ mitte = [0, 0] } = {}) {

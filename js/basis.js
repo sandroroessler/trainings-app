@@ -1,7 +1,6 @@
 // Gemeinsames für alle Ansichten: Daten, Meldungen und kleine Bausteine
 import { laden, speichern } from './speicher.js';
 import { ausEigener } from './katalog.js';
-import { teilFarbe } from './muskeln.js';
 import { lokalesDatum, leseGewicht, leseWiederholungen, formatiereZahl } from './protokoll.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -69,12 +68,10 @@ export function aendere(aenderung, still = false) {
   return true;
 }
 
-// Übungen ohne 3D-Ablauf haben kein Bild, sondern ein Feld in der Farbe ihres Hauptmuskels
+// Übungen ohne 3D-Ablauf zeigen kein erfundenes Bild, sondern die Figur mit ihrem Hauptmuskel
 export function vorschaubild(u) {
-  if (u.animation) return neu('img', { src: `data/vorschau/${u.id}.webp`, alt: '', width: 72, height: 72, loading: 'lazy' });
-  const punkt = neu('i');
-  punkt.style.background = teilFarbe(u.muskeln.haupt[0].figurTeile[0]);
-  return neu('span', { class: 'bild', 'aria-hidden': 'true' }, punkt);
+  const bild = u.animation ? u.id : `muskel-${u.muskeln.haupt[0].figurTeile[0]}`;
+  return neu('img', { src: `data/vorschau/${bild}.webp`, alt: '', width: 72, height: 72, loading: 'lazy' });
 }
 
 export function uebungsZeile(u, inhalt, rechts) {

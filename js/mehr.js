@@ -119,7 +119,7 @@ export async function richteOfflineEin() {
         }
       });
     });
-    await navigator.serviceWorker.ready;
+    (await navigator.serviceWorker.ready).active?.postMessage('bilder');
     status.textContent = 'Bereit für den Offline-Betrieb.';
   } catch {
     status.textContent = 'Offline-Betrieb konnte nicht eingerichtet werden. Öffne die App nochmals mit Internet.';

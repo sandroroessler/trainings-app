@@ -21,6 +21,13 @@ window.zeige = async (id, anteil, winkel) => {
   figur.zeigeStelle(ph[0].sekunden * anteil * 0.9999, winkel ?? u.animation.blickwinkel ?? 45);
   await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
 };
+// Für Übungen ohne 3D-Ablauf: die stehende Figur mit einem hervorgehobenen Muskel
+window.zeigeTeil = async (teil, winkel) => {
+  window.jetzt = null;
+  figur.zeigeMuskeln({ [teil]: 'stark' });
+  figur.zeigeStelle(0, winkel);
+  await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
+};
 window.figur = figur;
 window.bereit = true;
 </script></body></html>

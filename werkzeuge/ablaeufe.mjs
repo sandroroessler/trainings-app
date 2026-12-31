@@ -4,7 +4,9 @@
 //
 // Lagen in Metern. becken: [Höhe, vor/zurück] der Hüftgelenke, neigung: Oberkörper nach vorne in Grad (-90 = Rückenlage).
 // arm: stange [Höhe, vor] + breite (halber Griffabstand) + griff 'ober'/'unter', oder griffort/hand/ober+unter als [aussen, oben, vorne].
-import { writeFileSync } from 'node:fs';
+import { MUSKELN } from '../js/muskeln.js';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { ergaenze } from '../js/bewegung.js';
 
 const alle = {};
 const a = (id, plan) => { if (alle[id]) throw new Error(`doppelt: ${id}`); alle[id] = plan; };
@@ -200,6 +202,26 @@ a('tiefe-hocke-halten', ohne({ becken: [0.33, -0.17], neigung: 32, ruecken: 8, k
 a('bein-heben-in-rueckenlage', { ...ohne({ ...RUECKENLAGE, becken: [0.125, 0], kopf: 4, bein: { ober: [0.06, -0.04, 1], unter: [0, -0.05, 1], zehen: 4, kippe: -80 }, arm: { hand: [0.34, 0.05, -0.1], ellbogen: [0.4, 0.15, 0], finger: [0.05, -0.05, 1], flaeche: [0, -1, 0] } },
   ['L', 'R'].flatMap((s) => [ph('Bein heben, ausatmen', 1.8, { [`bein${s}`]: { ober: [0.04, 1, 0.2], unter: [0, 1, 0.12], kippe: -160 } }), ph('Senken, einatmen', 1.8), ph('Seite wechseln', 0.4)]), 72, [{ typ: 'matte', mitte: [0, 0.05] }]), griff: 'flach' });
 
+// ---------- Weitere Gruppen stehen in eigenen Dateien
+const grund = Object.fromEntries(JSON.parse(readFileSync('data/uebungen.json', 'utf8')).uebungen.map((u) => [u.id, u.animation]));
+// Variante eines vorhandenen Ablaufs: start wird ergänzt, ziel kommt zu jeder Phase mit eigenem Ziel dazu
+const variante = (von, { start = {}, ziel = {}, ...rest } = {}) => {
+  const p = structuredClone(typeof von === 'string' ? alle[von] ?? grund[von] : von);
+  p.start = ergaenze(p.start, start);
+  for (const x of p.phasen) if (Object.keys(x.ziel).length) x.ziel = ergaenze(x.ziel, ziel);
+  return { ...p, ...rest };
+};
+// Ablauf aus einzelnen Schritten [Text, Sekunden, Ziel, Takt]
+const folge = (start, schritte, rest = {}) => ({ griff: 'faust', blickwinkel: 55, ...rest, start, phasen: schritte.map((s) => ph(...s)) });
+const abwechselnd = (hin, her, ziel, t = [1.4, 0.4, 1.7, 0.3], ruhe = 'Seite wechseln') => ['L', 'R'].flatMap((s) => [ph(hin, t[0], ziel(s, s === 'L' ? 'R' : 'L')), ph('Kurz halten', t[1], ziel(s, s === 'L' ? 'R' : 'L')), ph(her, t[2]), ph(ruhe, t[3])]);
+const h = { a, ph, alle, ueber, einfach, HOCH, RUNTER, ZUG, LANGHANTEL, SZ, bein, stehend, RUECKENLAGE, TIEF, RACK, BANK, AUF_BANK, AUF_SCHRAEG, SCHRAEGBANK, AUF_NEGATIV, NEGATIVBANK, HANTELN, HAENGT, STANGE, HUEFTE, VIER, BODEN, MATTE, KNIET, LOCKER, NEUTRAL, RUDERN, UNTERM_FUSS, pfosten, vomPfosten, griffTief, variante, folge, abwechselnd };
+for (const datei of ['kraft', 'kabel', 'maschine', 'rest', 'band', 'beweglich', 'dehnen', 'ausdauer']) {
+  if (existsSync(`werkzeuge/ablaeufe/${datei}.mjs`)) (await import(`./ablaeufe/${datei}.mjs`)).default(h);
+}
+
 const zeile = (o) => JSON.stringify(o, (k, w) => (typeof w === 'number' ? Math.round(w * 1000) / 1000 : w));
 writeFileSync('data/ablaeufe.json', `{\n${Object.entries(alle).map(([id, plan]) => `${JSON.stringify(id)}: ${zeile(plan)}`).join(',\n')}\n}\n`);
+// Liste aller Vorschaubilder für den Offline-Speicher. «muskel-…» gehört zu den Übungen ohne 3D-Ablauf.
+const teile = Object.values(MUSKELN).flatMap((m) => m.teile);
+writeFileSync('data/vorschau.json', `${JSON.stringify([...new Set([...Object.keys(grund).filter((id) => grund[id]), ...Object.keys(alle), ...teile.map((t) => `muskel-${t}`)])].sort(), null, 0).replaceAll(',', ',\n')}\n`);
 console.log(Object.keys(alle).length, 'Abläufe');

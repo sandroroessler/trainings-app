@@ -333,10 +333,6 @@ summary { display: flex; justify-content: space-between; align-items: center; mi
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 .treffer { padding: 0 18px 8px; }
 .listen-ende { height: 1px; }
-.zeile .bild { width: 72px; height: 72px; }
-.bild { flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--studio); }
-.bild i { width: 34%; aspect-ratio: 1; border-radius: 50%; }
-.bilder .bild { flex: 0 1 52px; min-width: 0; aspect-ratio: 1; border-radius: 6px; }
 
 /* Einzelne Übung */
 .merkmale { display: flex; align-items: center; gap: 8px; padding: 12px 18px 0; }

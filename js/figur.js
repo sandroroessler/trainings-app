@@ -2,7 +2,7 @@
 // Hier steht nur, wie das Skelett bewegt und alles gezeichnet wird.
 import * as T from '../lib/three.min.js';
 import { FAUST, baueBewegung, posenVon, mische } from './bewegung.js';
-import { baueKurzhantel, baueBank, baueMatte, baueLanghantel, baueSzStange, baueKettlebell, baueScheibe, baueStaender, baueKlimmzugstange, baueDipstaender, bauePfosten, baueBandstueck } from './geraete.js';
+import { baueKurzhantel, baueBank, baueMatte, baueLanghantel, baueSzStange, baueKettlebell, baueScheibe, baueStaender, baueKlimmzugstange, baueDipstaender, bauePfosten, baueBandstueck, baueBall, baueRolle, baueBox, baueStuhl, baueWand, baueStab, baueKabelturm, baueSitz, bauePult, baueStangeImWinkel, baueWalze, bauePlatte, baueSaeule, baueHuetchen, baueRucksack, baueLaufband, baueVelo, bauePolster, baueTrapBar } from './geraete.js';
 import { teilFarbe, belastung } from './muskeln.js';
 
 const ORDNER = 'data/figur/';
@@ -178,6 +178,25 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     return { ort: l.ort.clone().add(r.ort).multiplyScalar(0.5), finger: mittel('finger'), flaeche: mittel('flaeche') };
   };
   const RECHTS = new T.Vector3(1, 0, 0);
+  let jetzt = {}; // Pose, die gerade gezeigt wird
+  // Ort eines Geräts: fester Punkt, Name aus «orte» der Pose, Hände, Füsse oder Gelenk mit Versatz
+  const punktVon = (p) => {
+    if (Array.isArray(p)) return vek(p);
+    // Punkt zwischen den Händen und einem festen Ort, zum Beispiel wo ein Seil am Kabel hängt
+    if (p.zu) { const h = beideHaende().ort; return h.add(vek(p.zu).sub(h).setLength(p.abstand)); }
+    // Punkt am Brustkorb oder am Becken, gemessen von der Hüfte aus
+    const HUEFTE = [0, ruhe['upperleg01.L'].y, ruhe['upperleg01.L'].z];
+    if (p.brust) return knochen.brust.localToWorld(vek(p.brust).add(vek(HUEFTE)).sub(ruhe.brust));
+    if (p.rumpf) return wurzel.localToWorld(vek(p.rumpf).add(vek(HUEFTE)).sub(ruhe.root));
+    if (jetzt.orte?.[p]) return vek(jetzt.orte[p]);
+    if (p === 'haende') return beideHaende().ort;
+    const [name, seite] = [p.slice(0, -1), p.at(-1)];
+    const t = bewegung.seiten.find((x) => x.n === seite);
+    if (name === 'hand') return griffVon(t).ort;
+    if (name === 'fuss') return bewegung.ort(t.r('toe')).setY(0.012);
+    return bewegung.ort(t.r({ zehen: 'toe', knoechel: 'foot', knie: 'lowerleg01', ellbogen: 'lowerarm01', huefte: 'upperleg01' }[name]));
+  };
+  const zwischenHaenden = (h) => { const [l, r] = bewegung.seiten.map((t) => griffVon(t).ort); h.position.copy(l).add(r).multiplyScalar(0.5); h.quaternion.setFromUnitVectors(RECHTS, l.sub(r).normalize()); };
   // Achse x bleibt waagrecht, «oben» bestimmt die Drehung darum
   const richteAus = (g, oben) => g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(RECHTS, oben, RECHTS.clone().cross(oben)));
   // Fest mit dem Becken verbunden, Ort von der Hüfte aus
@@ -196,10 +215,28 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     klimmzugstange: (g) => inSzene(baueKlimmzugstange(g)),
     dipstaender: (g) => inSzene(baueDipstaender(g)),
     pfosten: (g) => inSzene(bauePfosten(g)),
-    langhantel: (g) => { const h = baueLanghantel(g); return inSzene(h, () => h.position.copy(beideHaende().ort)); },
+    langhantel: (g) => { const h = baueLanghantel(g); return inSzene(h, () => (g.ort ? h.position.copy(punktVon(g.ort)) : zwischenHaenden(h))); },
     sz: (g) => { const h = baueSzStange(g); return inSzene(h, () => { const b = beideHaende(); h.position.copy(b.ort); richteAus(h, b.flaeche); }); },
     kettlebell: (g) => { const h = baueKettlebell(g); return inSzene(h, () => { const b = beideHaende(); h.position.copy(b.ort); richteAus(h, b.finger.negate()); }); },
-    scheibe: (g) => { const h = baueScheibe(g.radius); return inSzene(h, () => { const b = beideHaende(); h.position.copy(b.ort); richteAus(h, b.finger); }); },
+    scheibe: (g) => {
+      const h = baueScheibe(g.radius);
+      return inSzene(h, () => {
+        const b = beideHaende();
+        h.position.copy(b.ort);
+        const quer = griffVon(bewegung.seiten[0]).ort.sub(griffVon(bewegung.seiten[1]).ort).normalize();
+        const oben = b.finger.clone().addScaledVector(quer, -b.finger.dot(quer)).normalize();
+        h.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(quer, oben, quer.clone().cross(oben)));
+      });
+    },
+    // Je eine Scheibe, mit den Fingern am Rand gehalten
+    scheiben: () => bewegung.seiten.map((t) => { const h = baueScheibe(0.14); return inSzene(h, () => { const x = griffVon(t); h.position.copy(x.ort).addScaledVector(x.finger, 0.12); h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), x.flaeche); }); }),
+    'scheibe-am-kopf': (g) => { const h = baueScheibe(g.radius); h.position.copy(ruhe.root).add(vek(g.position)).sub(ruhe.head); h.rotation.x = Math.PI / 2; knochen.head.add(h); return h; },
+    'scheibe-haengt': () => { const h = baueScheibe(0.15); h.rotation.x = Math.PI / 2; const s = [-1, 1].map((v) => { const b = baueBandstueck('gurt'); b.spanne(vek([v * 0.12, 0.06, 0.05]), vek([0, -0.36, 0.14])); return amBecken(b, b.position.toArray()); }); return [amBecken(h, [0, -0.5, 0.14]), ...s]; },
+    'stange-in-den-ellbogen': () => { const h = baueLanghantel(); return inSzene(h, () => { const [l, r] = bewegung.seiten.map((t) => bewegung.ort(t.r('lowerarm01')).lerp(bewegung.ort(t.r('wrist')), 0.18)); h.position.copy(l).add(r).multiplyScalar(0.5); h.position.y += 0.06; h.position.z += 0.02; }); },
+    'langhantel-laengs': () => { const h = baueLanghantel(); h.rotation.y = Math.PI / 2; return inSzene(h, () => h.position.copy(griffVon(bewegung.seiten[1]).ort)); },
+    'stange-im-winkel': (g) => { const h = baueStangeImWinkel(g); return inSzene(h, () => { h.position.copy(vek(g.fuss)); h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), punktVon(g.ort ?? 'haende').sub(h.position).normalize()); }); },
+    // Eine Kurzhantel in beiden Händen am Griff, quer
+    'hantel-quer': () => { const h = baueKurzhantel(0.32); return inSzene(h, () => { h.position.copy(beideHaende().ort); h.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), RECHTS); }); },
     'kettlebell-am-becken': (g) => { const h = amBecken(baueKettlebell(g), g.position); h.rotation.x = ((g.kipp ?? 0) * Math.PI) / 180; return h; },
     'hantel-am-becken': (g) => { const h = amBecken(baueKurzhantel(g.laenge, g.radius), g.position); if (g.quer) h.rotation.z = Math.PI / 2; return h; },
     // Der obere Kopf liegt auf den Handflächen, der Griff hängt zwischen den Händen
@@ -215,13 +252,71 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     },
     // Trainingsband zwischen Händen, Füssen oder festen Punkten [x, y, z]
     band: (g) => g.stuecke.map(([von, bis]) => {
-      const punkt = (p) => {
-        if (Array.isArray(p)) return vek(p);
-        const t = bewegung.seiten.find((x) => x.n === p.at(-1));
-        return p.startsWith('hand') ? griffVon(t).ort : knochen[t.r('toe')].getWorldPosition(new T.Vector3()).setY(0.012);
+      const b = baueBandstueck(g.art);
+      return inSzene(b, () => b.spanne(punktVon(von), punktVon(bis)));
+    }),
+    // Kurzes Band um beide Beine: an 'knie', 'knoechel' oder 'zehen'
+    schlaufe: (g) => {
+      const [vor, anteil, dick] = { knie: ['huefte', 0.2, 0.075], knoechel: ['knie', 0.12, 0.045], zehen: ['knoechel', 0.4, 0.045] }[g.an];
+      const punkte = () => {
+        const [l, r] = ['L', 'R'].map((s) => { const p = punktVon(g.an + s); const d = punktVon(vor + s).sub(p); return [p.addScaledVector(d, anteil), d.normalize()]; });
+        const quer = l[0].clone().sub(r[0]).normalize();
+        const e = (o, s, v) => { const n = o[1].clone().cross(quer).normalize(); return o[0].clone().addScaledVector(quer, s * dick * 0.8).addScaledVector(n, v * dick); };
+        return [e(l, 1, 1), e(r, -1, 1), e(r, -1, -1), e(l, 1, -1)];
       };
-      const b = baueBandstueck();
-      return inSzene(b, () => b.spanne(punkt(von), punkt(bis)));
+      return [0, 1, 2, 3].map((i) => { const b = baueBandstueck(); return inSzene(b, () => { const p = punkte(); b.spanne(p[i], p[(i + 1) % 4]); }); });
+    },
+    ball: (g) => { const h = baueBall(g); return inSzene(h, () => h.position.copy(punktVon(g.ort ?? 'haende'))); },
+    rolle: (g) => { const h = baueRolle(g); return inSzene(h, () => h.position.copy(punktVon(g.ort))); },
+    box: (g) => inSzene(baueBox(g)),
+    stuhl: (g) => inSzene(baueStuhl(g)),
+    wand: (g) => inSzene(baueWand(g)),
+    stab: (g) => { const h = baueStab(g); return inSzene(h, () => zwischenHaenden(h)); },
+    kabelturm: (g) => inSzene(baueKabelturm(g)),
+    pult: (g) => inSzene(bauePult(g)),
+    sitz: (g) => inSzene(baueSitz(g)),
+    saeule: (g) => inSzene(baueSaeule(g)),
+    huetchen: (g) => inSzene(baueHuetchen(g)),
+    // Hängt am Brustkorb
+    rucksack: () => { const h = baueRucksack(); h.position.copy(ruhe.root).add(vek([0, 0.32, -0.17])).sub(ruhe.brust); knochen.brust.add(h); return h; },
+    laufband: () => inSzene(baueLaufband()),
+    velo: (g) => inSzene(baueVelo(g)),
+    // Teile einer Maschine, die einem Körperteil auf beiden Seiten folgen
+    walze: (g) => {
+      const h = baueWalze(g);
+      const ort = () => punktVon(`${g.an}${g.seite ?? 'L'}`).add(punktVon(`${g.an}${g.seite ?? 'R'}`)).multiplyScalar(0.5).add(vek([0, ...(jetzt.orte?.versatz ?? g.versatz ?? [0, 0])]));
+      const teile = [inSzene(h, () => h.position.copy(ort()))];
+      // Hebelarm von der Walze zum Drehpunkt neben dem Knie
+      if (g.drehpunkt) { const b = baueBandstueck('stange'); teile.push(inSzene(b, () => { const o = ort(); b.spanne(o.setX(o.x + (g.breite ?? 0.4) / 2 + 0.01), vek(g.drehpunkt)); })); }
+      return teile;
+    },
+    polster: (g) => inSzene(bauePolster(g)),
+    // Polster, das mit dem Rücken mitfährt, und Polster auf den Schultern
+    'polster-am-ruecken': (g) => amBecken(bauePolster({ laenge: 0.75, winkel: 90 }), g.position ?? [0, 0.28, -0.17]),
+    schulterpolster: () => [-1, 1].map((s) => { const h = baueWalze({ breite: 0.12, radius: 0.045 }); h.position.set(s * 0.12, 0.61, -0.02).add(ruhe.root).sub(ruhe.brust); knochen.brust.add(h); return h; }),
+    kniepolster: (g) => bewegung.seiten.map((t) => { const h = bauePolster({ laenge: 0.2, breite: 0.1 }); h.rotation.z = Math.PI / 2; return inSzene(h, () => h.position.copy(punktVon(`knie${t.n}`)).add(vek([t.s * (g.innen ? -0.1 : 0.1), 0, 0]))); }),
+    trapbar: () => { const h = baueTrapBar(); return inSzene(h, () => zwischenHaenden(h)); },
+    platte: (g) => { const h = bauePlatte(g); return inSzene(h, () => h.position.copy(punktVon('zehenL')).add(punktVon('zehenR')).multiplyScalar(0.5).add(vek([0, ...(g.versatz ?? [0, 0])]))); },
+    // Kettlebell in einer Hand. «kugel» in der Pose: 0 hängt sie, etwa 105 liegt sie aussen am Unterarm
+    kettlebells: (g) => bewegung.seiten.filter((t) => !g.seite || g.seite === t.n).map((t) => {
+      const h = baueKettlebell({ radius: 0.09, ...g });
+      return inSzene(h, () => {
+        const { ort, finger, flaeche } = griffVon(t);
+        const w = ((jetzt[`kugel${t.n}`] ?? jetzt.kugel ?? 0) * Math.PI) / 180;
+        const zurKugel = finger.clone().multiplyScalar(Math.cos(w)).addScaledVector(flaeche, -Math.sin(w));
+        const oben = zurKugel.negate();
+        const achse = finger.clone().cross(flaeche).normalize();
+        h.position.copy(ort);
+        h.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(achse, oben, achse.clone().cross(oben)));
+      });
+    }),
+    // Handgriffe am Kabel oder an Schlingen
+    griffe: (g) => bewegung.seiten.filter((t) => !g.seite || g.seite === t.n).map((t) => {
+      const h = baueStab({ laenge: 0.13, radius: 0.015, holzig: false });
+      h.position.copy(t.handRichtung).multiplyScalar(FAUST.laengs).addScaledVector(t.flaeche, FAUST.tief);
+      h.quaternion.setFromUnitVectors(RECHTS, t.fingerAchse);
+      knochen[t.r('wrist')].add(h);
+      return h;
     }),
     kurzhanteln: (g) => bewegung.seiten.filter((t) => !g.seite || g.seite === t.n).map((t) => {
       const h = baueKurzhantel(g.laenge, g.radius);
@@ -310,13 +405,13 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
         [o.x, o.y, o.z].forEach((w, i) => { kasten[2 * i] = Math.min(kasten[2 * i], w); kasten[2 * i + 1] = Math.max(kasten[2 * i + 1], w); });
       }
     }
-    for (const g of plan.geraete ?? []) if (g.typ === 'pfosten') { kasten[3] = Math.max(kasten[3], g.ort[1] - 0.12); kasten[4] = Math.min(kasten[4], g.ort[2]); kasten[5] = Math.max(kasten[5], g.ort[2]); }
+    for (const g of plan.geraete ?? []) if (g.typ === 'pfosten' || g.typ === 'kabelturm') { kasten[0] = Math.min(kasten[0], g.ort[0]); kasten[1] = Math.max(kasten[1], g.ort[0]); kasten[3] = Math.max(kasten[3], g.ort[1] - 0.12); kasten[4] = Math.min(kasten[4], g.ort[2]); kasten[5] = Math.max(kasten[5], g.ort[2]); }
     const [x0, x1, , y1, z0, z1] = kasten;
     ziel.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-    const scheiben = plan.geraete?.some((g) => g.typ === 'langhantel');
+    const scheiben = plan.geraete?.some((g) => (g.typ === 'langhantel' && !g.kurz) || g.typ === 'trapbar');
     hoehe = Math.max(1.15, y1 + (scheiben ? (y1 > 1.8 ? 0.7 : 0.46) : 0.36));
     // Die Langhantel ist breiter als der Mensch
-    breite = Math.max(scheiben ? 2.3 : plan.geraete?.some((g) => g.typ === 'sz') ? 1.75 : 1.1, Math.hypot((x1 - x0) / 2, (z1 - z0) / 2) * 2 + 0.3);
+    breite = Math.max(scheiben ? 2.3 : plan.geraete?.some((g) => g.typ === 'sz') ? 1.75 : 1.1, Math.hypot((x1 - x0) / 2, (z1 - z0) / 2) * 2 + (scheiben ? 0.75 : 0.35));
   };
   const passeGroesseAn = () => {
     const { clientWidth: b, clientHeight: h } = buehne;
@@ -349,9 +444,9 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
   sicht.observe(buehne);
   passeGroesseAn();
 
-  renderer.setAnimationLoop((jetzt) => {
-    const schritt = Math.min(0.1, (jetzt - letzte) / 1000);
-    letzte = jetzt;
+  renderer.setAnimationLoop((ms) => {
+    const schritt = Math.min(0.1, (ms - letzte) / 1000);
+    letzte = ms;
     if (!sichtbar || !plan) return;
     if (!finger && Math.abs(schwung) > 0.0005) {
       drehung += schwung;
@@ -361,7 +456,8 @@ export async function erstelleFigur(buehne, beiPhase = () => {}) {
     if (laeuft && !steht) zeit += schritt * tempo;
     if ((!laeuft || steht) && !neuZeichnen) return;
     neuZeichnen = false;
-    bewegung.setzePose(poseBei(zeit));
+    jetzt = poseBei(zeit);
+    bewegung.setzePose(jetzt);
     fuehreGeraete();
     ziel.y = bildmitte;
     kamera.position.set(Math.sin(drehung) * Math.cos(kipp), Math.sin(kipp), Math.cos(drehung) * Math.cos(kipp)).multiplyScalar(abstand).add(ziel);

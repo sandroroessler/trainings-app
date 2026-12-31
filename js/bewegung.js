@@ -6,13 +6,23 @@ const RICHTUNGEN = new Set(['ober', 'unter', 'finger', 'flaeche', 'ellbogen', 'k
 const X = new T.Vector3(1, 0, 0);
 const Y = new T.Vector3(0, 1, 0);
 const grad = (g) => ((g ?? 0) * Math.PI) / 180;
-const umX = (g) => new T.Quaternion().setFromAxisAngle(X, grad(g));
+const Z = new T.Vector3(0, 0, 1);
+const um = (achse, g) => new T.Quaternion().setFromAxisAngle(achse, grad(g));
+const umX = (g) => um(X, g);
+// Lage des Beckens: drehung um die Hochachse (positiv nach links), seite = zur linken Seite kippen,
+// neigung nach vorne, rolle = Drehung um die eigene Längsachse (für die Seitenlage)
+const beckenLage = (p) => um(Y, p.drehung).multiply(um(Z, -(p.seite ?? 0))).multiply(umX(p.neigung)).multiply(um(Y, p.rolle));
 const vek = (a) => new T.Vector3(...a);
 const istObjekt = (w) => w && typeof w === 'object' && !Array.isArray(w);
 
 // Eine Phase nennt nur, was sich gegenüber der Ausgangslage ändert.
+// Arm und Bein haben je eine Art, ihren Ort zu nennen. Nennt der Teil eine andere, fällt die alte weg.
+const ORTE = ['hand', 'griffort', 'stange', 'fuss', 'knoechel', 'ober'];
+const ortsart = (x) => ORTE.find((o) => x?.[o]);
 export function ergaenze(basis, teil) {
   const aus = { ...basis };
+  const neu = ortsart(teil);
+  if (neu && ortsart(basis) && neu !== ortsart(basis)) for (const o of [...ORTE, 'unter', 'breite', 'griff', 'knick', 'kante']) delete aus[o];
   for (const [k, w] of Object.entries(teil)) aus[k] = istObjekt(w) && istObjekt(basis[k]) ? ergaenze(basis[k], w) : w;
   return aus;
 }
@@ -37,6 +47,8 @@ export function mische(a, b, t, name) {
     return RICHTUNGEN.has(name) ? dreheRichtung(a, b, t) : b.map((w, i) => a[i] + (w - a[i]) * t);
   }
   if (istObjekt(b)) {
+    // Verschiedene Arten oder Bezüge: Die Gelenke werden für beide berechnet und dann gemischt
+    if (a && t < 1 && (name?.startsWith('arm') || name?.startsWith('bein')) && (ortsart(a) !== ortsart(b) || a.bezug !== b.bezug || Boolean(a.breite) !== Boolean(b.breite))) return t <= 0 ? a : { von: a, nach: b, t };
     const aus = Object.fromEntries(Object.keys(b).map((k) => [k, mische(a?.[k], b[k], t, k)]));
     // Winkel, die das Ziel nicht nennt, gehen ruhig auf null zurück statt zu springen
     for (const [k, w] of Object.entries(a ?? {})) if (typeof w === 'number' && !(k in b)) aus[k] = w * (1 - t);
@@ -137,42 +149,67 @@ export function baueBewegung(bau, knochen, ruhe) {
   };
 
   const setzePose = (pose) => {
-    const becken = umX(pose.neigung);
+    const becken = beckenLage(pose);
     wurzel.quaternion.copy(becken);
     const mitte = pose.becken.length === 3 ? vek(pose.becken) : new T.Vector3(0, ...pose.becken);
     wurzel.position.copy(ruhe.root).sub(HUEFTE).applyQuaternion(becken).add(mitte);
-    knochen.lende.quaternion.copy(umX((pose.ruecken ?? 0) * 0.45));
-    knochen.brust.quaternion.copy(umX((pose.ruecken ?? 0) * 0.55));
-    for (const [name, anteil] of [['neck01', 0.27], ['neck02', 0.27], ['neck03', 0.2], ['head', 0.26]]) knochen[name].quaternion.copy(umX((pose.kopf ?? 0) * anteil));
+    // ruecken beugt nach vorne, wende dreht den Oberkörper, beuge neigt ihn zur Seite (positiv = links)
+    const wirbel = (n, v, w, b) => knochen[n].quaternion.copy(um(Y, w)).multiply(um(Z, -b)).multiply(umX(v));
+    const { ruecken = 0, wende = 0, beuge = 0, kopf = 0, kopfwende = 0, kopfseite = 0 } = pose;
+    wirbel('lende', ruecken * 0.45, wende * 0.4, beuge * 0.5);
+    wirbel('brust', ruecken * 0.55, wende * 0.6, beuge * 0.5);
+    for (const [name, anteil] of [['neck01', 0.27], ['neck02', 0.27], ['neck03', 0.2], ['head', 0.26]]) wirbel(name, kopf * anteil, kopfwende * anteil, kopfseite * anteil);
     wurzel.updateMatrixWorld(true);
-    const brust = umX((pose.neigung ?? 0) + (pose.ruecken ?? 0));
+    const brust = knochen.brust.getWorldQuaternion(new T.Quaternion());
+    // Orte und Richtungen können sich auf Becken («rumpf»), «brust» oder «kopf» beziehen. Gemessen wird immer von der Hüfte aus.
+    const BEZUG = {
+      rumpf: () => [becken, mitte, new T.Vector3()],
+      brust: () => [brust, ort('brust'), ruhe.brust.clone().sub(HUEFTE)],
+      kopf: () => [knochen.head.getWorldQuaternion(new T.Quaternion()), ort('head'), ruhe.head.clone().sub(HUEFTE)],
+    };
 
     for (const t of seiten) {
       const { s, r, l } = t;
       const raum = (a) => new T.Vector3(a[0] * s, a[1], a[2]);
 
       // Bein: entweder steht der Fuss fest, oder Ober- und Unterschenkel zeigen in eine Richtung
-      const b = pose[`bein${t.n}`];
-      const gier = new T.Quaternion().setFromAxisAngle(Y, s * grad(b.zehen));
+      const ganzB = pose[`bein${t.n}`];
+      const beinLage = (b) => {
+      const bR = (v) => (b.bezug ? raum(v).applyQuaternion(becken) : raum(v));
+      const gier = um(Y, s * (b.zehen ?? 0));
+      if (b.bezug) gier.premultiply(becken);
       const fussLage = gier.clone().multiply(umX(b.kippe));
       const zehen = VORNE.clone().applyQuaternion(gier);
       const huefte = ort(r('upperleg01'));
       let knie;
       let knoechel;
       if (b.ober) {
-        knie = huefte.clone().addScaledVector(raum(b.ober).normalize(), l.oberschenkel);
-        knoechel = knie.clone().addScaledVector(raum(b.unter).normalize(), l.unterschenkel);
+        knie = huefte.clone().addScaledVector(bR(b.ober).normalize(), l.oberschenkel);
+        knoechel = knie.clone().addScaledVector(bR(b.unter).normalize(), l.unterschenkel);
       } else {
         // «fuss» ist der Punkt unter dem Ballen, «knoechel» das Gelenk selbst
-        knoechel = b.knoechel ? raum(b.knoechel) : raum(b.fuss).setY(b.fuss[1] + t.ballenHoehe).sub(t.ballen.clone().applyQuaternion(fussLage));
-        knie = gelenk(huefte, knoechel, l.oberschenkel, l.unterschenkel, b.knie ? raum(b.knie) : zehen);
+        knoechel = b.knoechel ? (b.bezug ? bR(b.knoechel).add(mitte) : raum(b.knoechel)) : raum(b.fuss).setY(b.fuss[1] + t.ballenHoehe).sub(t.ballen.clone().applyQuaternion(fussLage));
+        knie = gelenk(huefte, knoechel, l.oberschenkel, l.unterschenkel, b.knie ? bR(b.knie) : zehen);
         knoechel.sub(knie).setLength(l.unterschenkel).add(knie);
       }
+      return { b, bR, gier, fussLage, zehen, huefte, knie, knoechel, pol: b.knie ? bR(b.knie) : zehen };
+      };
+      let bl = beinLage(ganzB.von ?? ganzB);
+      if (ganzB.von) {
+        const z = beinLage(ganzB.nach);
+        const m = ganzB.t;
+        const { huefte } = bl;
+        const knoechel = bl.knoechel.clone().lerp(z.knoechel, m);
+        const richtung = bl.knie.clone().sub(huefte).lerp(z.knie.clone().sub(huefte), m);
+        const knie = gelenk(huefte, knoechel, l.oberschenkel, l.unterschenkel, richtung.add(new T.Vector3(0, 1e-3, 1e-3)));
+        knoechel.sub(knie).setLength(l.unterschenkel).add(knie);
+        bl = { b: {}, gier: bl.gier.slerp(z.gier, m), fussLage: bl.fussLage.slerp(z.fussLage, m), huefte, knie, knoechel, pol: bl.pol.clone().lerp(z.pol, m) };
+      }
+      const { b, gier, fussLage, huefte, knie, knoechel, pol } = bl;
       const oberR = knie.clone().sub(huefte).normalize();
       const unterR = knoechel.clone().sub(knie).normalize();
       // Vorne am Bein ist dort, wohin das Knie beugt. Bei gestrecktem Bein zählt die Richtung der Zehen.
       const beugung = oberR.clone().sub(unterR);
-      const pol = b.knie ? raum(b.knie) : zehen;
       const vorne = beugung.lengthSq() > 0.02 ? beugung : pol.clone();
       if (beugung.lengthSq() > 0.0004 && beugung.lengthSq() <= 0.02) vorne.lerp(beugung.normalize(), beugung.lengthSq());
       const ober = basis(oberR, vorne).multiply(t.basisOberschenkel);
@@ -185,16 +222,19 @@ export function baueBewegung(bau, knochen, ruhe) {
       drehe(r('toe'), (b.fuss && (b.kippe ?? 0) > 0 ? gier : fussLage).clone().multiply(t.fussRuhe));
 
       // Arm: entweder steht die Hand fest, oder Ober- und Unterarm zeigen in eine Richtung
-      const a = pose[`arm${t.n}`];
-      const amRumpf = a.bezug === 'rumpf';
-      const drehR = (v) => (amRumpf ? raum(v).applyQuaternion(becken) : raum(v));
+      const ganzA = pose[`arm${t.n}`];
+      const armLage = (a) => {
+      const [bezugLage, bezugOrt, bezugRuhe] = BEZUG[a.bezug]?.() ?? [];
+      const drehR = (v) => (bezugLage ? raum(v).applyQuaternion(bezugLage) : raum(v));
+      const punktR = (v) => (bezugLage ? raum(v).sub(bezugRuhe).applyQuaternion(bezugLage).add(bezugOrt) : raum(v));
+      const stangenAchse = bezugLage ? X.clone().applyQuaternion(bezugLage) : X;
       const arm = knochen[r('upperarm01')];
       const halb = knochen[r('halbSchulter')];
       // Beim Heben des Arms wandert die Schulter etwas nach oben, wie das Schulterblatt
       const hebe = (richtung) => {
         const hoch = richtung.clone().applyQuaternion(brust.clone().invert()).y;
         const m = Math.max(0, hoch + 0.1);
-        for (const k of [arm, halb]) k.position.copy(t.schulter.arm).add(new T.Vector3(-s * 0.018 * m, 0.036 * m, 0));
+        for (const k of [arm, halb]) k.position.copy(t.schulter.arm).add(new T.Vector3(-s * 0.018 * m, 0.036 * m + (pose.schultern ?? 0), 0));
         arm.parent.updateMatrixWorld(true);
       };
       let ellbogen;
@@ -204,17 +244,17 @@ export function baueBewegung(bau, knochen, ruhe) {
       // Beide Hände an einer waagrechten Stange: Die Finger stehen immer rechtwinklig dazu.
       // griff «ober» oder «unter», knick beugt das Handgelenk nach hinten, kante dreht die Hand für die SZ-Stange.
       const greife = (unterarm) => {
-        finger = unterarm.clone().setX(0).normalize();
-        flaeche = X.clone().cross(finger).multiplyScalar(a.griff === 'unter' ? -1 : 1);
-        finger.applyAxisAngle(X, grad(a.knick) * (a.griff === 'unter' ? 1 : -1));
-        flaeche.applyAxisAngle(X, grad(a.knick) * (a.griff === 'unter' ? 1 : -1));
+        finger = unterarm.clone().addScaledVector(stangenAchse, -unterarm.dot(stangenAchse)).normalize();
+        flaeche = stangenAchse.clone().cross(finger).multiplyScalar(a.griff === 'unter' ? -1 : 1);
+        finger.applyAxisAngle(stangenAchse, grad(a.knick) * (a.griff === 'unter' ? 1 : -1));
+        flaeche.applyAxisAngle(stangenAchse, grad(a.knick) * (a.griff === 'unter' ? 1 : -1));
         if (a.kante) flaeche.applyAxisAngle(finger, s * grad(a.kante));
       };
       const vomGriff = (p) => p.clone().addScaledVector(finger, -FAUST.laengs).addScaledVector(flaeche, -FAUST.tief);
       if (a.stange || a.griffort) {
         // Der Ort des Griffs ist vorgegeben, Ellbogen und Handgelenk richten sich danach
-        const griffort = a.stange ? drehR([a.breite, ...a.stange]) : drehR(a.griffort);
-        if (amRumpf) griffort.add(mitte);
+        const griffort = a.stange ? punktR([a.breite, ...a.stange]) : punktR(a.griffort);
+        t.griffziel = griffort.clone(); // für tests/
         for (const k of [arm, halb]) k.position.copy(t.schulter.arm);
         arm.parent.updateMatrixWorld(true);
         hebe(griffort.clone().sub(ort(r('upperarm01'))).normalize());
@@ -236,25 +276,42 @@ export function baueBewegung(bau, knochen, ruhe) {
         if (a.breite !== undefined) {
           // Griffbreite bleibt fest, der Unterarm richtet sich danach
           const x = (a.breite - ellbogen.x * s) / l.unterarm;
-          u.setX(0).setLength(Math.sqrt(1 - x * x)).setX(x * s);
+          u.setX(0).setLength(Math.sqrt(Math.max(0.02, 1 - x * x))).setX(x * s);
           greife(u);
         }
         hand = ellbogen.clone().addScaledVector(u, l.unterarm);
       } else {
-        hand = drehR(a.hand);
-        if (amRumpf) hand.add(mitte);
+        hand = punktR(a.hand);
         for (const k of [arm, halb]) k.position.copy(t.schulter.arm);
         arm.parent.updateMatrixWorld(true);
         hebe(hand.clone().sub(ort(r('upperarm01'))).normalize());
         ellbogen = gelenk(ort(r('upperarm01')), hand, l.oberarm, l.unterarm, drehR(a.ellbogen));
         hand.sub(ellbogen).setLength(l.unterarm).add(ellbogen);
       }
+      return { ellbogen, hand, finger, flaeche, ersatz: a.ellbogen ? drehR(a.ellbogen) : flaeche.clone().negate(), hub: arm.position.clone() };
+      };
+      let al = armLage(ganzA.von ?? ganzA);
+      if (ganzA.von) {
+        const z = armLage(ganzA.nach);
+        const m = ganzA.t;
+        for (const k of [knochen[r('upperarm01')], knochen[r('halbSchulter')]]) k.position.copy(al.hub).lerp(z.hub, m);
+        knochen[r('upperarm01')].parent.updateMatrixWorld(true);
+        const s0 = ort(r('upperarm01'));
+        const hand = al.hand.clone().lerp(z.hand, m);
+        const ellbogen = gelenk(s0, hand, l.oberarm, l.unterarm, al.ellbogen.clone().lerp(z.ellbogen, m).sub(s0));
+        const uA = al.hand.clone().sub(al.ellbogen).normalize();
+        const uZ = z.hand.clone().sub(z.ellbogen).normalize();
+        // Handstellung als Drehung mischen, damit nichts umklappt
+        const lage = basis(al.finger ?? uA, al.flaeche).slerp(basis(z.finger ?? uZ, z.flaeche), m);
+        hand.sub(ellbogen).setLength(l.unterarm).add(ellbogen);
+        al = { ellbogen, hand, finger: Y.clone().applyQuaternion(lage), flaeche: Z.clone().applyQuaternion(lage), ersatz: al.ersatz.clone().lerp(z.ersatz, m) };
+      }
+      const { ellbogen, hand, finger, flaeche, ersatz } = al;
       const schulter = ort(r('upperarm01'));
       const oR = ellbogen.clone().sub(schulter).normalize();
       const uR = hand.clone().sub(ellbogen).normalize();
       const armPol = oR.clone().sub(uR);
-      const ersatz = a.ellbogen ? drehR(a.ellbogen) : flaeche.clone().negate();
-      if (armPol.length() < 0.25) armPol.lerp(ersatz.normalize(), 1 - armPol.length() * 4);
+      if (armPol.length() < 0.25) armPol.lerp(ersatz.clone().normalize(), 1 - armPol.length() * 4);
       const oberarm = basis(oR, armPol).multiply(t.basisOberarm);
       drehe(r('halbSchulter'), brust.clone().slerp(oberarm, 0.5));
       drehe(r('upperarm01'), oberarm);
@@ -275,5 +332,5 @@ export function baueBewegung(bau, knochen, ruhe) {
 
   // Punkte für den Bildausschnitt
   const PUNKTE = ['head', ...['upperarm01', 'lowerarm01', 'wrist', 'lowerleg01', 'foot', 'toe'].flatMap((k) => [`${k}.L`, `${k}.R`])];
-  return { setzePose, setzeGriff, seiten, umfang: () => PUNKTE.map(ort) };
+  return { setzePose, setzeGriff, seiten, ort, umfang: () => PUNKTE.map(ort) };
 }

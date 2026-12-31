@@ -60,7 +60,7 @@ test('Offline-Liste enthält nur vorhandene Dateien und alle App-Dateien', () =>
   const sw = readFileSync(new URL('sw.js', wurzel), 'utf8');
   const liste = [...sw.matchAll(/'\.\/([^']*)'/g)].map((t) => t[1]);
   for (const d of liste.filter(Boolean)) assert.ok(existsSync(new URL(d, wurzel)), d);
-  for (const d of ['index.html', 'css/style.css', ...['js', 'data/vorschau'].flatMap((o) => readdirSync(new URL(`${o}/`, wurzel)).map((n) => `${o}/${n}`)),
+  for (const d of ['index.html', 'css/style.css', ...readdirSync(new URL('js/', wurzel)).map((n) => `js/${n}`), 'data/vorschau.json',
     ...readdirSync(new URL('data/figur/', wurzel)).map((n) => `data/figur/${n}`), 'data/uebungen.json', 'lib/three.min.js']) assert.ok(liste.includes(d), d);
 });
 
