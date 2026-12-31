@@ -4,6 +4,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as p from '../js/protokoll.js';
 import { laden, speichern } from '../js/speicher.js';
 import * as m from '../js/modell.js';
+import { offeneTermine, uebliche, googleAdresse, kalenderDatei } from '../js/termine.js';
 import { beispielDaten } from '../js/beispiel.js';
 import * as a from '../js/aufwaermen.js';
 import { MUSKELN, teilFarbe, toene, alsListe, zaehleMuskeln, staerkeVon } from '../js/muskeln.js';
@@ -445,4 +446,39 @@ test('Bewegtes Gewicht pro Muskel: Hilfsmuskeln halb, Zeit und Aufwärmen gar ni
   assert.deepEqual(zaehleMuskeln(liste, (id) => uebungen[id]).kilo, { brust: 380, trizeps: 190, bauch: 0 });
   // Geplante Sätze haben kein Gewicht
   assert.deepEqual(zaehleMuskeln([{ uebungId: 'druecken', saetze: 3 }], (id) => uebungen[id]).kilo, { brust: 0, trizeps: 0 });
+});
+
+test('Geplante Trainings: Reihenfolge, erledigt, Dauer', () => {
+  const t = (id, workoutId, datum, zeit = '18:00') => ({ id, workoutId, name: workoutId, datum, zeit, minuten: 60 });
+  const d = { ...m.leer(), termine: [t('3', 'b', '2027-01-08'), t('2', 'a', '2027-01-04', '19:00'), t('1', 'b', '2027-01-04', '07:30'), t('0', 'a', '2027-01-03')] };
+  assert.deepEqual(offeneTermine(d, '2027-01-04').map((x) => x.id), ['1', '2', '3']);
+  d.trainings = [{ workoutId: 'a', datum: '2027-01-04', start: '2027-01-04T17:00:00Z', ende: '2027-01-04T17:51:00Z' }];
+  assert.deepEqual(offeneTermine(d, '2027-01-04').map((x) => x.id), ['1', '3']);
+  assert.deepEqual(offeneTermine({ ...d, training: { workoutId: 'b', datum: '2027-01-04' } }, '2027-01-04').map((x) => x.id), ['3']);
+  assert.equal(uebliche(d, 'a'), 60);
+  assert.equal(uebliche(d, 'nie'), 60);
+  assert.equal(p.tagText('2027-01-05', '2027-01-04'), 'Morgen');
+});
+
+test('Übergabe an den Kalender, auch über Mitternacht und mit Sonderzeichen', () => {
+  const t = { id: 'x1', workoutId: 'geheim', name: 'Brust & Rücken, schwer', datum: '2027-01-31', zeit: '23:30', minuten: 60 };
+  const u = new URL(googleAdresse(t, 'Europe/Zurich'));
+  assert.equal(u.origin + u.pathname, 'https://calendar.google.com/calendar/render');
+  assert.deepEqual(Object.fromEntries(u.searchParams), { action: 'TEMPLATE', text: 'Training: Brust & Rücken, schwer', dates: '20270131T233000/20270201T003000', ctz: 'Europe/Zurich' });
+  const datei = kalenderDatei(t, new Date(0));
+  assert.ok(datei.includes('SUMMARY:Training: Brust & Rücken\\, schwer\r\n'));
+  assert.match(datei, /DTSTART:\d{8}T\d{6}Z\r\nDTEND:\d{8}T\d{6}Z/);
+  assert.ok(!datei.includes('geheim'));
+});
+
+test('Sicherung nimmt geplante Trainings mit, alte Sicherungen gehen weiter', () => {
+  const t = { id: 'x1', workoutId: 'w', name: 'A', datum: '2027-01-31', zeit: '18:00', minuten: 60 };
+  const d = { ...m.leer(), termine: [t, { ...t, id: 'kaputt', zeit: '25:00' }] };
+  const s = p.leseSicherung(JSON.stringify(d));
+  const r = p.fuehreZusammen(m.leer(), s);
+  assert.deepEqual(r.daten.termine, [t]);
+  assert.equal(r.anderes, 1);
+  assert.equal(p.fuehreZusammen(r.daten, s).anderes, 0);
+  const { termine, ...alt } = m.leer();
+  assert.deepEqual(p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify(alt))).daten.termine, []);
 });

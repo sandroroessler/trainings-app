@@ -59,6 +59,12 @@ export function beispielDaten(uebungMit, einstellungen, jetzt = new Date()) {
     daten.trainings.push({ id, workoutId: `beispiel-w${w}`, name: PLAENE[w][0], start: start.toISOString(), ende: ende.toISOString(), datum, notizen: {}, geplant: daten.workouts[w].uebungen.map((e) => ({ uebungId: e.uebungId, saetze: 3 })) });
   }
 
+  // Zwei geplante Trainings
+  for (const [i, tage] of [[0, 1], [1, 3]]) {
+    const w = daten.workouts[(nummer + i) % PLAENE.length];
+    daten.termine.push({ id: `beispiel-p${i}`, workoutId: w.id, name: w.name, datum: lokalesDatum(tagVor(-tage)), zeit: '18:00', minuten: 60 });
+  }
+
   // Körperwerte: Gewicht zweimal pro Woche, Taille alle zwei Wochen
   for (let t = 60, i = 0; t >= 0; t -= 3, i++) {
     daten.koerper.push({ id: `beispiel-k${i}`, art: 'gewicht', datum: lokalesDatum(tagVor(t)), wert: Math.round((81.4 - i * 0.12 + [0, 0.4, -0.2, 0.2, -0.3][i % 5]) * 10) / 10 });

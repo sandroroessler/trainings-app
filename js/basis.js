@@ -140,3 +140,19 @@ export function richteZaehlerEin(bereich, uebung) {
     });
   }
 }
+
+// Auf dem iPhone öffnet sich das Teilen-Menü, sonst ist es ein normaler Download. Dann ergibt es true.
+export async function teileDatei(datei) {
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) {
+    try {
+      await navigator.share({ files: [datei] });
+      return false;
+    } catch (fehler) {
+      if (fehler.name === 'AbortError') return false;
+    }
+  }
+  const link = neu('a', { href: URL.createObjectURL(datei), download: datei.name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  return true;
+}

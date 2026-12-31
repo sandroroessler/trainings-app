@@ -49,6 +49,7 @@
         <div class="feld"><label for="workout-name">Name</label><input id="workout-name" maxlength="60" autocomplete="off"></div>
         <p class="hinweis" id="workout-summe"></p>
         <button type="button" class="haupt" id="workout-starten">Training starten</button>
+        <button type="button" class="zweit" id="workout-planen">Training planen</button>
       </section>
       <section>
         <ol class="plan-liste" id="workout-uebungen"></ol>
@@ -374,6 +375,19 @@
   <dialog class="blatt" id="warm-blatt" aria-labelledby="warm-titel">
     <div class="auswahl-kopf"><h2 id="warm-titel"></h2><button type="button" data-schliesst="warm-blatt">Schliessen</button></div>
     <div class="warm-inhalt" id="warm-inhalt"></div>
+  </dialog>
+
+  <dialog class="blatt" id="plan-blatt" aria-labelledby="plan-titel">
+    <div class="auswahl-kopf"><h2 id="plan-titel"></h2><button type="button" data-schliesst="plan-blatt">Schliessen</button></div>
+    <form id="plan-formular" class="satz-formular" novalidate>
+      <div class="feld breit"><label for="plan-workout">Workout</label><select id="plan-workout"></select></div>
+      <div class="feld breit"><label for="plan-datum">Datum</label><input type="date" id="plan-datum" aria-describedby="plan-fehler"></div>
+      <div class="feld"><label for="plan-zeit">Uhrzeit</label><input type="time" id="plan-zeit" aria-describedby="plan-fehler"></div>
+      <div class="feld"><label for="plan-dauer">Dauer</label><select id="plan-dauer"></select></div>
+      <p class="fehler" id="plan-fehler" role="alert"></p>
+      <button class="haupt" type="submit">Planen</button>
+    </form>
+    <div class="plan-fertig" id="plan-fertig" hidden></div>
   </dialog>
 
   <dialog class="blatt" id="notiz-blatt" aria-labelledby="notiz-titel">

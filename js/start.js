@@ -4,6 +4,8 @@ import * as m from './modell.js';
 import { $, neu, zustand, heute, uebungMit, alleUebungen, imBeispiel, wechsleBeispiel } from './basis.js';
 import { starteTraining } from './training.js';
 import { neuesWorkout, umfang } from './workouts.js';
+import { offeneTermine } from './termine.js';
+import { terminText } from './planen.js';
 import { MUSKELN, alsListe, zaehleMuskeln } from './muskeln.js';
 import { figurBild, staerkenAus, saetzeText } from './muskelbild.js';
 
@@ -19,13 +21,14 @@ let gewaehlt = null; // 0 vorne, 1 hinten, null: die Seite mit mehr Sätzen
 function zeigeNaechstes() {
   const { daten } = zustand;
   const { training } = daten;
-  const w = m.naechstesWorkout(daten);
+  const termin = offeneTermine(daten, heute()).find((t) => daten.workouts.some((x) => x.id === t.workoutId && x.uebungen.length));
+  const w = termin ? daten.workouts.find((x) => x.id === termin.workoutId) : m.naechstesWorkout(daten);
   const block = (oben, titel, unten, knopf) => [neu('div', {}, neu('p', {}, oben), neu('h1', { tabindex: '-1' }, titel), neu('p', {}, unten)), knopf];
   if (training) {
     const { erledigt, gesamt } = m.stand(training, daten.saetze);
     $('start-training').replaceChildren(...block('Läuft gerade', training.name, `${erledigt} von ${gesamt} Sätzen`, neu('a', { class: 'haupt', href: '#/training' }, 'Weiter')));
   } else if (w) {
-    $('start-training').replaceChildren(...block('Nächstes Training', w.name, umfang(w), neu('button', { class: 'haupt', onclick: () => starteTraining(w) }, 'Starten')));
+    $('start-training').replaceChildren(...block(termin ? `Geplant: ${terminText(termin)}` : 'Nächstes Training', w.name, umfang(w), neu('button', { class: 'haupt', onclick: () => starteTraining(w) }, 'Starten')));
   } else {
     $('start-training').replaceChildren(...block('Nächstes Training', 'Noch keines', 'Stelle dein erstes Workout zusammen.', neu('button', { class: 'haupt', onclick: neuesWorkout }, 'Erstellen')));
   }
@@ -36,8 +39,9 @@ function tagZeile(datum, i) {
   const ist = datum === heute();
   const eigene = saetze.filter((s) => s.datum === datum);
   const vom = trainings.filter((t) => t.datum === datum);
-  const inhalt = [ist ? 'Heute' : WOCHENTAGE[i], eigene.length > 0 && neu('small', {}, vom.length ? vom.map((t) => t.name).join(', ') : saetzeText(eigene.length))];
-  return neu('li', { class: `${eigene.length ? 'ja' : ''}${ist ? ' heute' : ''}` }, vom.length ? neu('a', { href: `#/bericht/${vom.at(-1).id}` }, inhalt) : neu('span', {}, inhalt));
+  const geplant = !eigene.length && offeneTermine(zustand.daten, heute()).find((t) => t.datum === datum);
+  const inhalt = [ist ? 'Heute' : WOCHENTAGE[i], eigene.length > 0 && neu('small', {}, vom.length ? vom.map((t) => t.name).join(', ') : saetzeText(eigene.length)), geplant && neu('small', {}, geplant.name)];
+  return neu('li', { class: `${eigene.length ? 'ja' : ''}${ist ? ' heute' : ''}${geplant ? ' plan' : ''}` }, vom.length ? neu('a', { href: `#/bericht/${vom.at(-1).id}` }, inhalt) : neu('span', {}, inhalt));
 }
 
 // Verteilt die Beschriftungen untereinander, ohne dass sie sich berühren

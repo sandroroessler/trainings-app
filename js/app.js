@@ -8,6 +8,7 @@ import { beispielDaten } from './beispiel.js';
 import { zeigeStart, richteStartEin } from './start.js';
 import { zeigeVerlauf, richteVerlaufEin } from './verlauf.js';
 import { zeigeMehr, richteMehrEin, richteOfflineEin } from './mehr.js';
+import { richtePlanenEin } from './planen.js';
 import { baueKatalog } from './katalog.js';
 import { richteEigeneEin } from './eigene.js';
 import { richteTimerEin } from './timer.js';
@@ -93,6 +94,7 @@ async function start() {
   richteTrainingEin();
   richteUebungEin();
   richteVerlaufEin();
+  richtePlanenEin();
   richteMehrEin();
   richteTimerEin();
   richteKoerperEin();

@@ -1,6 +1,6 @@
 // Einstellungen, Sicherung und Offline-Betrieb
 import * as p from './protokoll.js';
-import { $, neu, aendere, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel } from './basis.js';
+import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel } from './basis.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
@@ -19,19 +19,7 @@ export function zeigeMehr() {
 async function exportiere() {
   const name = `training-sicherung-${heute()}.json`;
   const datei = new File([JSON.stringify({ exportiertAm: new Date().toISOString(), ...zustand.daten }, null, 2)], name, { type: 'application/json' });
-  // Auf dem iPhone öffnet sich das Teilen-Menü mit «In Dateien sichern», sonst ein normaler Download.
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datei] })) {
-    try {
-      await navigator.share({ files: [datei] });
-      return;
-    } catch (fehler) {
-      if (fehler.name === 'AbortError') return;
-    }
-  }
-  const link = neu('a', { href: URL.createObjectURL(datei), download: name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  melde('Sicherung erstellt');
+  if (await teileDatei(datei)) melde('Sicherung erstellt');
 }
 
 async function lies(datei) {

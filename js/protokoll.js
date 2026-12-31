@@ -50,11 +50,12 @@ export function formatiereDatum(datum) {
   return `${tag}.${monat}.${jahr}`;
 }
 
-// Heute, Gestern oder zum Beispiel «Mo 4. Januar»
+// Heute, Gestern, Morgen oder zum Beispiel «Mo 4. Januar»
 export function tagText(datum, heute) {
   const mittag = (d) => new Date(`${d}T12:00`);
   const abstand = Math.round((mittag(heute) - mittag(datum)) / 86400e3);
   if (abstand === 0 || abstand === 1) return abstand ? 'Gestern' : 'Heute';
+  if (abstand === -1) return 'Morgen';
   const d = mittag(datum);
   const monat = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.getMonth()];
   return `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]} ${d.getDate()}. ${monat}${datum.slice(0, 4) === heute.slice(0, 4) ? '' : ` ${datum.slice(0, 4)}`}`;
@@ -182,6 +183,8 @@ export function leseSicherung(text) {
     ...(Array.isArray(geplant) && { geplant: liste(geplant).filter((x) => istText(x.uebungId) && istGanz(x.saetze, 1, 99)).map((x) => ({ uebungId: x.uebungId, saetze: x.saetze })) }),
   }));
   const koerper = liste(roh.koerper).filter((x) => istText(x.id) && istText(x.art) && istDatum(x.datum) && istGewicht(x.wert)).map(({ id, art, datum, wert }) => ({ id, art, datum, wert }));
+  const termine = liste(roh.termine).filter((x) => istText(x.id) && istText(x.workoutId) && istText(x.name) && istDatum(x.datum) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.zeit) && istGanz(x.minuten, 1, 600))
+    .map(({ id, workoutId, name, datum, zeit, minuten }) => ({ id, workoutId, name, datum, zeit, minuten }));
   const favoriten = Array.isArray(roh.favoriten) ? roh.favoriten.filter((x) => istText(x)) : [];
   const eigeneUebungen = liste(roh.eigeneUebungen).filter((x) => istText(x.id) && istText(x.name) && Object.hasOwn(UEBUNGSARTEN, x.art) && (x.geraet === 'ohne' || Object.hasOwn(GERAETE, x.geraet)) && istMessung(x.messung) && muskelgruppen(x.haupt).length)
     .map(({ id, name, art, geraet, messung, haupt, neben, text: beschrieb }) => ({ id, name, art, geraet, messung, haupt: muskelgruppen(haupt), neben: muskelgruppen(neben), text: istText(beschrieb, 5000) ? beschrieb : '' }));
@@ -189,7 +192,7 @@ export function leseSicherung(text) {
   const einstellungen = { vault: istText(e.vault) ? e.vault : '', notiz: istText(e.notiz, 500) ? e.notiz : '',
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))) };
-  return { saetze, workouts, trainings, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
+  return { saetze, workouts, trainings, termine, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
 }
 
 // Ergänzt nur, was fehlt. Vorhandene Einträge bleiben immer unverändert.
@@ -201,6 +204,7 @@ export function fuehreZusammen(daten, sicherung) {
   const saetze = fehlend(daten.saetze, sicherung.saetze);
   const workouts = fehlend(daten.workouts, sicherung.workouts);
   const trainings = fehlend(daten.trainings, sicherung.trainings);
+  const termine = fehlend(daten.termine, sicherung.termine);
   const messungen = new Set(daten.koerper.map((x) => `${x.art} ${x.datum}`));
   const koerper = fehlend(daten.koerper, sicherung.koerper).filter((x) => !messungen.has(`${x.art} ${x.datum}`));
   const eigeneUebungen = fehlend(daten.eigeneUebungen, sicherung.eigeneUebungen);
@@ -211,12 +215,13 @@ export function fuehreZusammen(daten, sicherung) {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: koerper.length + eigeneUebungen.length + favoriten.length,
+    anderes: termine.length + koerper.length + eigeneUebungen.length + favoriten.length,
     daten: {
       ...daten,
       saetze: [...daten.saetze, ...saetze].sort((a, b) => (a.zeit ?? a.datum).localeCompare(b.zeit ?? b.datum)),
       workouts: [...daten.workouts, ...workouts],
       trainings: [...daten.trainings, ...trainings].sort((a, b) => a.start.localeCompare(b.start)),
+      termine: [...daten.termine, ...termine],
       koerper: [...daten.koerper, ...koerper],
       eigeneUebungen: [...daten.eigeneUebungen, ...eigeneUebungen],
       favoriten: [...daten.favoriten, ...favoriten],

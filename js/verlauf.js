@@ -5,6 +5,8 @@ import { zeigeAnalyse } from './analyse.js';
 import { $, neu, aendere, melde, zustand, heute, imBeispiel } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { trageSatzNach } from './training.js';
+import { offeneTermine } from './termine.js';
+import { plane, zeigeTermin, terminText } from './planen.js';
 import { satzListe } from './uebungen.js';
 
 let monat = null; // [Jahr, Monat ab 0]
@@ -22,7 +24,8 @@ function zeigeKalender() {
   $('kalender-titel').textContent = MONATE(j, mo);
   $('kalender-zurueck').onclick = () => blaettere(-1);
   $('kalender-vor').onclick = () => blaettere(1);
-  $('kalender-vor').disabled = p.lokalesDatum(new Date(j, mo + 1, 1)) > heute();
+  const geplant = new Set(offeneTermine(zustand.daten, heute()).map((t) => t.datum));
+  $('kalender-vor').disabled = j * 12 + mo >= Number(heute().slice(0, 4)) * 12 + Number(heute().slice(5, 7)) + 11; // ein Jahr voraus
   const erster = (new Date(j, mo, 1).getDay() + 6) % 7;
   const tage = new Date(j, mo + 1, 0).getDate();
   $('kalender').replaceChildren(...['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((t) => neu('span', { class: 'wochentag', 'aria-hidden': 'true' }, t)),
@@ -30,7 +33,7 @@ function zeigeKalender() {
     ...Array.from({ length: tage }, (_, i) => {
       const d = p.lokalesDatum(new Date(j, mo, i + 1));
       const n = proTag.get(d)?.length ?? 0;
-      return neu('button', { class: n ? 'trainiert' : '', disabled: d > heute(), 'aria-pressed': String(d === tag), 'aria-current': d === heute() && 'date', 'aria-label': `${p.formatiereDatum(d)}${n ? `, ${anzahlText(n, 'Satz', 'Sätze')}` : ''}`, onclick: () => { tag = d; zeigeKalender(); } }, neu('span', {}, String(i + 1)));
+      return neu('button', { class: n ? 'trainiert' : geplant.has(d) ? 'geplant' : '', 'aria-pressed': String(d === tag), 'aria-current': d === heute() && 'date', 'aria-label': `${p.formatiereDatum(d)}${n ? `, ${anzahlText(n, 'Satz', 'Sätze')}` : ''}${geplant.has(d) ? ', Training geplant' : ''}`, onclick: () => { tag = d; zeigeKalender(); } }, neu('span', {}, String(i + 1)));
     }));
   zeigeTag(proTag.get(tag) ?? []);
 }
@@ -41,13 +44,17 @@ function zeigeTag(saetze) {
   const [t] = p.gruppiereNachTag(saetze);
   const name = p.tagText(tag, heute());
   const berichte = daten.trainings.filter((x) => x.datum === tag).map((x) => m.bericht(daten, x.id));
-  const nachtragen = neu('button', { class: 'textknopf', onclick: () => waehleUebung((u) => trageSatzNach(u, tag)) }, 'Satz nachtragen');
+  const termine = offeneTermine(daten, heute()).filter((x) => x.datum === tag);
+  const nachtragen = tag <= heute() && neu('button', { class: 'textknopf', onclick: () => waehleUebung((u) => trageSatzNach(u, tag)) }, 'Satz nachtragen');
   const alle = t && neu('details', { open: offen }, neu('summary', {}, neu('span', {}, berichte.length ? 'Alle Sätze' : name), neu('small', {}, anzahlText(saetze.length, 'Satz', 'Sätze'))),
     t.uebungen.flatMap((u) => [neu('h3', {}, u.uebungName), satzListe(u.saetze)]), nachtragen);
   alle?.addEventListener('toggle', () => { offen = alle.open; });
-  $('tag').replaceChildren(
+  $('tag').replaceChildren(...[
     ...berichte.map((b) => neu('a', { class: 'zeile', href: `#/bericht/${b.id}` }, neu('span', { class: 'text' }, neu('strong', {}, b.name), neu('small', {}, `${name}, ${b.minuten} Min., ${anzahlText(b.saetze, 'Satz', 'Sätze')}`)), neu('span', { class: 'pfeil', 'aria-hidden': 'true' }))),
-    alle ?? neu('div', { class: 'zeile' }, neu('span', { class: 'text' }, neu('strong', {}, name), neu('small', {}, 'Nichts eingetragen')), nachtragen));
+    alle ?? ((tag <= heute() || !termine.length) && neu('div', { class: 'zeile' }, neu('span', { class: 'text' }, neu('strong', {}, name), neu('small', {}, tag > heute() ? 'Nichts geplant' : 'Nichts eingetragen')), nachtragen)),
+    ...termine.map((x) => neu('button', { class: 'zeile', onclick: () => zeigeTermin(x) }, neu('span', { class: 'text' }, neu('strong', {}, x.name), neu('small', {}, `Geplant: ${terminText(x)}`)), neu('span', { class: 'pfeil', 'aria-hidden': 'true' }))),
+    tag >= heute() && neu('div', { class: 'tag-planen' }, neu('button', { class: 'textknopf', onclick: () => plane({ datum: tag }) }, 'Training planen')),
+  ].filter(Boolean));
 }
 
 // ---------- Obsidian

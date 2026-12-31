@@ -4,6 +4,7 @@ import * as m from './modell.js';
 import { $, neu, aendere, melde, zustand, gehe, uebungMit, uebungsZeile, vorschaubild } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { starteTraining } from './training.js';
+import { plane } from './planen.js';
 import { zeigeMuskelbild } from './muskelbild.js';
 
 const PAUSEN = [[0, 'Ohne Pause'], [30, '30 Sekunden'], [45, '45 Sekunden'], [60, '1 Minute'], [90, '1 Minute 30'], [120, '2 Minuten'], [180, '3 Minuten'], [240, '4 Minuten']];
@@ -140,6 +141,8 @@ export function zeigeWorkout(id) {
   if (w.uebungen.length) zeigeMuskelbild($('workout-muskelbild'), { Geplant: w.uebungen.map((e) => ({ uebungId: e.uebungId, saetze: e.saetze.filter((s) => s.art !== 'aufwaermen').length })) });
   $('workout-starten').onclick = () => starteTraining(zustand.daten.workouts.find((x) => x.id === id));
   $('workout-starten').disabled = !w.uebungen.length;
+  $('workout-planen').hidden = !w.uebungen.length || w.archiviert;
+  $('workout-planen').onclick = () => plane({ workoutId: id });
   $('workout-hinzufuegen').onclick = () => waehleUebung((u) => { if (aendereWorkout(id, (x) => { x.uebungen.push(m.neuerEintrag(u.id)); })) melde(`${u.name} hinzugefügt`); });
   $('workout-archivieren').onclick = () => {
     gehe('workouts');

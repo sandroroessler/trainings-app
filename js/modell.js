@@ -16,6 +16,7 @@ export const leer = () => ({
   trainings: [],
   training: null,
   einstellungen: { vault: '', notiz: '', pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [] },
+  termine: [], // geplante Trainings, siehe termine.js
   koerper: [], // [{ id, art, datum, wert }], Arten in koerper.js
   favoriten: [],
   eigeneUebungen: [],
