@@ -94,13 +94,13 @@ export function trageSatzNach(uebung, datum) {
   fuelleBlatt(uebung.name, zustand.daten.saetze.filter((s) => s.uebungId === uebung.id).at(-1) ?? uebung.eingabe);
 }
 
-// Bei Langhantel und SZ-Stange: welche Scheiben auf jede Seite kommen
+// Bei Langhantel, SZ-Stange und Kurzhantel: welche Scheiben auf jede Seite kommen
 function zeigeScheiben() {
-  const { stangen, scheiben } = zustand.daten.einstellungen;
-  const stange = stangen[uebungImBlatt().geraet];
+  const u = uebungImBlatt();
+  const { stange, scheiben } = m.hantel(u, zustand.daten.einstellungen);
   const gewicht = p.leseGewicht($('blatt-gewicht').value);
   const s = stange === undefined || gewicht === null ? null : m.scheibenProSeite(gewicht, stange, scheiben);
-  $('blatt-scheiben').textContent = stange === undefined || gewicht === null ? '' : !s ? `Die Stange allein wiegt ${p.formatiereZahl(stange)} kg.`
+  $('blatt-scheiben').textContent = stange === undefined || gewicht === null ? '' : !s ? `${u.geraet === 'kurzhantel' ? 'Die leere Kurzhantel' : 'Die Stange allein'} wiegt ${p.formatiereZahl(stange)} kg.`
     : `Pro Seite: ${s.liste.length ? s.liste.map(p.formatiereZahl).join(' + ') : 'keine Scheiben'}${s.fehlt ? `. Mit deinen Scheiben fehlen ${p.formatiereZahl(s.fehlt)} kg.` : ''}`;
 }
 
@@ -109,7 +109,7 @@ export function oeffneSatz(i, j) {
   const e = t.uebungen[i];
   const u = uebungMit(e.uebungId);
   const satz = m.erledigterSatz(zustand.daten.saetze, e.saetze[j]);
-  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id, zustand.daten.einstellungen.stangen[u.geraet]);
+  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id, m.hantel(u, zustand.daten.einstellungen).stange);
   offen = { i, j, satz };
   fuelleBlatt(`${u.name}, ${satzName(e, j)}`, werte);
 }
@@ -200,7 +200,7 @@ function satzZeile(t, i, j, dran) {
   const e = t.uebungen[i];
   const u = uebungMit(e.uebungId);
   const satz = m.erledigterSatz(zustand.daten.saetze, e.saetze[j]);
-  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id, zustand.daten.einstellungen.stangen[u.geraet]);
+  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id, m.hantel(u, zustand.daten.einstellungen).stange);
   const text = p.satzText({ ...werte, messung: u.messung });
   const name = satzName(e, j);
   const zusatz = satz?.notiz ?? (werte.zuletzt ? `Letztes Mal ${p.satzText(werte.zuletzt)}` : '');

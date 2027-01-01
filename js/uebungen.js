@@ -195,7 +195,7 @@ export function zeigeSaetze() {
   const fuer = platz ? `${training.id} ${platz.i} ${platz.j}` : uebung.id;
   if (gefuellt !== fuer) {
     gefuellt = fuer;
-    setzeFelder('', uebung, platz && platz.j >= 0 ? m.vorschlag(platz.e, platz.j, uebung, saetze, training.id, zustand.daten.einstellungen.stangen[uebung.geraet]) : saetze.filter((s) => s.uebungId === uebung.id && s.art !== 'aufwaermen').at(-1) ?? uebung.eingabe);
+    setzeFelder('', uebung, platz && platz.j >= 0 ? m.vorschlag(platz.e, platz.j, uebung, saetze, training.id, m.hantel(uebung, zustand.daten.einstellungen).stange) : saetze.filter((s) => s.uebungId === uebung.id && s.art !== 'aufwaermen').at(-1) ?? uebung.eingabe);
   }
   zeigeStreifen(platz);
   $('uebung-stelle').textContent = platz ? `Übung ${platz.i + 1} von ${training.uebungen.length}` : '';

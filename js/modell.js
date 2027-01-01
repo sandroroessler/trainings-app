@@ -15,7 +15,7 @@ export const leer = () => ({
   workouts: [],
   trainings: [],
   training: null,
-  einstellungen: { vault: '', notiz: '', sicherungsOrdner: '', sicherungsZeit: 20, letzteSicherung: null, kontrolle: null, pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [], ernaehrung: { ziel: null, angaben: null } },
+  einstellungen: { vault: '', notiz: '', sicherungsOrdner: '', sicherungsZeit: 20, letzteSicherung: null, kontrolle: null, pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10, kurzhantel: 0 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [], ernaehrung: { ziel: null, angaben: null } },
   termine: [], // geplante Trainings, siehe termine.js
   essen: [], // was gegessen wurde, siehe ernaehrung.js
   lebensmittel: [], // eigene und gescannte
@@ -91,6 +91,16 @@ export function bereichText(b, messung = 'gewicht', kurz = false) {
 const imBereich = (n, b) => (b ? Math.min(b[1], Math.max(b[0], n)) : n);
 
 // Vorausgefüllte Werte. Reihenfolge: feste Vorgabe, letztes Mal, voriger Satz von heute, Startwert der Übung.
+// Stange und Scheiben, die für eine Übung zählen. Ohne Angabe ist «stange» undefined.
+// Zwei Kurzhanteln teilen sich die Scheiben, jede bekommt die Hälfte der Paare.
+const EINE_HANTEL = /einarmig|Kurzhantel(?!n)/i;
+export function hantel(uebung, { stangen = {}, scheiben = {} } = {}) {
+  const stange = stangen[uebung.geraet] || undefined;
+  if (uebung.geraet !== 'kurzhantel' || EINE_HANTEL.test(`${uebung.name} ${uebung.zusatz ?? ''}`)) return { stange, scheiben };
+  const halb = Object.fromEntries(Object.entries(scheiben).map(([kg, n]) => [kg, Math.floor(n / 2)]).filter(([, n]) => n > 0));
+  return { stange, scheiben: Object.keys(halb).length ? halb : scheiben };
+}
+
 // «stange» ist das Gewicht der leeren Stange. Leichter geht es mit ihr nicht.
 export function vorschlag(eintrag, stelle, uebung, saetze, trainingId, stange = 0) {
   const plan = eintrag.saetze[stelle];
@@ -122,13 +132,13 @@ export function naechstesGewicht(gewicht, { stange, scheiben = {}, schritt = 1 }
 }
 
 // Wer letztes Mal in allen Sätzen die obere Zahl geschafft hat, nimmt heute etwas mehr. Sonst null.
-export function steigerung(eintrag, uebung, saetze, trainingId, { stangen = {}, scheiben = {} } = {}) {
+export function steigerung(eintrag, uebung, saetze, trainingId, einstellungen) {
   if (!eintrag.bereich || eintrag.gesteigert) return null;
   const letzte = letztesMal(saetze, eintrag.uebungId, trainingId).filter((s) => art(s) === 'normal');
   const [von, bis] = eintrag.bereich;
   if (letzte.length < 2 || letzte.some((s) => s.wiederholungen < bis || s.gewicht !== letzte[0].gewicht)) return null;
   const { gewicht } = letzte[0];
-  const neu = uebung.messung === 'gewicht' && gewicht > 0 ? naechstesGewicht(gewicht, { stange: stangen[uebung.geraet], scheiben, schritt: uebung.eingabe.gewichtSchritt }) : null;
+  const neu = uebung.messung === 'gewicht' && gewicht > 0 ? naechstesGewicht(gewicht, { ...hantel(uebung, einstellungen), schritt: uebung.eingabe.gewichtSchritt }) : null;
   return { anzahl: letzte.length, geschafft: bis, gewicht, neu, wiederholungen: von };
 }
 

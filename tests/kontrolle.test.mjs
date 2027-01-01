@@ -90,3 +90,16 @@ test('Steigern: nur wenn alle Sätze oben waren, und nur mit Gewicht, das sich a
   assert.equal(neu([s(12, 10), s(12, 10)], { scheiben: { 1.25: 2 } }, e, { ...u, geraet: 'kurzhantel' }), 12.5);
   assert.equal(neu([s(45, 0), s(45, 0)], {}, { ...e, bereich: [20, 45] }, { ...u, messung: 'zeit' }), null, 'ohne Gewicht gibt es einen Hinweis');
 });
+
+test('Kurzhanteln: eigene Stange, Scheiben auf zwei Hanteln verteilt', () => {
+  const einst = { stangen: { langhantel: 20, sz: 0, kurzhantel: 2 }, scheiben: { 5: 1, 2.5: 2, 1.25: 4 } };
+  const zwei = { name: 'Seitheben', zusatz: 'mit Kurzhanteln', geraet: 'kurzhantel', messung: 'gewicht', eingabe: { gewichtSchritt: 1 } };
+  const eine = { ...zwei, name: 'Kniebeuge', zusatz: 'Kurzhantel vor der Brust' };
+  assert.deepEqual(m.hantel(zwei, einst), { stange: 2, scheiben: { 2.5: 1, 1.25: 2 } });
+  assert.deepEqual(m.hantel(eine, einst), { stange: 2, scheiben: einst.scheiben });
+  assert.equal(m.hantel({ geraet: 'sz', name: 'x' }, einst).stange, undefined, 'nicht vorhanden');
+  assert.deepEqual(m.scheibenProSeite(9.5, 2, m.hantel(zwei, einst).scheiben), { liste: [2.5, 1.25], fehlt: 0 });
+  const s = (gewicht) => [1, 2].map((i) => ({ id: `${i}`, datum: '2030-01-01', uebungId: 'x', gewicht, wiederholungen: 15 }));
+  assert.equal(m.steigerung({ uebungId: 'x', bereich: [12, 15] }, zwei, s(4.5), null, einst).neu, 7);
+  assert.equal(m.steigerung({ uebungId: 'x', bereich: [12, 15] }, zwei, s(5), null, { stangen: {}, scheiben: {} }).neu, 6, 'ohne Angaben wie bisher');
+});
