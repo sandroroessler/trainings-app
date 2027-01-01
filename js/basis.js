@@ -7,23 +7,12 @@ export const $ = (id) => document.getElementById(id);
 export const heute = () => lokalesDatum();
 export const zustand = { daten: laden(), uebungen: [], aufwaermen: [] };
 
-// Das Beispiel gilt für genau einen Start. Wird die App neu geöffnet, sind immer die eigenen Einträge da.
-const BEISPIEL = 'trainings-app.beispiel';
-// Die Adresse …/#/beispiel öffnet es direkt, ausser ein echtes Training läuft.
-const perAdresse = location.hash === '#/beispiel';
-// Die Adresse …/?beispiel zeigt immer das Beispiel, auch nach dem Neuladen und vom Home-Bildschirm aus. Zum Weitergeben gedacht.
-export const nurBeispiel = new URLSearchParams(location.search).has('beispiel');
-if (nurBeispiel) {
+// Die Adresse …/?beispiel zeigt immer erfundene Trainings und speichert nichts. Zum Weitergeben gedacht.
+// Die eigene App und das Beispiel verweisen nirgends aufeinander.
+export const imBeispiel = new URLSearchParams(location.search).has('beispiel');
+if (imBeispiel) {
   document.querySelector('link[rel="manifest"]').href = 'manifest-beispiel.webmanifest';
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Stemmo Beispiel';
-}
-export const imBeispiel = nurBeispiel || sessionStorage.getItem(BEISPIEL) === '1' || (perAdresse && !zustand.daten.training);
-sessionStorage.removeItem(BEISPIEL);
-if (perAdresse) history.replaceState(null, '', '#/start');
-export function wechsleBeispiel(an) {
-  if (an) sessionStorage.setItem(BEISPIEL, '1');
-  history.replaceState(null, '', '#/start');
-  location.reload();
 }
 
 // Mitgelieferte und eigene Übungen zusammen. Wird nur neu gebaut, wenn sich etwas geändert hat.
