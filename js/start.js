@@ -18,13 +18,21 @@ const PUNKTE = [
   { brust: [0.65, 0.215], schultern: [0.76, 0.2], bizeps: [0.79, 0.28], unterarme: [0.88, 0.385], bauch: [0.6, 0.35], vorne: [0.69, 0.58], waden: [0.72, 0.8] },
   { ruecken: [0.63, 0.27], schultern: [0.77, 0.2], trizeps: [0.82, 0.29], unterarme: [0.9, 0.39], gesaess: [0.6, 0.455], hinten: [0.62, 0.62], waden: [0.66, 0.78] },
 ];
+const GRENZE_PLAN = 4; // dasselbe für ein einzelnes Training
+let anzeige = null; // 'plan', 'woche' oder null: passend zum Tag
 let gewaehlt = null; // 0 vorne, 1 hinten, null: die Seite mit mehr Sätzen
+
+// Das nächste geplante Training, sonst das Workout, das als Nächstes an der Reihe ist
+function naechstes() {
+  const { daten } = zustand;
+  const termin = offeneTermine(daten, heute()).find((t) => daten.workouts.some((x) => x.id === t.workoutId && x.uebungen.length));
+  return { termin, w: termin ? daten.workouts.find((x) => x.id === termin.workoutId) : m.naechstesWorkout(daten) };
+}
 
 function zeigeNaechstes() {
   const { daten } = zustand;
   const { training } = daten;
-  const termin = offeneTermine(daten, heute()).find((t) => daten.workouts.some((x) => x.id === t.workoutId && x.uebungen.length));
-  const w = termin ? daten.workouts.find((x) => x.id === termin.workoutId) : m.naechstesWorkout(daten);
+  const { termin, w } = naechstes();
   const block = (oben, titel, unten, knopf) => [neu('div', {}, neu('p', {}, oben), neu('h1', { tabindex: '-1' }, titel), neu('p', {}, unten)), knopf];
   if (training) {
     const { erledigt, gesamt } = m.stand(training, daten.saetze);
@@ -79,10 +87,18 @@ function drehPfeil() {
 function zeigeWoche() {
   const montag = new Date(`${p.wochenbeginn(heute())}T12:00`);
   const tage = WOCHENTAGE.map((_, i) => p.lokalesDatum(new Date(montag.getFullYear(), montag.getMonth(), montag.getDate() + i)));
-  const { teile, gruppen } = zaehleMuskeln(alsListe(zustand.daten.saetze.filter((s) => s.datum >= tage[0] && s.datum <= tage[6])), uebungMit);
+  const diese = zustand.daten.saetze.filter((s) => s.datum >= tage[0] && s.datum <= tage[6]);
+  const { termin, w } = naechstes();
+  const plan = zustand.daten.training ?? w;
+  // Vor dem Training zeigt die Figur, was drankommt, danach die ganze Woche. Umschalten geht immer.
+  const geplant = Boolean(plan) && (anzeige ?? (!zustand.daten.training && !diese.some((s) => s.datum === heute()) ? 'plan' : 'woche')) === 'plan';
+  $('held-wahl').hidden = !plan;
+  $('held-wahl').replaceChildren(...[['plan', zustand.daten.training || termin?.datum === heute() ? 'Heute dran' : 'Nächstes Training'], ['woche', 'Diese Woche']].map(([art, name]) => neu('button', { 'aria-pressed': String(geplant === (art === 'plan')), onclick: () => { anzeige = art; gewaehlt = null; zeigeWoche(); $('held-wahl').querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } }, name)));
+  const liste = geplant ? plan.uebungen.map((e) => ({ uebungId: e.uebungId, saetze: e.saetze.filter((s) => s.art !== 'aufwaermen').length })) : alsListe(diese);
+  const { teile, gruppen } = zaehleMuskeln(liste, uebungMit);
   const summe = (seite) => Object.keys(PUNKTE[seite]).reduce((n, g) => n + (gruppen[g] ?? 0), 0);
   const seite = gewaehlt ?? (summe(1) > summe(0) ? 1 : 0);
-  const staerken = staerkenAus(teile, GRENZE);
+  const staerken = staerkenAus(teile, geplant ? GRENZE_PLAN : GRENZE);
   const namen = ['vorne', 'hinten'];
 
   // Platz aufteilen: links die Tage, in der Mitte die Figur, rechts die Namen der Muskeln
@@ -113,7 +129,7 @@ function zeigeWoche() {
     neu('h2', { class: 'vh' }, 'Diese Woche'),
     neu('ol', { class: 'woche' }, tage.map(tagZeile)),
     setze(neu('div', { class: 'boden' }), { left: x0 + b * 0.1, top: y0 + h - 20, width: b * 0.8, height: 26 }),
-    setze(figurBild(seite, staerken, `Figur von ${namen[seite]} mit den Muskeln dieser Woche`), { left: x0, top: y0, width: b, height: h }),
+    setze(figurBild(seite, staerken, `Figur von ${namen[seite]} mit den Muskeln ${geplant ? `von ${plan.name}` : 'dieser Woche'}`), { left: x0, top: y0, width: b, height: h }),
     linien,
     ...gezeigt.map((e, i) => setze(neu('p', { class: 'marke' }, neu('strong', {}, MUSKELN[e.g].kurz ?? MUSKELN[e.g].name), saetzeText(e.n)), { left: rechts, top: oben[i] })),
     ...(Object.keys(gruppen).length ? [] : [setze(neu('p', { class: 'marke' }, 'Was du trainierst, wird hier farbig.'), { left: rechts, top: 60 })]),

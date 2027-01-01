@@ -34,6 +34,9 @@ export function ausEigener(x) {
 }
 
 // ablaeufe: 3D-Abläufe nach Kennung. Wer dort einen Eintrag ergänzt, gibt der Übung ihre Bewegung.
+// Viele Bänke sind nur flach. Übungen auf der schrägen Bank brauchen darum ein eigenes Gerät.
+const mitSchraegbank = (u) => (/Schrägbank|Negativbank/i.test(u.name) && !u.geraete.includes('schraegbank') ? { ...u, geraete: [...u.geraete, 'schraegbank'] } : u);
+
 export function baueKatalog(grund, katalog, warm, ablaeufe = {}) {
   const mit3D = (u) => (ablaeufe[u.id] ? { ...u, animation: ablaeufe[u.id] } : u);
   return [
@@ -46,7 +49,7 @@ export function baueKatalog(grund, katalog, warm, ablaeufe = {}) {
       ...u, art: 'aufwaermen', geraete: [u.geraet], zusatz: `Aufwärmen, ${geraetName(u.geraet)}`, nameImProtokoll: u.name, messung: 'zeit', stufe: 1, quelle: 'eigen',
       muskeln: { haupt: ausGruppen(u.gruppen.slice(0, 1)), unterstuetzend: ausGruppen(u.gruppen.slice(1)) }, eingabe: { gewicht: 0, gewichtSchritt: 1, wiederholungen: 40 },
     })),
-  ].map(mit3D);
+  ].map(mit3D).map(mitSchraegbank);
 }
 
 // ---------- Suche und Filter
