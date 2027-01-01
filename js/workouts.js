@@ -1,10 +1,11 @@
 // Workouts zusammenstellen, ordnen, archivieren und starten
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, aendere, melde, zustand, gehe, uebungMit, alleUebungen, uebungsZeile, vorschaubild } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, gehe, uebungMit, alleUebungen, uebungsZeile, vorschaubild } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { starteTraining } from './training.js';
-import { plane } from './planen.js';
+import { plane, terminText } from './planen.js';
+import { offeneTermine, nachTermin } from './termine.js';
 import { ersatzFuer, passtZuGeraeten } from './katalog.js';
 import { zeigeMuskelbild } from './muskelbild.js';
 
@@ -21,7 +22,8 @@ function legeAn(name, uebungen = []) {
 
 const bilder = (uebungen) => neu('div', { class: 'bilder' }, uebungen.map((e) => uebungMit(e.uebungId)).filter(Boolean).slice(0, 6).map(vorschaubild));
 
-function karte(w, sichtbare, i) {
+// «termin»: wann das Workout das nächste Mal dran ist. Nur das allernächste bekommt den dunklen Knopf.
+function karte(w, sichtbare, i, termin, dran) {
   const letztes = zustand.daten.trainings.filter((t) => t.workoutId === w.id).at(-1);
   const info = `${uebungenText(w.uebungen.length)}, ${letztes ? `zuletzt am ${p.formatiereDatum(letztes.datum)}` : 'noch nie trainiert'}`;
   const tausche = (j) => aendere((d) => {
@@ -29,13 +31,14 @@ function karte(w, sichtbare, i) {
     [d.workouts[a], d.workouts[b]] = [d.workouts[b], d.workouts[a]];
   });
   return neu('article', { class: 'karte' },
+    termin && neu('p', { class: dran ? 'geplant-am dran' : 'geplant-am' }, termin.datum === heute() ? `Heute geplant, ${termin.zeit}` : `${dran ? 'Als Nächstes' : 'Geplant'}: ${terminText(termin)}`),
     neu('a', { class: 'karten-link', href: `#/workout/${w.id}` }, neu('span', {}, neu('strong', {}, w.name), neu('small', {}, info)), neu('span', { class: 'pfeil', 'aria-hidden': 'true' })),
     bilder(w.uebungen),
     sortiert
       ? neu('div', { class: 'reihe' },
         neu('button', { disabled: i === 0, 'aria-label': `${w.name} nach oben`, onclick: () => tausche(i - 1) }, '↑ Nach oben'),
         neu('button', { disabled: i === sichtbare.length - 1, 'aria-label': `${w.name} nach unten`, onclick: () => tausche(i + 1) }, '↓ Nach unten'))
-      : neu('button', { class: 'haupt', onclick: () => starteTraining(w) }, 'Training starten'));
+      : neu('button', { class: dran === false ? 'zweit' : dran ? 'haupt dran' : 'haupt', onclick: () => starteTraining(w) }, 'Training starten'));
 }
 
 export function zeigeWorkouts() {
@@ -46,7 +49,11 @@ export function zeigeWorkouts() {
     $('weiter-training').replaceChildren(neu('h2', {}, training.name), neu('p', {}, `Läuft gerade, ${erledigt} von ${gesamt} Sätzen`), neu('div', { class: 'reihe' }, neu('a', { class: 'knopf betont', href: '#/training' }, 'Weiter trainieren')));
   }
   const aktive = workouts.filter((w) => !w.archiviert);
-  $('workouts-liste').replaceChildren(...(aktive.length ? aktive.map((w, i) => karte(w, aktive, i)) : [neu('p', { class: 'hinweis' }, 'Noch kein Workout. Stelle dein erstes zusammen.')]));
+  const offene = offeneTermine(zustand.daten, heute());
+  const reihe = sortiert ? aktive.map((w) => ({ w, termin: null })) : nachTermin(aktive, offene);
+  // Ohne Termine sehen alle gleich aus
+  const dran = (x, i) => (reihe[0].termin ? i === 0 : undefined);
+  $('workouts-liste').replaceChildren(...(aktive.length ? reihe.map((x, i) => karte(x.w, aktive, i, x.termin, dran(x, i))) : [neu('p', { class: 'hinweis' }, 'Noch kein Workout. Stelle dein erstes zusammen.')]));
   if (aktive.length < 2) sortiert = false;
   $('workouts-sortieren').hidden = aktive.length < 2;
   $('workouts-sortieren').textContent = sortiert ? 'Fertig sortiert' : 'Sortieren';

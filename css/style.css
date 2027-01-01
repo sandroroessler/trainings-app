@@ -462,6 +462,10 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 #kontrolle-fertig { margin-bottom: 14px; }
 #kontrolle-werte .wert { font-weight: 600; white-space: nowrap; }
 
+.geplant-am { color: var(--leise); font-size: .9rem; }
+.karte .haupt.dran { background: var(--akzent); color: var(--auf-akzent); }
+.geplant-am.dran { color: var(--text); font-weight: 600; }
+
 /* Zielbereich wie 8–12 */
 .bereich { color: var(--leise); font-size: .94rem; }
 .bereich:empty { display: none; }

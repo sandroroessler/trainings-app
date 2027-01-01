@@ -116,3 +116,19 @@ test('Erstes Mal mit der Langhantel: leere Stange', () => {
   const e = { uebungId: 'x', saetze: [{ art: 'aufwaermen', anteil: 0.5 }, { art: 'normal' }] };
   assert.deepEqual([0, 1].map((i) => m.vorschlag(e, i, u, [], null, 10).gewicht), [10, 10]);
 });
+
+test('Workout-Liste: das nächste geplante zuerst, ohne Termin in der eigenen Reihenfolge', () => {
+  const ids = (liste) => liste.map((x) => `${x.w.id}${x.termin ? ` ${x.termin.datum.slice(-2)}` : ''}`);
+  const w = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const offene = [{ workoutId: 'c', datum: '2030-01-04' }, { workoutId: 'b', datum: '2030-01-06' }, { workoutId: 'c', datum: '2030-01-09' }];
+  assert.deepEqual(ids(t.nachTermin(w, offene)), ['c 04', 'b 06', 'a', 'd']);
+  assert.deepEqual(ids(t.nachTermin(w, [])), ['a', 'b', 'c', 'd']);
+});
+
+test('Termine: eine andere Variante am selben Tag erledigt das geplante Training', () => {
+  const termine = [{ id: '1', workoutId: 'kurz', datum: '2030-01-04', zeit: '19:00' }, { id: '2', workoutId: 'x', datum: '2030-01-06', zeit: '19:00' }];
+  const offen = (trainings, mehr = []) => t.offeneTermine({ termine: [...termine, ...mehr], trainings, training: null }, '2030-01-04').map((y) => y.id);
+  assert.deepEqual(offen([]), ['1', '2']);
+  assert.deepEqual(offen([{ datum: '2030-01-04', workoutId: 'lang' }]), ['2']);
+  assert.deepEqual(offen([{ datum: '2030-01-04', workoutId: 'kurz' }], [{ id: '3', workoutId: 'y', datum: '2030-01-04', zeit: '20:00' }]), ['3', '2'], 'zwei am selben Tag');
+});
