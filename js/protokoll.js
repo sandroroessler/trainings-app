@@ -194,7 +194,7 @@ function lesePersoenlich(e) {
   return {
     ...(Object.keys(stangen).length && { stangen: { ...leer().einstellungen.stangen, ...stangen } }), ...(Object.keys(scheiben).length && { scheiben }),
     ...(Array.isArray(e.baender) && { baender: e.baender.filter((x) => istText(x, 30)) }), ...(istGanz(e.pauseSekunden, 0, 3600) && { pauseSekunden: e.pauseSekunden }),
-    ...(['auto', 'hell', 'dunkel'].includes(e.design) && { design: e.design }), ...((e.sicherungsZeit === null || istGanz(e.sicherungsZeit, 0, 23)) && { sicherungsZeit: e.sicherungsZeit }),
+    ...(['auto', 'hell', 'dunkel'].includes(e.design) && { design: e.design }), ...(istDatum(e.kontrolle) && { kontrolle: e.kontrolle }), ...((e.sicherungsZeit === null || istGanz(e.sicherungsZeit, 0, 23)) && { sicherungsZeit: e.sicherungsZeit }),
   };
 }
 
@@ -225,7 +225,7 @@ export function leseSicherung(text) {
   }));
   const koerper = liste(roh.koerper).filter((x) => istText(x.id) && istText(x.art) && istDatum(x.datum) && istGewicht(x.wert)).map(({ id, art, datum, wert }) => ({ id, art, datum, wert }));
   const termine = liste(roh.termine).filter((x) => istText(x.id) && istText(x.workoutId) && istText(x.name) && istDatum(x.datum) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.zeit) && istGanz(x.minuten, 1, 600))
-    .map(({ id, workoutId, name, datum, zeit, minuten }) => ({ id, workoutId, name, datum, zeit, minuten }));
+    .map(({ id, workoutId, name, datum, zeit, minuten, ausgelassen }) => ({ id, workoutId, name, datum, zeit, minuten, ...(ausgelassen === true && { ausgelassen }) }));
   const favoriten = Array.isArray(roh.favoriten) ? roh.favoriten.filter((x) => istText(x)) : [];
   const eigeneUebungen = liste(roh.eigeneUebungen).filter((x) => istText(x.id) && istText(x.name) && Object.hasOwn(UEBUNGSARTEN, x.art) && (x.geraet === 'ohne' || Object.hasOwn(GERAETE, x.geraet)) && istMessung(x.messung) && muskelgruppen(x.haupt).length)
     .map(({ id, name, art, geraet, messung, haupt, neben, text: beschrieb }) => ({ id, name, art, geraet, messung, haupt: muskelgruppen(haupt), neben: muskelgruppen(neben), text: istText(beschrieb, 5000) ? beschrieb : '' }));

@@ -4,13 +4,18 @@ import { $, neu, aendere, melde, zustand, heute, zeigeFehler } from './basis.js'
 import { diagramm } from './diagramm.js';
 
 export const WERTE = {
-  gewicht: ['Körpergewicht', 'kg'], brust: ['Brustumfang', 'cm'], taille: ['Taille', 'cm'], huefte: ['Hüfte', 'cm'],
+  gewicht: ['Körpergewicht', 'kg'], brust: ['Brustumfang', 'cm'], bauch: ['Bauchumfang', 'cm'], taille: ['Taille', 'cm'], huefte: ['Hüfte', 'cm'],
   oberarm: ['Oberarm', 'cm'], oberschenkel: ['Oberschenkel', 'cm'], wade: ['Wade', 'cm'],
 };
 let art = 'gewicht';
 const eintraege = (a) => zustand.daten.koerper.filter((x) => x.art === a).sort((x, y) => x.datum.localeCompare(y.datum));
 
-export function zeigeKoerper() {
+export function zeigeKoerper(gewuenscht) {
+  // Der Wunsch aus der Adresse gilt nur beim Öffnen, danach wählst du selbst
+  if (Object.hasOwn(WERTE, gewuenscht ?? '') && location.hash.endsWith(`/${gewuenscht}`)) {
+    art = gewuenscht;
+    history.replaceState(null, '', '#/koerper');
+  }
   $('koerper-wahl').replaceChildren(...Object.entries(WERTE).map(([a, [name, einheit]]) => {
     const letzter = eintraege(a).at(-1);
     return neu('button', { 'aria-pressed': String(a === art), onclick: () => { art = a; zeigeKoerper(); } }, neu('span', {}, name), neu('strong', {}, letzter ? `${p.formatiereZahl(letzter.wert)} ${einheit}` : '–'));
