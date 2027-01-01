@@ -113,7 +113,7 @@ export function sicherungsText({ saetze, trainings, essen, koerper }, link, jetz
 // Ohne Text holt Obsidian den Inhalt aus der Zwischenablage
 export function sicherungsAdresse({ vault, sicherungsOrdner }, text, jetzt) {
   const datei = `${bereinigeNotizpfad(sicherungsOrdner || SICHERUNGSORDNER)}/Stemmo Sicherung ${lokalesDatum(jetzt)} ${uhrzeit(jetzt).replace(':', '-')}`;
-  const felder = { vault: vault.trim(), file: datei, ...(text === null ? { clipboard: 'true' } : { content: text }) };
+  const felder = { vault, file: datei, ...(text === null ? { clipboard: 'true' } : { content: text }) };
   return 'obsidian://new?' + Object.entries(felder).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 }
 // Fällig, wenn seit der letzten eingestellten Uhrzeit nichts gesichert wurde. Ohne Uhrzeit wird nie erinnert.
@@ -124,10 +124,13 @@ export function sicherungFaellig({ sicherungsZeit, letzteSicherung }, jetzt = ne
   return !letzteSicherung || new Date(letzteSicherung) < grenze;
 }
 
+// Öffnet nur den Vault, zum Testen. Der Name muss genau stimmen, auch ein Leerzeichen am Ende zählt.
+export const vaultAdresse = (vault) => `obsidian://open?vault=${encodeURIComponent(vault)}`;
+
 // Immer append, nie overwrite: Bestehende Notizen werden nur ergänzt.
 // encodeURIComponent statt URLSearchParams, weil Obsidian Leerzeichen als %20 erwartet.
 export function obsidianAdresse({ vault, notiz }, text) {
-  const felder = { vault: vault.trim(), file: bereinigeNotizpfad(notiz), append: 'true', content: text };
+  const felder = { vault, file: bereinigeNotizpfad(notiz), append: 'true', content: text };
   return 'obsidian://new?' + Object.entries(felder).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 }
 
@@ -274,6 +277,8 @@ export function fuehreZusammen(daten, sicherung) {
   const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const persoenlich = daten.saetze.length || daten.essen.length ? {} : Object.fromEntries(Object.entries(dazu.persoenlich).filter(([k, w]) => gleich(daten.einstellungen[k], leer().einstellungen[k]) && !gleich(daten.einstellungen[k], w)));
   const neueEinstellungen = Object.keys(persoenlich).length;
+  // Derselbe Vault, nur mit anderen Leerzeichen geschrieben: Die neue Schreibweise gilt
+  const neuerVault = vault && vault !== dazu.vault && vault.trim() === dazu.vault.trim() ? dazu.vault : '';
   const neuesZiel = ernaehrung?.ziel ? null : dazu.ernaehrung.ziel;
   // Angekreuzte Geräte kommen dazu, es fällt keines weg
   const geraete = dazu.geraete.filter((x) => !(daten.einstellungen.geraete ?? []).includes(x));
@@ -281,8 +286,9 @@ export function fuehreZusammen(daten, sicherung) {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length + essensplan.length + aktiv.length + (neuesZiel ? 1 : 0) + (neuerOrdner ? 1 : 0) + neueEinstellungen,
+    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length + essensplan.length + aktiv.length + (neuesZiel ? 1 : 0) + (neuerOrdner ? 1 : 0) + neueEinstellungen + (neuerVault ? 1 : 0),
     neueEinstellungen,
+    neuerVault,
     neuerOrdner,
     neuesEssen: essen.length,
     neueTermine: termine.length,
@@ -304,7 +310,7 @@ export function fuehreZusammen(daten, sicherung) {
       mahlzeiten: [...daten.mahlzeiten, ...mahlzeiten],
       essensplan: [...(daten.essensplan ?? []), ...essensplan],
       aktiv: [...(daten.aktiv ?? []), ...aktiv].sort((a, b) => a.datum.localeCompare(b.datum)),
-      einstellungen: { ...daten.einstellungen, ...persoenlich, ...(neuerOrdner && { sicherungsOrdner: neuerOrdner }), ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
+      einstellungen: { ...daten.einstellungen, ...persoenlich, ...(neuerOrdner && { sicherungsOrdner: neuerOrdner }), ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: neuerVault || vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
         ernaehrung: { ziel: ernaehrung?.ziel ?? dazu.ernaehrung.ziel, angaben: ernaehrung?.angaben ?? dazu.ernaehrung.angaben } },
     },
   };
