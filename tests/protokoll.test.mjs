@@ -566,3 +566,16 @@ test('Sicherung: Stangen, Scheiben, Pause und Design kommen auf ein neues Gerät
   const boese = p.leseSicherung(JSON.stringify({ version: 2, saetze: [], einstellungen: { stangen: { langhantel: 'x' }, scheiben: 5, design: 'pink', pauseSekunden: -1, baender: 'x', sicherungsZeit: 99 } }));
   assert.deepEqual(boese.einstellungen.persoenlich, {});
 });
+
+test('Obsidian: Ein Leerzeichen am Ende des Vault-Namens bleibt erhalten', () => {
+  const vault = (a) => /[?&]vault=([^&]*)/.exec(a)[1];
+  const jetzt = new Date(2027, 0, 1, 20, 5);
+  assert.equal(vault(p.sicherungsAdresse({ vault: 'Mein ' }, 'x', jetzt)), 'Mein%20');
+  assert.equal(vault(p.obsidianAdresse({ vault: 'Mein ', notiz: 'A' }, 'x')), 'Mein%20');
+  assert.equal(p.vaultAdresse('Mein '), 'obsidian://open?vault=Mein%20');
+  const mit = (v) => ({ ...m.leer(), einstellungen: { ...m.leer().einstellungen, vault: v } });
+  const s = p.leseSicherung(JSON.stringify(mit('Mein ')));
+  assert.deepEqual([p.fuehreZusammen(mit('Mein'), s).daten.einstellungen.vault, p.fuehreZusammen(mit('Mein'), s).anderes], ['Mein ', 1]);
+  assert.equal(p.fuehreZusammen(mit('Anderer'), s).daten.einstellungen.vault, 'Anderer', 'ein anderer Vault bleibt');
+  assert.equal(p.fuehreZusammen(mit('Mein '), s).anderes, 0);
+});

@@ -2,7 +2,7 @@
 import * as p from './protokoll.js';
 import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, zeigeFehler } from './basis.js';
 import { entpacke } from './uebernahme.js';
-import { nachObsidian, bereiteVor, sichere, letzteSicherung } from './sicherung.js';
+import { nachObsidian, bereiteVor, oeffneApp, sichere, letzteSicherung } from './sicherung.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
 export function zeigeMehr() {
@@ -53,7 +53,7 @@ function uebernimm(text) {
   const zeige = (t) => { $('import-ergebnis').textContent = t; melde(t); };
   if (!n.neueSaetze && !n.neueWorkouts && !n.neueTrainings && !n.anderes) { zeige('Alles daraus ist schon in der App.'); return; }
   const teile = [zaehle(n.neueSaetze, 'Satz', 'Sätze'), zaehle(n.neueWorkouts, 'Workout', 'Workouts'), zaehle(n.neueTermine, 'geplantes Training', 'geplante Trainings'), zaehle(n.neueBereiche, 'Übung mit Zielbereich', 'Übungen mit Zielbereich'), zaehle(n.neuesEssen, 'Eintrag beim Essen', 'Einträge beim Essen'),
-    zaehle(n.neueMahlzeiten, 'gespeicherte Mahlzeit', 'gespeicherte Mahlzeiten'), zaehle(n.neuePlantage, 'Tag mit Essensplan', 'Tage mit Essensplan'), n.neueEinstellungen && 'deine Einstellungen', n.neuerOrdner && 'der Ordner für Sicherungen', n.neuesZiel && `ein Limit von ${n.neuesZiel.kcal} kcal pro Tag`].filter(Boolean);
+    zaehle(n.neueMahlzeiten, 'gespeicherte Mahlzeit', 'gespeicherte Mahlzeiten'), zaehle(n.neuePlantage, 'Tag mit Essensplan', 'Tage mit Essensplan'), n.neueEinstellungen && 'deine Einstellungen', n.neuerVault && 'der genaue Name deines Vaults', n.neuerOrdner && 'der Ordner für Sicherungen', n.neuesZiel && `ein Limit von ${n.neuesZiel.kcal} kcal pro Tag`].filter(Boolean);
   const was = teile.length > 1 ? `${teile.slice(0, -1).join(', ')} und ${teile.at(-1)}` : teile[0] ?? 'Weitere Einträge';
   if (!confirm(`Neu gefunden: ${was}. Hinzufügen? Deine vorhandenen Einträge bleiben unverändert.`)) return;
   if (!aendere(() => n.daten)) return;
@@ -75,6 +75,10 @@ export async function uebernimmLink(link) {
 
 export function richteMehrEin() {
   $('export').addEventListener('click', () => (nachObsidian() ? sichere() : exportiere()));
+  $('vault-test').addEventListener('click', () => {
+    if (!$('vault').value.trim()) { zeigeFehler('einstellungen-fehler', 'Trage zuerst den Namen des Vaults ein.', ['vault']); return; }
+    oeffneApp(p.vaultAdresse($('vault').value));
+  });
   $('export-datei').addEventListener('click', exportiere);
   $('sicherungs-zeit').addEventListener('change', (e) => {
     if (aendere((d) => { d.einstellungen.sicherungsZeit = e.target.value === '' ? null : Number(e.target.value); })) melde('Erinnerung gespeichert');
@@ -115,7 +119,7 @@ export function richteMehrEin() {
   $('design').addEventListener('change', (e) => { if (aendere((d) => { d.einstellungen.design = e.target.value; })) setzeDesign(); });
   $('einstellungen').addEventListener('submit', (e) => {
     e.preventDefault();
-    const vault = $('vault').value.trim();
+    const vault = $('vault').value.trim() && $('vault').value; // Leerzeichen am Ende gehören bei Obsidian zum Namen
     const notiz = p.bereinigeNotizpfad($('notiz').value);
     zeigeFehler('einstellungen-fehler', vault && notiz ? '' : 'Fülle beide Felder aus.', [!vault && 'vault', !notiz && 'notiz'].filter(Boolean));
     if (!vault || !notiz) return;

@@ -19,6 +19,14 @@ export async function bereiteVor() {
   } catch (fehler) { console.error(fehler); }
 }
 
+// Ein Link, der nicht auf der Seite steht, wird nicht überall geöffnet. Darum kurz einsetzen.
+export function oeffneApp(adresse) {
+  const link = neu('a', { href: adresse, hidden: true });
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
 export async function sichere() {
   if (bereit?.von !== zustand.daten) { bereiteVor(); melde('Wird vorbereitet. Tippe gleich nochmals.'); return; }
   const jetzt = new Date();
@@ -28,22 +36,28 @@ export async function sichere() {
   if (lang) {
     try { await navigator.clipboard.writeText(text); } catch { melde('Kopieren hat nicht geklappt. Nimm «Als Datei sichern».'); return; }
   }
-  // Erst wenn das iPhone wirklich zu Obsidian wechselt, gilt es als gesichert
-  const gewechselt = () => {
-    if (!document.hidden) return;
-    document.removeEventListener('visibilitychange', gewechselt);
-    aendere((d) => { d.einstellungen.letzteSicherung = jetzt.toISOString(); });
+  // Ob die Notiz da ist, weiss nur der Mensch. Darum nach der Rückkehr fragen, sonst wiegt man sich in falscher Sicherheit.
+  let war = false;
+  const zurueck = () => {
+    if (document.hidden) { war = true; return; }
+    if (!war) return;
+    document.removeEventListener('visibilitychange', zurueck);
+    setTimeout(() => {
+      if (confirm('Ist in Obsidian die neue Notiz «Stemmo Sicherung» erschienen?')) {
+        if (aendere((d) => { d.einstellungen.letzteSicherung = jetzt.toISOString(); })) melde('Sicherung bestätigt');
+      } else melde('Nicht gesichert. Teste in den Einstellungen unter «Obsidian-Ziel» die Verbindung.');
+    }, 300);
   };
-  document.addEventListener('visibilitychange', gewechselt);
-  setTimeout(() => document.removeEventListener('visibilitychange', gewechselt), 30000);
-  neu('a', { href: p.sicherungsAdresse(einstellungen, lang ? null : text, jetzt) }).click();
+  document.addEventListener('visibilitychange', zurueck);
+  setTimeout(() => { if (!war) document.removeEventListener('visibilitychange', zurueck); }, 30000);
+  oeffneApp(p.sicherungsAdresse(einstellungen, lang ? null : text, jetzt));
 }
 
 export const letzteSicherung = () => {
   const { letzteSicherung: zeit } = zustand.daten.einstellungen;
   if (!zeit) return 'Noch keine Sicherung in Obsidian.';
   const d = new Date(zeit);
-  return `Zuletzt nach Obsidian geschickt: ${p.tagText(p.lokalesDatum(d), heute())}, ${p.uhrzeit(d)}.`;
+  return `Zuletzt in Obsidian gesichert: ${p.tagText(p.lokalesDatum(d), heute())}, ${p.uhrzeit(d)}.`;
 };
 
 export function zeigeErinnerung() {
