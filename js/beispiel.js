@@ -90,6 +90,8 @@ export function beispielDaten(uebungMit, einstellungen, jetzt = new Date()) {
   }
   daten.aktiv = Array.from({ length: 21 }, (_, i) => ({ datum: lokalesDatum(tagVor(21 - i)), kcal: 430 + ((i * 97) % 260) }));
   daten.mahlzeiten.push({ id: 'beispiel-m1', name: 'Mein Müesli', pro: { kcal: 494, eiweiss: 18, kh: 74, fett: 12 } });
+  for (const [tage, wert] of [[16, 92.5], [2, 91.4]]) daten.koerper.push({ id: `beispiel-u${tage}`, art: 'bauch', datum: lokalesDatum(tagVor(tage)), wert });
+  daten.einstellungen.kontrolle = lokalesDatum(tagVor(-9));
   daten.einstellungen.ernaehrung = { ziel: { kcal: 2200, eiweiss: 145, kh: 240, fett: 75 }, angaben: null };
   return daten;
 }

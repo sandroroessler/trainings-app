@@ -15,6 +15,7 @@ import { richteEigeneEin } from './eigene.js';
 import { richteTimerEin } from './timer.js';
 import { zeigeEssen, richteEssenEin } from './essen.js';
 import { beginneAuftakt } from './auftakt.js';
+import { zeigeKontrolle, richteKontrolleEin } from './kontrollblatt.js';
 import { zeigeKoerper, richteKoerperEin } from './koerper.js';
 
 // Adresse #/uebung/kniebeuge … → Ansicht «uebung» mit Kennung
@@ -30,6 +31,7 @@ const ANSICHTEN = {
   verlauf: { zeige: zeigeVerlauf, reiter: 'verlauf' },
   mehr: { zeige: zeigeMehr, reiter: 'start' },
   koerper: { zeige: zeigeKoerper, reiter: 'start' },
+  kontrolle: { zeige: zeigeKontrolle, reiter: 'start' },
 };
 let aktuell = {};
 const rollstand = {};
@@ -126,6 +128,7 @@ async function start() {
   richteMehrEin();
   richteTimerEin();
   richteKoerperEin();
+  richteKontrolleEin();
   richteEigeneEin();
   richteEssenEin();
   richteFokusEin();

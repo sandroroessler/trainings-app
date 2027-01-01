@@ -15,7 +15,7 @@ export const leer = () => ({
   workouts: [],
   trainings: [],
   training: null,
-  einstellungen: { vault: '', notiz: '', sicherungsOrdner: '', sicherungsZeit: 20, letzteSicherung: null, pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [], ernaehrung: { ziel: null, angaben: null } },
+  einstellungen: { vault: '', notiz: '', sicherungsOrdner: '', sicherungsZeit: 20, letzteSicherung: null, kontrolle: null, pauseSekunden: 90, geraete: ['kurzhantel', 'bank', 'band', 'velo'], stangen: { langhantel: 20, sz: 10 }, scheiben: {}, baender: ['leicht', 'mittel', 'schwer'], design: 'auto', aufwaermTausch: {}, geprueft: [], ernaehrung: { ziel: null, angaben: null } },
   termine: [], // geplante Trainings, siehe termine.js
   essen: [], // was gegessen wurde, siehe ernaehrung.js
   lebensmittel: [], // eigene und gescannte
@@ -109,6 +109,27 @@ export function vorschlag(eintrag, stelle, uebung, saetze, trainingId, stange = 
     gewicht = Math.max(gewicht, Math.min(stange, arbeit));
   }
   return { gewicht: gewicht ?? Math.max(uebung.eingabe.gewicht, stange), wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? imBereich(uebung.eingabe.wiederholungen, art(plan) === 'normal' && eintrag.bereich), ...(basis?.band && { band: basis.band }), zuletzt };
+}
+
+// Das nächste Gewicht, das sich wirklich auflegen lässt: auf jeder Seite die kleinste Scheibe mehr
+export function naechstesGewicht(gewicht, { stange, scheiben = {}, schritt = 1 }) {
+  const eigene = Object.entries(scheiben).filter(([, n]) => n > 0).map(([kg]) => Number(kg));
+  if (stange === undefined) return Math.round((gewicht + (eigene.length ? 2 * Math.min(...eigene) : schritt)) * 100) / 100;
+  for (let w = gewicht + 0.5; w <= gewicht + 20; w += 0.5) {
+    if (w >= stange && scheibenProSeite(w, stange, scheiben).fehlt === 0) return w;
+  }
+  return null;
+}
+
+// Wer letztes Mal in allen Sätzen die obere Zahl geschafft hat, nimmt heute etwas mehr. Sonst null.
+export function steigerung(eintrag, uebung, saetze, trainingId, { stangen = {}, scheiben = {} } = {}) {
+  if (!eintrag.bereich || eintrag.gesteigert) return null;
+  const letzte = letztesMal(saetze, eintrag.uebungId, trainingId).filter((s) => art(s) === 'normal');
+  const [von, bis] = eintrag.bereich;
+  if (letzte.length < 2 || letzte.some((s) => s.wiederholungen < bis || s.gewicht !== letzte[0].gewicht)) return null;
+  const { gewicht } = letzte[0];
+  const neu = uebung.messung === 'gewicht' && gewicht > 0 ? naechstesGewicht(gewicht, { stange: stangen[uebung.geraet], scheiben, schritt: uebung.eingabe.gewichtSchritt }) : null;
+  return { anzahl: letzte.length, geschafft: bis, gewicht, neu, wiederholungen: von };
 }
 
 // Übungen, die als Supersatz zusammengehören: [von, bis]

@@ -1,11 +1,12 @@
 // Startseite: nächstes Training, diese Woche mit der Muskelfigur, letztes Training und Bestwert
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, zustand, heute, uebungMit, alleUebungen } from './basis.js';
+import { $, neu, aendere, melde, zustand, heute, uebungMit, alleUebungen } from './basis.js';
 import { zeigeErinnerung } from './sicherung.js';
 import { starteTraining } from './training.js';
 import { neuesWorkout, umfang } from './workouts.js';
-import { offeneTermine } from './termine.js';
+import { offeneTermine, verpasst, holeNach, lasseAus } from './termine.js';
+import { zeigeKontrollHinweis } from './kontrollblatt.js';
 import { terminText } from './planen.js';
 import { MUSKELN, alsListe, zaehleMuskeln } from './muskeln.js';
 import { figurBild, staerkenAus, saetzeText } from './muskelbild.js';
@@ -33,6 +34,19 @@ function zeigeNaechstes() {
   } else {
     $('start-training').replaceChildren(...block('Nächstes Training', 'Noch keines', 'Stelle dein erstes Workout zusammen.', neu('button', { class: 'haupt', onclick: neuesWorkout }, 'Erstellen')));
   }
+}
+
+function zeigeVerpasst() {
+  const t = verpasst(zustand.daten, heute());
+  $('start-verpasst').hidden = !t;
+  if (!t) return;
+  const { termine, verschoben } = holeNach(zustand.daten.termine, t.id, heute());
+  const folge = verschoben.length ? ` ${verschoben.map((x) => `«${x.name}» rückt auf ${p.tagText(x.datum, heute()).replace('Morgen', 'morgen')}`).join(', ')}.` : '';
+  $('start-verpasst').replaceChildren(
+    neu('p', {}, neu('strong', {}, 'Training verpasst'), neu('small', {}, `«${t.name}» von ${p.tagText(t.datum, heute()).replace('Gestern', 'gestern')}.${folge}`)),
+    neu('div', { class: 'reihe' },
+      neu('button', { class: 'betont', onclick: () => { if (aendere((d) => { d.termine = termine; })) melde(`«${t.name}» ist jetzt heute geplant`); } }, 'Heute nachholen'),
+      neu('button', { onclick: () => { if (aendere((d) => { d.termine = lasseAus(d.termine, heute()); })) melde('Ausgelassen. Weiter geht es nach Plan.'); } }, 'Auslassen')));
 }
 
 function tagZeile(datum, i) {
@@ -126,7 +140,12 @@ function zeigeUnten() {
 export function zeigeStart() {
   $('start-datum').textContent = new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
   zeigeNaechstes();
+  zeigeVerpasst();
+  zeigeKontrollHinweis();
   zeigeErinnerung();
+  // Immer nur ein Hinweis aufs Mal, der wichtigste zuerst
+  const hinweise = ['start-verpasst', 'start-kontrolle', 'start-sicherung'].map($).filter((e) => !e.hidden);
+  for (const e of hinweise.slice(1)) e.hidden = true;
   zeigeWoche();
   zeigeUnten();
 }

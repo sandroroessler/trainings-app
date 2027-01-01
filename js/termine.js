@@ -7,6 +7,29 @@ export function offeneTermine({ termine, trainings, training }, heute) {
   return termine.filter((t) => t.datum >= heute && !gemacht.has(`${t.datum} ${t.workoutId}`)).sort((a, b) => `${a.datum}${a.zeit}`.localeCompare(`${b.datum}${b.zeit}`));
 }
 
+const zwei = (n) => String(n).padStart(2, '0');
+const plusTage = (datum, n) => { const [j, m, t] = datum.split('-').map(Number); const d = new Date(j, m - 1, t + n); return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`; };
+
+// Das letzte verpasste Training der vergangenen Woche. Wurde seither trainiert, ist es erledigt.
+export function verpasst({ termine, trainings, training, workouts }, heute) {
+  if (training) return null;
+  return termine.filter((t) => t.datum < heute && t.datum >= plusTage(heute, -7) && !t.ausgelassen && workouts.some((w) => w.id === t.workoutId && w.uebungen.length) && !trainings.some((x) => x.datum >= t.datum))
+    .sort((a, b) => a.datum.localeCompare(b.datum)).at(-1) ?? null;
+}
+
+// Holt ein Training heute nach. Ist heute schon eines geplant, rückt es auf den nächsten Tag, und so weiter. Die Reihenfolge bleibt.
+export function holeNach(termine, id, heute) {
+  let traeger = [termine.find((t) => t.id === id)];
+  const neu = new Map();
+  for (let tag = heute; traeger.length; tag = plusTage(tag, 1)) {
+    const dort = termine.filter((t) => t.datum === tag && t.id !== id);
+    for (const t of traeger) neu.set(t.id, { ...t, datum: tag, ...(dort[0] && { zeit: dort[0].zeit }) });
+    traeger = dort;
+  }
+  return { termine: termine.map((t) => neu.get(t.id) ?? t), verschoben: [...neu.values()].filter((t) => t.id !== id) };
+}
+export const lasseAus = (termine, heute) => termine.map((t) => (t.datum < heute && !t.ausgelassen ? { ...t, ausgelassen: true } : t));
+
 // So lange dauerte das Workout zuletzt, auf Viertelstunden aufgerundet. Sonst eine Stunde.
 export function uebliche({ trainings }, workoutId) {
   const letztes = trainings.filter((t) => t.workoutId === workoutId).at(-1);
@@ -14,7 +37,6 @@ export function uebliche({ trainings }, workoutId) {
   return Math.min(180, Math.max(15, Math.ceil(minuten / 15) * 15));
 }
 
-const zwei = (n) => String(n).padStart(2, '0');
 function spanne({ datum, zeit, minuten }) {
   const [j, mo, t] = datum.split('-').map(Number);
   const [h, min] = zeit.split(':').map(Number);

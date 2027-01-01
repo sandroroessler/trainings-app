@@ -445,6 +445,19 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 .erinnerung strong, .erinnerung small { display: block; }
 .erinnerung .zweit { flex: none; width: auto; min-height: 48px; margin: 0; }
 
+/* .erinnerung mit zwei Knöpfen untereinander */
+.erinnerung.hoch { display: grid; gap: 10px; padding: 14px 16px 16px 20px; }
+.erinnerung.hoch[hidden] { display: none; }
+.erinnerung.hoch .reihe { margin: 0; }
+.steigern { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 4px; padding: 10px 10px 10px 16px; border-radius: 20px; background: var(--fuell); font-size: .94rem; line-height: 1.3; }
+.steigern button { flex: none; min-height: 46px; padding: 0 16px; border-radius: 23px; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+#kontrolle-rat h2 { margin-bottom: 6px; }
+#kontrolle-rat .haupt { margin-top: 16px; }
+#kontrolle-werte .zeile { padding-left: 0; padding-right: 0; }
+#kontrolle-werte li + li::before { left: 0; }
+#kontrolle-fertig { margin-bottom: 14px; }
+#kontrolle-werte .wert { font-weight: 600; white-space: nowrap; }
+
 /* Zielbereich wie 8–12 */
 .bereich { color: var(--leise); font-size: .94rem; }
 .bereich:empty { display: none; }

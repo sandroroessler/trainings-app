@@ -212,6 +212,24 @@ function satzZeile(t, i, j, dran) {
       satz || !dran ? '✓' : 'Fertig'));
 }
 
+// Hinweis zum Steigern, solange heute noch kein Satz dieser Übung gemacht ist
+function steigerungsHinweis(t, i, u) {
+  const e = t.uebungen[i];
+  const { saetze, einstellungen } = zustand.daten;
+  if (e.saetze.some((s) => s.art !== 'aufwaermen' && m.erledigterSatz(saetze, s))) return null;
+  const s = m.steigerung(e, u, saetze, t.id, einstellungen);
+  if (!s) return null;
+  const geschafft = `Letztes Mal ${s.anzahl} × ${s.geschafft}${u.messung === 'zeit' ? ' Sekunden' : ''}${s.gewicht ? ` mit ${p.formatiereZahl(s.gewicht)} kg` : ''} geschafft.`;
+  if (s.neu === null) return u.schwerer ? neu('p', { class: 'steigern' }, neu('span', {}, `${geschafft} Schwerer geht es so: ${u.schwerer}`)) : null;
+  return neu('div', { class: 'steigern' }, neu('span', {}, `${geschafft} Zeit für etwas mehr.`), neu('button', { onclick: () => {
+    if (aendere((d) => {
+      const x = d.training.uebungen[i];
+      x.gesteigert = true;
+      for (const satz of x.saetze) if (satz.art !== 'aufwaermen') Object.assign(satz, { gewicht: s.neu, wiederholungen: s.wiederholungen });
+    })) melde(`Heute ${p.formatiereZahl(s.neu)} kg, Ziel ab ${s.wiederholungen} Wiederholungen`);
+  } }, `${p.formatiereZahl(s.neu)} kg nehmen`));
+}
+
 export function zeigeTraining() {
   const t = laufend();
   if (!t) return false;
@@ -234,6 +252,7 @@ export function zeigeTraining() {
       e.mitVoriger && i ? neu('p', { class: 'supersatz' }, 'Supersatz, ohne Pause weiter') : null,
       neu('a', { class: 'zeile', href: `#/uebung/${u.id}` }, uebungsZeile(u)),
       e.bereich && neu('p', { class: 'bereich' }, `Ziel: ${m.bereichText(e.bereich, u.messung)} pro Satz`),
+      steigerungsHinweis(t, i, u),
       neu('ol', { class: 'satz-liste' }, e.saetze.map((_, j) => satzZeile(t, i, j, j === naechster))),
       notiz ? neu('p', { class: 'notiz' }, notiz) : alteNotiz ? neu('p', { class: 'notiz' }, `Notiz vom letzten Mal: ${alteNotiz}`) : null,
       neu('div', { class: 'reihe still' },

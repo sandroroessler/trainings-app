@@ -38,6 +38,8 @@
     <div data-ansicht="start">
       <header class="start-kopf"><p id="start-datum"></p><a class="rund" href="#/mehr" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.500h8M18 7.500h2M4 16.500h2M12 16.500h8"/><circle cx="15" cy="7.500" r="2.800"/><circle cx="9" cy="16.500" r="2.800"/></svg></a></header>
       <div class="start-training" id="start-training"></div>
+      <div class="erinnerung hoch" id="start-verpasst" hidden></div>
+      <div class="erinnerung" id="start-kontrolle" hidden></div>
       <div class="erinnerung" id="start-sicherung" hidden></div>
       <div class="held" id="held"></div>
       <div class="start-unten" id="start-unten"></div>
@@ -252,6 +254,19 @@
       <section id="essen-woche-bereich" hidden><h2>Letzte 7 Tage</h2><div class="flaeche" id="essen-woche"></div></section>
     </div>
 
+    <div data-ansicht="kontrolle" hidden>
+      <header class="kopf"><a class="zurueck" href="#/start">Start</a><h1 tabindex="-1">Kontrolle</h1></header>
+      <section class="flaeche" id="kontrolle-rat" aria-live="polite"></section>
+      <section class="flaeche"><ul class="liste" id="kontrolle-werte"></ul>
+        <label class="schalter"><input type="checkbox" id="kontrolle-schlapp"><span>Ich fühle mich seit Tagen schlapp</span></label>
+      </section>
+      <section class="flaeche">
+        <button type="button" class="zweit" id="kontrolle-fertig">Kontrolle abschliessen</button>
+        <div class="feld"><label for="kontrolle-datum">Nächste Kontrolle</label><input type="date" id="kontrolle-datum"></div>
+        <p class="hinweis">Die Regeln gelten fürs Abnehmen mit Krafttraining und sind grob. Bei Krankheit, Medikamenten oder Beschwerden sprich zuerst mit einer Ärztin oder einem Arzt.</p>
+      </section>
+    </div>
+
     <div data-ansicht="koerper" hidden>
       <header class="kopf"><a class="zurueck" href="#/mehr">Einstellungen</a><h1 tabindex="-1">Körperwerte</h1></header>
       <section><div class="koerper-wahl" id="koerper-wahl" role="group" aria-label="Messwert"></div></section>
@@ -265,6 +280,7 @@
         </form>
         <div class="diagramm" id="koerper-verlauf"></div>
       </section>
+      <a class="zeile flaeche" href="#/kontrolle"><span class="text"><strong>Kontrolle</strong><small>Gewicht, Bauch und Kraft im Vergleich</small></span><span class="pfeil" aria-hidden="true"></span></a>
     </div>
 
     <div data-ansicht="mehr" hidden>
