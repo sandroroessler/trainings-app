@@ -2,9 +2,13 @@
 // termin: { id, workoutId, name, datum: '2027-01-04', zeit: '18:00', minuten }
 
 // Was noch ansteht, das Nächste zuerst. Erledigt ist ein Termin, sobald sein Workout an dem Tag trainiert wird.
+// Auch eine andere Variante zählt, wenn es an dem Tag so viele Trainings wie Termine gibt.
 export function offeneTermine({ termine, trainings, training }, heute) {
-  const gemacht = new Set([...trainings, ...(training ? [training] : [])].map((t) => `${t.datum} ${t.workoutId}`));
-  return termine.filter((t) => t.datum >= heute && !gemacht.has(`${t.datum} ${t.workoutId}`)).sort((a, b) => `${a.datum}${a.zeit}`.localeCompare(`${b.datum}${b.zeit}`));
+  const alle = [...trainings, ...(training ? [training] : [])];
+  const gemacht = new Set(alle.map((t) => `${t.datum} ${t.workoutId}`));
+  const wieViele = (liste, datum) => liste.filter((t) => t.datum === datum).length;
+  const genug = (datum) => wieViele(alle, datum) >= wieViele(termine, datum);
+  return termine.filter((t) => t.datum >= heute && !gemacht.has(`${t.datum} ${t.workoutId}`) && !genug(t.datum)).sort((a, b) => `${a.datum}${a.zeit}`.localeCompare(`${b.datum}${b.zeit}`));
 }
 
 const zwei = (n) => String(n).padStart(2, '0');
@@ -29,6 +33,13 @@ export function holeNach(termine, id, heute) {
   return { termine: termine.map((t) => neu.get(t.id) ?? t), verschoben: [...neu.values()].filter((t) => t.id !== id) };
 }
 export const lasseAus = (termine, heute) => termine.map((t) => (t.datum < heute && !t.ausgelassen ? { ...t, ausgelassen: true } : t));
+
+// Für die Liste: zuerst, was als Nächstes geplant ist, dann der Rest in der eigenen Reihenfolge. [{ w, termin }]
+export function nachTermin(workouts, offene) {
+  const stelle = (x) => (x.termin ? offene.indexOf(x.termin) : offene.length);
+  return workouts.map((w) => ({ w, termin: offene.find((t) => t.workoutId === w.id) ?? null }))
+    .sort((a, b) => stelle(a) - stelle(b));
+}
 
 // So lange dauerte das Workout zuletzt, auf Viertelstunden aufgerundet. Sonst eine Stunde.
 export function uebliche({ trainings }, workoutId) {
