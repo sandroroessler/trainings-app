@@ -15,7 +15,7 @@ export function zeigeMehr() {
   $('pause-dauer').value = String(pauseSekunden);
   for (const k of document.querySelectorAll('[data-geraet]')) k.checked = zustand.daten.einstellungen.geraete.includes(k.dataset.geraet);
   const { stangen, scheiben, baender, design } = zustand.daten.einstellungen;
-  for (const k of document.querySelectorAll('[data-stange]')) k.value = p.formatiereZahl(stangen[k.dataset.stange]);
+  for (const k of document.querySelectorAll('[data-stange]')) k.value = stangen[k.dataset.stange] ? p.formatiereZahl(stangen[k.dataset.stange]) : '';
   for (const k of document.querySelectorAll('[data-scheibe]')) k.value = String(scheiben[k.dataset.scheibe] ?? 0);
   $('baender').value = baender.join(', ');
   $('design').value = design;
@@ -107,7 +107,7 @@ export function richteMehrEin() {
   }, Array.from({ length: 11 }, (_, n) => neu('option', { value: n }, n === 0 ? 'keine' : n === 1 ? '1 Paar' : `${n} Paare`))))));
   for (const k of document.querySelectorAll('[data-stange]')) {
     k.addEventListener('change', () => {
-      const wert = p.leseGewicht(k.value);
+      const wert = k.value.trim() ? p.leseGewicht(k.value) : 0;
       if (wert === null) { melde('Das ist kein gültiges Gewicht.'); zeigeMehr(); return; }
       if (aendere((d) => { d.einstellungen.stangen[k.dataset.stange] = wert; })) melde('Stange gespeichert');
     });

@@ -16,7 +16,7 @@ function lies(ablage, schluessel, version) {
     const { aufwaermGeraete, ...e } = neu.einstellungen ?? {};
     // Kurzzeitig gab es eine eigene Liste nur für das Aufwärmen
     neu.einstellungen = aufwaermGeraete && !e.geraete ? { ...e, geraete: ['kurzhantel', 'bank', ...aufwaermGeraete] } : e;
-    return { ...basis, ...neu, einstellungen: { ...basis.einstellungen, ...neu.einstellungen } };
+    return { ...basis, ...neu, einstellungen: { ...basis.einstellungen, ...neu.einstellungen, stangen: { ...basis.einstellungen.stangen, ...neu.einstellungen.stangen } } };
   } catch {
     // Unlesbare Daten nicht verlieren: Kopie behalten, bevor neu begonnen wird.
     ablage.setItem(`${schluessel}.defekt.${Date.now()}`, roh);

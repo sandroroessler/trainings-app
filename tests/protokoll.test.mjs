@@ -556,7 +556,7 @@ test('Aufwärmen mit der Langhantel: nie leichter als die leere Stange', () => {
 
 test('Sicherung: Stangen, Scheiben, Pause und Design kommen auf ein neues Gerät mit, überschreiben aber nie', () => {
   const d = m.leer();
-  Object.assign(d.einstellungen, { stangen: { langhantel: 12.5, sz: 8 }, scheiben: { 5: 2 }, baender: ['rot'], pauseSekunden: 60, design: 'dunkel', sicherungsZeit: 21 });
+  Object.assign(d.einstellungen, { stangen: { langhantel: 12.5, sz: 8, kurzhantel: 2 }, scheiben: { 5: 2 }, baender: ['rot'], pauseSekunden: 60, design: 'dunkel', sicherungsZeit: 21 });
   const s = p.leseSicherung(JSON.stringify(d));
   const neu = p.fuehreZusammen(m.leer(), s);
   for (const k of ['stangen', 'scheiben', 'baender', 'pauseSekunden', 'design', 'sicherungsZeit']) assert.deepEqual(neu.daten.einstellungen[k], d.einstellungen[k], k);
