@@ -88,7 +88,7 @@ export function zeigeUebung(id) {
   $('technik').replaceChildren(...(u.technik ?? []).flatMap(({ titel, text }) => [neu('dt', {}, titel), neu('dd', {}, text)]));
   $('schritte').replaceChildren(...(u.schritte ?? []).map((s) => neu('li', {}, s)));
   $('varianten').replaceChildren(...[['Häufiger Fehler', u.fehler], ['Leichter', u.leichter], ['Schwerer', u.schwerer]].filter(([, t]) => t).flatMap(([titel, t]) => [neu('dt', {}, titel), neu('dd', {}, t)]));
-  $('figur-hinweis').textContent = u.animation ? 'Die Figur zeigt den Ablauf vereinfacht. Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.' : 'Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.';
+  $('figur-hinweis').textContent = `${u.animation ? 'Die Figur zeigt den Ablauf vereinfacht. ' : ''}Bei stechendem Schmerz, Schwindel oder Druck auf der Brust sofort aufhören und ärztlich abklären lassen. Bist du bei der Technik unsicher, frag eine Fachperson.`;
   $('ersatz').replaceChildren(...ersatzFuer(u, alleUebungen(), zustand.daten.einstellungen.geraete).map((x) => neu('li', {}, neu('a', { href: `#/uebung/${x.id}`, class: 'zeile' }, uebungsZeile(x)))));
   $('ersatz-bereich').hidden = !$('ersatz').children.length;
   zeigeHerkunft();
