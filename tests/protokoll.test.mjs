@@ -543,3 +543,26 @@ test('Sicherung: Erinnerung ab der gewählten Uhrzeit, bis gesichert ist', () =>
   const r = p.fuehreZusammen(m.leer(), p.leseSicherung(JSON.stringify({ version: 2, saetze: [], einstellungen: { sicherungsOrdner: 'X/Y' } })));
   assert.deepEqual([r.neuerOrdner, r.anderes, r.daten.einstellungen.sicherungsOrdner], ['X/Y', 1, 'X/Y']);
 });
+
+test('Aufwärmen mit der Langhantel: nie leichter als die leere Stange', () => {
+  const u = { eingabe: { gewicht: 20, gewichtSchritt: 2.5, wiederholungen: 10 } };
+  const e = { id: 'e', uebungId: 'x', saetze: [{ art: 'aufwaermen', anteil: 0.5, wiederholungen: 10 }, { art: 'aufwaermen', anteil: 0.7, wiederholungen: 6 }, { art: 'normal' }] };
+  const g = (stange, schwer = []) => e.saetze.map((_, i) => m.vorschlag(e, i, u, schwer, null, stange).gewicht);
+  assert.deepEqual(g(20), [20, 20, 20]);
+  assert.deepEqual(g(25), [25, 25, 25], 'schwerere Stange als die Vorgabe');
+  assert.deepEqual(g(20, [{ ...satz('2026-12-01', 60, 8), uebungId: 'x' }]), [30, 42.5, 60]);
+  assert.deepEqual(g(undefined), [10, 15, 20], 'ohne Stange wie bisher');
+});
+
+test('Sicherung: Stangen, Scheiben, Pause und Design kommen auf ein neues Gerät mit, überschreiben aber nie', () => {
+  const d = m.leer();
+  Object.assign(d.einstellungen, { stangen: { langhantel: 12.5, sz: 8 }, scheiben: { 5: 2 }, baender: ['rot'], pauseSekunden: 60, design: 'dunkel', sicherungsZeit: 21 });
+  const s = p.leseSicherung(JSON.stringify(d));
+  const neu = p.fuehreZusammen(m.leer(), s);
+  for (const k of ['stangen', 'scheiben', 'baender', 'pauseSekunden', 'design', 'sicherungsZeit']) assert.deepEqual(neu.daten.einstellungen[k], d.einstellungen[k], k);
+  assert.equal(p.fuehreZusammen(neu.daten, s).anderes, 0);
+  const benutzt = { ...m.leer(), saetze: [satz('2027-01-01', 10, 10)] };
+  assert.equal(p.fuehreZusammen(benutzt, s).daten.einstellungen.pauseSekunden, 90, 'Gerät mit Einträgen bleibt, wie es ist');
+  const boese = p.leseSicherung(JSON.stringify({ version: 2, saetze: [], einstellungen: { stangen: { langhantel: 'x' }, scheiben: 5, design: 'pink', pauseSekunden: -1, baender: 'x', sicherungsZeit: 99 } }));
+  assert.deepEqual(boese.einstellungen.persoenlich, {});
+});

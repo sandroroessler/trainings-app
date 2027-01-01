@@ -96,7 +96,9 @@ async function starteKamera() {
   }
 }
 
+let liest = false; // ein Foto wird gerade ausgewertet
 async function liesFoto(datei) {
+  liest = true;
   stoppe();
   hinweis('Foto wird gelesen …');
   try {
@@ -112,7 +114,7 @@ async function liesFoto(datei) {
       const code = ersterCode(await lies(flaeche));
       if (code) { fertig(code); return; }
     }
-  } catch (fehler) { console.error(fehler); }
+  } catch (fehler) { console.error(fehler); } finally { liest = false; }
   hinweis('Auf dem Foto ist kein Strichcode zu erkennen. Versuch es näher und gerade von vorne.');
 }
 
@@ -125,7 +127,12 @@ export function scanne(auf) {
 
 export function richteScannerEin() {
   $('scan-blatt').addEventListener('close', stoppe);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && $('scan-blatt').open) $('scan-blatt').close(); });
+  // Kamera aus, solange die App nicht zu sehen ist. Das Blatt bleibt offen, denn beim Fotografieren verschwindet sie auch kurz.
+  document.addEventListener('visibilitychange', () => {
+    if (!$('scan-blatt').open) return;
+    if (document.hidden) stoppe();
+    else if (!liest) starteKamera();
+  });
   $('scan-foto').addEventListener('click', () => $('scan-datei').click());
   $('scan-datei').addEventListener('change', (e) => { const [datei] = e.target.files; e.target.value = ''; if (datei) liesFoto(datei); });
   $('scan-formular').addEventListener('submit', (e) => {

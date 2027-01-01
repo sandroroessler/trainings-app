@@ -1,7 +1,7 @@
 import { leseEssen, leseErnaehrung } from './ernaehrung.js';
-import { migriere, neueId, istBereich } from './modell.js';
+import { migriere, neueId, istBereich, leer } from './modell.js';
 import { MUSKELN } from './muskeln.js';
-import { GERAETE } from './geraeteliste.js';
+import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 import { ARTEN as UEBUNGSARTEN } from './katalog.js';
 export { neueId };
 
@@ -184,6 +184,17 @@ const muskelgruppen = (w) => (Array.isArray(w) ? w.filter((g) => Object.hasOwn(M
 
 // Prüft eine Sicherungsdatei und behält nur bekannte, gültige Felder. Wirft einen Fehler, wenn es keine Sicherung ist.
 // Sicherungen der ersten Fassung (mit «plaene») werden dabei umgewandelt.
+// Stangen, Scheiben und Ähnliches. Was nicht stimmt, fehlt im Ergebnis.
+function lesePersoenlich(e) {
+  const stangen = Object.fromEntries(Object.keys(leer().einstellungen.stangen).filter((k) => istGewicht(objekt(e.stangen)[k])).map((k) => [k, e.stangen[k]]));
+  const scheiben = Object.fromEntries(SCHEIBEN.filter((kg) => istGanz(objekt(e.scheiben)[kg], 0, 10)).map((kg) => [kg, e.scheiben[kg]]));
+  return {
+    ...(Object.keys(stangen).length && { stangen: { ...leer().einstellungen.stangen, ...stangen } }), ...(Object.keys(scheiben).length && { scheiben }),
+    ...(Array.isArray(e.baender) && { baender: e.baender.filter((x) => istText(x, 30)) }), ...(istGanz(e.pauseSekunden, 0, 3600) && { pauseSekunden: e.pauseSekunden }),
+    ...(['auto', 'hell', 'dunkel'].includes(e.design) && { design: e.design }), ...((e.sicherungsZeit === null || istGanz(e.sicherungsZeit, 0, 23)) && { sicherungsZeit: e.sicherungsZeit }),
+  };
+}
+
 export function leseSicherung(text) {
   const datei = JSON.parse(text);
   if (![1, 2].includes(datei?.version) || !Array.isArray(datei.saetze)) throw new Error('Keine Sicherung dieser App');
@@ -220,6 +231,7 @@ export function leseSicherung(text) {
     geprueft: Array.isArray(e.geprueft) ? e.geprueft.filter((x) => istText(x)) : [],
     aufwaermTausch: Object.fromEntries(Object.entries(objekt(e.aufwaermTausch)).filter(([, w]) => istText(w))),
     ernaehrung: leseErnaehrung(e.ernaehrung),
+    persoenlich: lesePersoenlich(e),
     sicherungsOrdner: istText(e.sicherungsOrdner) ? e.sicherungsOrdner : '',
     geraete: Array.isArray(e.geraete) ? e.geraete.filter((x) => Object.hasOwn(GERAETE, x)) : [] };
   return { ...leseEssen(roh), saetze, workouts, trainings, termine, koerper, favoriten, eigeneUebungen, einstellungen, uebersprungen: roh.saetze.length - saetze.length };
@@ -258,6 +270,10 @@ export function fuehreZusammen(daten, sicherung) {
     }) };
   });
   const neuerOrdner = daten.einstellungen.sicherungsOrdner ? '' : dazu.sicherungsOrdner;
+  // Auf einem neuen Gerät ohne eigene Einträge kommen auch Stangen, Scheiben, Pause und Design zurück
+  const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const persoenlich = daten.saetze.length || daten.essen.length ? {} : Object.fromEntries(Object.entries(dazu.persoenlich).filter(([k, w]) => gleich(daten.einstellungen[k], leer().einstellungen[k]) && !gleich(daten.einstellungen[k], w)));
+  const neueEinstellungen = Object.keys(persoenlich).length;
   const neuesZiel = ernaehrung?.ziel ? null : dazu.ernaehrung.ziel;
   // Angekreuzte Geräte kommen dazu, es fällt keines weg
   const geraete = dazu.geraete.filter((x) => !(daten.einstellungen.geraete ?? []).includes(x));
@@ -265,7 +281,8 @@ export function fuehreZusammen(daten, sicherung) {
     neueSaetze: saetze.length,
     neueWorkouts: workouts.length,
     neueTrainings: trainings.length,
-    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length + essensplan.length + aktiv.length + (neuesZiel ? 1 : 0) + (neuerOrdner ? 1 : 0),
+    anderes: neueBereiche + termine.length + geraete.length + koerper.length + eigeneUebungen.length + favoriten.length + essen.length + lebensmittel.length + mahlzeiten.length + essensplan.length + aktiv.length + (neuesZiel ? 1 : 0) + (neuerOrdner ? 1 : 0) + neueEinstellungen,
+    neueEinstellungen,
     neuerOrdner,
     neuesEssen: essen.length,
     neueTermine: termine.length,
@@ -287,7 +304,7 @@ export function fuehreZusammen(daten, sicherung) {
       mahlzeiten: [...daten.mahlzeiten, ...mahlzeiten],
       essensplan: [...(daten.essensplan ?? []), ...essensplan],
       aktiv: [...(daten.aktiv ?? []), ...aktiv].sort((a, b) => a.datum.localeCompare(b.datum)),
-      einstellungen: { ...daten.einstellungen, ...(neuerOrdner && { sicherungsOrdner: neuerOrdner }), ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
+      einstellungen: { ...daten.einstellungen, ...persoenlich, ...(neuerOrdner && { sicherungsOrdner: neuerOrdner }), ...(geraete.length && { geraete: [...(daten.einstellungen.geraete ?? []), ...geraete] }), vault: vault || dazu.vault, notiz: notiz || dazu.notiz, geprueft: [...new Set([...geprueft, ...dazu.geprueft])], aufwaermTausch: { ...dazu.aufwaermTausch, ...aufwaermTausch },
         ernaehrung: { ziel: ernaehrung?.ziel ?? dazu.ernaehrung.ziel, angaben: ernaehrung?.angaben ?? dazu.ernaehrung.angaben } },
     },
   };

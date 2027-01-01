@@ -91,7 +91,8 @@ export function bereichText(b, messung = 'gewicht', kurz = false) {
 const imBereich = (n, b) => (b ? Math.min(b[1], Math.max(b[0], n)) : n);
 
 // Vorausgefüllte Werte. Reihenfolge: feste Vorgabe, letztes Mal, voriger Satz von heute, Startwert der Übung.
-export function vorschlag(eintrag, stelle, uebung, saetze, trainingId) {
+// «stange» ist das Gewicht der leeren Stange. Leichter geht es mit ihr nicht.
+export function vorschlag(eintrag, stelle, uebung, saetze, trainingId, stange = 0) {
   const plan = eintrag.saetze[stelle];
   // Leichte Sätze aus dem Aufwärmteil richten sich immer nach dem heutigen Arbeitsgewicht
   const anteil = plan.anteil;
@@ -103,10 +104,11 @@ export function vorschlag(eintrag, stelle, uebung, saetze, trainingId) {
   let gewicht = plan.gewicht ?? (anteil ? undefined : basis?.gewicht);
   if (gewicht === undefined && art(plan) === 'aufwaermen') {
     const schwer = eintrag.saetze.findIndex((s) => art(s) === 'normal');
-    const arbeit = schwer >= 0 ? vorschlag(eintrag, schwer, uebung, saetze, trainingId).gewicht : uebung.eingabe.gewicht;
+    const arbeit = schwer >= 0 ? vorschlag(eintrag, schwer, uebung, saetze, trainingId, stange).gewicht : uebung.eingabe.gewicht;
     gewicht = Math.round(arbeit * (anteil ?? 0.5) / uebung.eingabe.gewichtSchritt) * uebung.eingabe.gewichtSchritt;
+    gewicht = Math.max(gewicht, Math.min(stange, arbeit));
   }
-  return { gewicht: gewicht ?? uebung.eingabe.gewicht, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? imBereich(uebung.eingabe.wiederholungen, art(plan) === 'normal' && eintrag.bereich), ...(basis?.band && { band: basis.band }), zuletzt };
+  return { gewicht: gewicht ?? Math.max(uebung.eingabe.gewicht, stange), wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? imBereich(uebung.eingabe.wiederholungen, art(plan) === 'normal' && eintrag.bereich), ...(basis?.band && { band: basis.band }), zuletzt };
 }
 
 // Übungen, die als Supersatz zusammengehören: [von, bis]

@@ -88,7 +88,7 @@ export function zeigeUebung(id) {
   $('technik').replaceChildren(...(u.technik ?? []).flatMap(({ titel, text }) => [neu('dt', {}, titel), neu('dd', {}, text)]));
   $('schritte').replaceChildren(...(u.schritte ?? []).map((s) => neu('li', {}, s)));
   $('varianten').replaceChildren(...[['Häufiger Fehler', u.fehler], ['Leichter', u.leichter], ['Schwerer', u.schwerer]].filter(([, t]) => t).flatMap(([titel, t]) => [neu('dt', {}, titel), neu('dd', {}, t)]));
-  $('figur-hinweis').textContent = u.animation ? 'Die Figur zeigt den Ablauf vereinfacht. Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.' : 'Bei Schmerzen aufhören und die Technik von einer Fachperson prüfen lassen.';
+  $('figur-hinweis').textContent = `${u.animation ? 'Die Figur zeigt den Ablauf vereinfacht. ' : ''}Bei stechendem Schmerz, Schwindel oder Druck auf der Brust sofort aufhören und ärztlich abklären lassen. Bist du bei der Technik unsicher, frag eine Fachperson.`;
   $('ersatz').replaceChildren(...ersatzFuer(u, alleUebungen(), zustand.daten.einstellungen.geraete).map((x) => neu('li', {}, neu('a', { href: `#/uebung/${x.id}`, class: 'zeile' }, uebungsZeile(x)))));
   $('ersatz-bereich').hidden = !$('ersatz').children.length;
   zeigeHerkunft();
@@ -195,7 +195,7 @@ export function zeigeSaetze() {
   const fuer = platz ? `${training.id} ${platz.i} ${platz.j}` : uebung.id;
   if (gefuellt !== fuer) {
     gefuellt = fuer;
-    setzeFelder('', uebung, platz && platz.j >= 0 ? m.vorschlag(platz.e, platz.j, uebung, saetze, training.id) : saetze.filter((s) => s.uebungId === uebung.id && s.art !== 'aufwaermen').at(-1) ?? uebung.eingabe);
+    setzeFelder('', uebung, platz && platz.j >= 0 ? m.vorschlag(platz.e, platz.j, uebung, saetze, training.id, zustand.daten.einstellungen.stangen[uebung.geraet]) : saetze.filter((s) => s.uebungId === uebung.id && s.art !== 'aufwaermen').at(-1) ?? uebung.eingabe);
   }
   zeigeStreifen(platz);
   $('uebung-stelle').textContent = platz ? `Übung ${platz.i + 1} von ${training.uebungen.length}` : '';

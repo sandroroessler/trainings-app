@@ -109,7 +109,7 @@ export function oeffneSatz(i, j) {
   const e = t.uebungen[i];
   const u = uebungMit(e.uebungId);
   const satz = m.erledigterSatz(zustand.daten.saetze, e.saetze[j]);
-  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id);
+  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id, zustand.daten.einstellungen.stangen[u.geraet]);
   offen = { i, j, satz };
   fuelleBlatt(`${u.name}, ${satzName(e, j)}`, werte);
 }
@@ -200,7 +200,7 @@ function satzZeile(t, i, j, dran) {
   const e = t.uebungen[i];
   const u = uebungMit(e.uebungId);
   const satz = m.erledigterSatz(zustand.daten.saetze, e.saetze[j]);
-  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id);
+  const werte = satz ?? m.vorschlag(e, j, u, zustand.daten.saetze, t.id, zustand.daten.einstellungen.stangen[u.geraet]);
   const text = p.satzText({ ...werte, messung: u.messung });
   const name = satzName(e, j);
   const zusatz = satz?.notiz ?? (werte.zuletzt ? `Letztes Mal ${p.satzText(werte.zuletzt)}` : '');
