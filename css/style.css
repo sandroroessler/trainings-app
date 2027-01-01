@@ -71,7 +71,7 @@ svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width
 .i { width: 24px; height: 24px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-h1 { font-size: 2.125rem; line-height: 1.14; font-weight: 600; letter-spacing: -.032em; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+h1 { font-size: 2.125rem; line-height: 1.14; font-weight: 600; letter-spacing: -.032em; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 10 5 5; -webkit-hyphenate-limit-before: 5; -webkit-hyphenate-limit-after: 5; }
 h2 { font-size: 1.3rem; line-height: 1.27; font-weight: 600; letter-spacing: -.022em; }
 h3 { font-size: 1rem; font-weight: 600; margin: 18px 0 4px; }
 strong { font-weight: 600; }
@@ -96,7 +96,6 @@ small { font-size: .9rem; color: var(--leise); }
 [data-beispiel] { --fest: calc(env(safe-area-inset-top) + 44px); --oben: 0px; padding-top: var(--fest); }
 .beispiel { position: fixed; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--fest); padding: env(safe-area-inset-top) 12px 0 20px; background: var(--akzent); color: var(--auf-akzent); font-size: .9rem; }
 .beispiel strong { margin-right: 6px; }
-.beispiel button { min-height: 44px; padding: 0 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Einstellungen und Sicherung gehören zu den echten Daten */
 [data-beispiel] [data-ansicht="mehr"] section:not(#beispiel-bereich) { display: none; }
@@ -236,7 +235,6 @@ ul { padding-left: 1.2rem; }
 .start-unten small { font-size: .8rem; line-height: 1.35; }
 .start-unten strong { margin: 1px 0; font-size: 1.3rem; line-height: 1.3; letter-spacing: -.025em; }
 
-#start-beispiel { width: calc(100% - 40px); margin: 28px 20px 0; }
 
 /* Workouts */
 .karten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }

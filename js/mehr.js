@@ -1,6 +1,6 @@
 // Einstellungen, Sicherung und Offline-Betrieb
 import * as p from './protokoll.js';
-import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, wechsleBeispiel, zeigeFehler } from './basis.js';
+import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, zeigeFehler } from './basis.js';
 import { entpacke } from './uebernahme.js';
 import { nachObsidian, bereiteVor, sichere, letzteSicherung } from './sicherung.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
@@ -62,7 +62,7 @@ function uebernimm(text) {
 }
 
 export async function uebernimmLink(link) {
-  if (imBeispiel) { melde('Im Beispiel geht das nicht. Beende es zuerst.'); return false; }
+  if (imBeispiel) { melde('Im Beispiel geht das nicht.'); return false; }
   try {
     uebernimm(await entpacke(link));
     return true;
@@ -80,7 +80,6 @@ export function richteMehrEin() {
   });
   document.addEventListener('daten-geaendert', () => { if (!document.querySelector('[data-ansicht="mehr"]').hidden) zeigeSicherung(); });
   $('import').addEventListener('click', () => $('import-datei').click());
-  if (!imBeispiel) $('beispiel-knopf').addEventListener('click', () => (zustand.daten.training ? melde('Beende zuerst dein laufendes Training.') : wechsleBeispiel(true)));
   $('import-datei').addEventListener('change', async (e) => {
     const [datei] = e.target.files;
     if (datei) await lies(datei);

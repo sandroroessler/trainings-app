@@ -31,7 +31,7 @@
     </svg>
     <p>Stemmo</p>
   </div>
-  <div class="beispiel" id="beispiel" hidden><p><strong>Beispiel</strong> Nichts wird gespeichert.</p><button type="button" id="beispiel-ende">Beenden</button></div>
+  <div class="beispiel" id="beispiel" hidden><p><strong>Beispiel</strong> Nichts wird gespeichert.</p></div>
   <main>
     <p class="fehler ladefehler" id="ladefehler" role="alert" hidden>Die Übungen konnten nicht geladen werden. Prüfe die Internetverbindung und öffne die App nochmals.</p>
 
@@ -41,7 +41,6 @@
       <div class="erinnerung" id="start-sicherung" hidden></div>
       <div class="held" id="held"></div>
       <div class="start-unten" id="start-unten"></div>
-      <button type="button" class="zweit" id="start-beispiel" hidden>2 Monate Beispieltraining ansehen</button>
     </div>
 
     <div data-ansicht="workouts" hidden>
@@ -271,10 +270,9 @@
     <div data-ansicht="mehr" hidden>
       <header class="kopf"><a class="zurueck" href="#/start">Start</a><h1 tabindex="-1">Einstellungen</h1></header>
       <a class="zeile flaeche" href="#/koerper"><span class="text"><strong>Körperwerte</strong><small>Gewicht und Umfänge mit Kurve</small></span><span class="pfeil" aria-hidden="true"></span></a>
-      <section class="flaeche" id="beispiel-bereich">
+      <section class="flaeche" id="beispiel-bereich" hidden>
         <h2>Beispiel</h2>
-        <button type="button" class="zweit" id="beispiel-knopf">Beispiel ansehen</button>
-        <p class="hinweis">Zeigt die App mit zwei Monaten erfundenem Training. Deine eigenen Einträge bleiben unberührt und sind nach dem Beenden wieder da.</p>
+        <p class="hinweis">Diese Adresse zeigt immer nur erfundene Trainings. Nichts wird gespeichert.</p>
       </section>
       <section class="flaeche">
         <h2>Pausen-Timer</h2>

@@ -1,7 +1,7 @@
 // Startseite: nächstes Training, diese Woche mit der Muskelfigur, letztes Training und Bestwert
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, zustand, heute, uebungMit, alleUebungen, imBeispiel, wechsleBeispiel } from './basis.js';
+import { $, neu, zustand, heute, uebungMit, alleUebungen } from './basis.js';
 import { zeigeErinnerung } from './sicherung.js';
 import { starteTraining } from './training.js';
 import { neuesWorkout, umfang } from './workouts.js';
@@ -121,8 +121,6 @@ function zeigeUnten() {
     gewicht && kasten('koerper', 'Körpergewicht', `${p.formatiereZahl(gewicht.wert)} kg`, tag(gewicht.datum)),
     b && kasten(`bericht/${letztes.id}`, 'Letztes Training', b.name, `${tag(b.datum)}, ${b.minuten} Min.`),
   ].filter(Boolean).slice(0, 2));
-  // Solange noch wenig da ist, zeigt ein Beispiel, wie es später aussieht
-  $('start-beispiel').hidden = imBeispiel || Boolean(daten.training) || daten.trainings.length > 2;
 }
 
 export function zeigeStart() {
@@ -134,7 +132,6 @@ export function zeigeStart() {
 }
 
 export function richteStartEin() {
-  $('start-beispiel').addEventListener('click', () => wechsleBeispiel(true));
   let breite = 0;
   new ResizeObserver(([e]) => {
     if (!e.contentRect.width || e.contentRect.width === breite) return;
