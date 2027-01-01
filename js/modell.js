@@ -58,6 +58,13 @@ export function naechstesWorkout({ workouts, trainings }) {
   return [...workouts.slice(stelle), ...workouts.slice(0, stelle)].find((w) => !w.archiviert && w.uebungen.length) ?? null;
 }
 
+// Ersetzt eine Übung überall in der Liste. Feste Gewichte galten für die alte und fallen weg.
+export const tauscheUebung = (uebungen, alt, neu, bereichPasst = true) => uebungen.map((e) => {
+  if (e.uebungId !== alt) return e;
+  const { bereich, gesteigert, ...rest } = e;
+  return { ...rest, uebungId: neu, ...(bereich && bereichPasst && { bereich }), saetze: e.saetze.map(({ gewicht, wiederholungen, ...s }) => s) };
+});
+
 // ---------- Laufendes Training
 
 export function beginne(workout, datum, zeit = new Date()) {
@@ -118,7 +125,9 @@ export function vorschlag(eintrag, stelle, uebung, saetze, trainingId, stange = 
     gewicht = Math.round(arbeit * (anteil ?? 0.5) / uebung.eingabe.gewichtSchritt) * uebung.eingabe.gewichtSchritt;
     gewicht = Math.max(gewicht, Math.min(stange, arbeit));
   }
-  return { gewicht: gewicht ?? Math.max(uebung.eingabe.gewicht, stange), wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? imBereich(uebung.eingabe.wiederholungen, art(plan) === 'normal' && eintrag.bereich), ...(basis?.band && { band: basis.band }), zuletzt };
+  // Zum ersten Mal mit der Lang- oder SZ-Stange: leere Stange
+  const start = stange && ['langhantel', 'sz'].includes(uebung.geraet) ? stange : Math.max(uebung.eingabe.gewicht, stange);
+  return { gewicht: gewicht ?? start, wiederholungen: plan.wiederholungen ?? basis?.wiederholungen ?? imBereich(uebung.eingabe.wiederholungen, art(plan) === 'normal' && eintrag.bereich), ...(basis?.band && { band: basis.band }), zuletzt };
 }
 
 // Das nächste Gewicht, das sich wirklich auflegen lässt: auf jeder Seite die kleinste Scheibe mehr

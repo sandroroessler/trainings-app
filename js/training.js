@@ -186,6 +186,22 @@ export function beendeTraining() {
   gehe(id ? `bericht/${id}` : 'start');
 }
 
+// Tauscht im laufenden Training und auf Wunsch gleich in allen Workouts
+async function tauscheHeute(i, alt) {
+  const { oeffneTausch } = await import('./workouts.js');
+  oeffneTausch(alt, laufend().uebungen.map((e) => e.uebungId), (neue) => {
+    const betroffen = zustand.daten.workouts.filter((w) => w.uebungen.some((e) => e.uebungId === alt.id));
+    const immer = betroffen.length > 0 && confirm(`Ab jetzt immer «${neue.name}» statt «${alt.name}»? Abbrechen heisst: nur heute.`);
+    const passt = alt.messung === neue.messung;
+    if (aendere((d) => {
+      // Aufwärmsätze mit Anteil gehören zum Aufwärmteil und bleiben
+      const e = d.training.uebungen[i];
+      d.training.uebungen[i] = { ...m.tauscheUebung([e], alt.id, neue.id, passt)[0], saetze: e.saetze.map(({ gewicht, ...s }) => (s.anteil ? s : { art: s.art })) };
+      if (immer) for (const w of d.workouts) w.uebungen = m.tauscheUebung(w.uebungen, alt.id, neue.id, passt);
+    })) melde(`Getauscht gegen ${neue.name}`);
+  });
+}
+
 // ---------- Trainingsseite
 
 // Erst beim Aufklappen laden, damit das Training sofort da ist
@@ -257,7 +273,8 @@ export function zeigeTraining() {
       notiz ? neu('p', { class: 'notiz' }, notiz) : alteNotiz ? neu('p', { class: 'notiz' }, `Notiz vom letzten Mal: ${alteNotiz}`) : null,
       neu('div', { class: 'reihe still' },
         neu('button', { onclick: () => aendere((d) => { d.training.uebungen[i].saetze.push({ art: 'normal' }); }) }, 'Satz dazu'),
-        neu('button', { onclick: () => oeffneNotiz(u.id) }, notiz ? 'Notiz ändern' : 'Notiz')));
+        neu('button', { onclick: () => oeffneNotiz(u.id) }, notiz ? 'Notiz ändern' : 'Notiz'),
+        !e.saetze.some((s) => m.erledigterSatz(zustand.daten.saetze, s)) && neu('button', { onclick: () => tauscheHeute(i, u) }, 'Tauschen')));
   }));
   return true;
 }

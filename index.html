@@ -41,6 +41,7 @@
       <div class="erinnerung hoch" id="start-verpasst" hidden></div>
       <div class="erinnerung" id="start-kontrolle" hidden></div>
       <div class="erinnerung" id="start-sicherung" hidden></div>
+      <div class="umschalter held-wahl" id="held-wahl" role="group" aria-label="Muskeln anzeigen" hidden></div>
       <div class="held" id="held"></div>
       <div class="start-unten" id="start-unten"></div>
     </div>
@@ -525,6 +526,13 @@
       <button class="haupt" type="submit">Ziel speichern</button>
       <button class="leise breit" type="button" id="ziel-entfernen">Ziel entfernen</button>
     </form>
+  </dialog>
+
+  <dialog class="blatt" id="tausch-blatt" aria-labelledby="tausch-titel">
+    <div class="auswahl-kopf"><h2 id="tausch-titel"></h2><button type="button" data-schliesst="tausch-blatt">Schliessen</button></div>
+    <p class="hinweis rand">Sätze, Pause und Zielbereich bleiben. Das sind passende Übungen für deine Geräte:</p>
+    <ul class="liste" id="tausch-liste"></ul>
+    <div class="tausch-mehr"><button type="button" class="zweit" id="tausch-suchen">Andere Übung suchen</button></div>
   </dialog>
 
   <dialog class="blatt" id="plan-blatt" aria-labelledby="plan-titel">

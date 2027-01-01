@@ -103,3 +103,16 @@ test('Kurzhanteln: eigene Stange, Scheiben auf zwei Hanteln verteilt', () => {
   assert.equal(m.steigerung({ uebungId: 'x', bereich: [12, 15] }, zwei, s(4.5), null, einst).neu, 7);
   assert.equal(m.steigerung({ uebungId: 'x', bereich: [12, 15] }, zwei, s(5), null, { stangen: {}, scheiben: {} }).neu, 6, 'ohne Angaben wie bisher');
 });
+
+test('Übung tauschen: Sätze, Pause und Bereich bleiben, feste Gewichte nicht', () => {
+  const e = { id: 'e1', uebungId: 'alt', pause: 90, bereich: [8, 12], gesteigert: true, saetze: [{ art: 'aufwaermen', gewicht: 5 }, { art: 'normal', gewicht: 20, wiederholungen: 8 }] };
+  const andere = { id: 'e2', uebungId: 'x', saetze: [] };
+  assert.deepEqual(m.tauscheUebung([e, andere], 'alt', 'neu'), [{ id: 'e1', uebungId: 'neu', pause: 90, bereich: [8, 12], saetze: [{ art: 'aufwaermen' }, { art: 'normal' }] }, andere]);
+  assert.equal(m.tauscheUebung([e], 'alt', 'neu', false)[0].bereich, undefined, 'Wiederholungen passen nicht zu Sekunden');
+});
+
+test('Erstes Mal mit der Langhantel: leere Stange', () => {
+  const u = { geraet: 'langhantel', eingabe: { gewicht: 20, gewichtSchritt: 2.5, wiederholungen: 10 } };
+  const e = { uebungId: 'x', saetze: [{ art: 'aufwaermen', anteil: 0.5 }, { art: 'normal' }] };
+  assert.deepEqual([0, 1].map((i) => m.vorschlag(e, i, u, [], null, 10).gewicht), [10, 10]);
+});

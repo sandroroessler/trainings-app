@@ -1,10 +1,11 @@
 // Workouts zusammenstellen, ordnen, archivieren und starten
 import * as p from './protokoll.js';
 import * as m from './modell.js';
-import { $, neu, aendere, melde, zustand, gehe, uebungMit, uebungsZeile, vorschaubild } from './basis.js';
+import { $, neu, aendere, melde, zustand, gehe, uebungMit, alleUebungen, uebungsZeile, vorschaubild } from './basis.js';
 import { waehleUebung } from './uebungsliste.js';
 import { starteTraining } from './training.js';
 import { plane } from './planen.js';
+import { ersatzFuer, passtZuGeraeten } from './katalog.js';
 import { zeigeMuskelbild } from './muskelbild.js';
 
 const PAUSEN = [[0, 'Ohne Pause'], [30, '30 Sekunden'], [45, '45 Sekunden'], [60, '1 Minute'], [90, '1 Minute 30'], [120, '2 Minuten'], [180, '3 Minuten'], [240, '4 Minuten']];
@@ -72,6 +73,32 @@ function loesche(w) {
   aendere((d) => { d.workouts = d.workouts.filter((x) => x.id !== w.id); });
 }
 
+// ---------- Übung tauschen
+
+// «schon»: Übungen, die im Workout bereits vorkommen
+export function oeffneTausch(alt, schon, dann) {
+  const waehle = (neue) => { $('tausch-blatt').close(); dann(neue); };
+  const meine = zustand.daten.einstellungen.geraete;
+  const passende = ersatzFuer(alt, alleUebungen().filter((u) => passtZuGeraeten(u, meine) && !schon.includes(u.id)), meine, 40)
+    .sort((a, b) => (b.geraet === alt.geraet) - (a.geraet === alt.geraet)).slice(0, 6); // mit demselben Gerät zuerst, sonst bleibt die Reihenfolge
+  $('tausch-titel').textContent = `${alt.name} tauschen`;
+  $('tausch-liste').replaceChildren(...passende.map((u) => neu('li', {}, neu('button', { class: 'zeile', onclick: () => waehle(u) }, uebungsZeile(u)))));
+  $('tausch-suchen').onclick = () => { $('tausch-blatt').close(); waehleUebung(dann); };
+  $('tausch-blatt').showModal();
+  $('tausch-blatt').scrollTop = 0;
+}
+
+function tausche(w, i) {
+  const alt = uebungMit(w.uebungen[i].uebungId);
+  if (!alt) return;
+  oeffneTausch(alt, w.uebungen.map((e) => e.uebungId), (neue) => {
+    const andere = zustand.daten.workouts.filter((x) => x.id !== w.id && x.uebungen.some((e) => e.uebungId === alt.id));
+    const alle = andere.length > 0 && confirm(`Auch in ${andere.map((x) => `«${x.name}»`).join(', ')} tauschen?`);
+    const betroffen = new Set([w.id, ...(alle ? andere.map((x) => x.id) : [])]);
+    if (aendere((d) => { for (const x of d.workouts) if (betroffen.has(x.id)) x.uebungen = m.tauscheUebung(x.uebungen, alt.id, neue.id, alt.messung === neue.messung); })) melde(`Getauscht gegen ${neue.name}`);
+  });
+}
+
 // ---------- Ein Workout bearbeiten
 
 const offene = new Set();
@@ -137,6 +164,7 @@ function uebungsEditor(w, i) {
       neu('button', { 'aria-label': `${name} nach oben`, disabled: i === 0, onclick: () => schiebe(i - 1) }, '↑'),
       neu('button', { 'aria-label': `${name} nach unten`, disabled: i === w.uebungen.length - 1, onclick: () => schiebe(i + 1) }, '↓'))) : name),
     block,
+    u && neu('button', { class: 'weg', 'aria-label': `${name} gegen eine andere Übung tauschen`, onclick: () => tausche(w, i) }, 'Tauschen'),
     neu('button', { class: 'weg', 'aria-label': `${name} aus dem Workout entfernen`, onclick: () => aendereWorkout(w.id, (x) => { x.uebungen.splice(i, 1); if (x.uebungen[0]) delete x.uebungen[0].mitVoriger; }) }, 'Entfernen'));
 }
 
