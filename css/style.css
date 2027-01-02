@@ -443,6 +443,8 @@ dialog .suchfeld :is(input, select), dialog .filter button { background-color: v
 
 /* Erinnerung an die Sicherung */
 .erinnerung { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 16px 14px; padding: 12px 12px 12px 20px; border-radius: 26px; background: var(--flaeche); box-shadow: var(--schatten); }
+#online-formular .feld { margin: 12px 0; }
+#online-an { display: grid; gap: 10px; }
 #sicherungs-zeit-feld { margin: 14px 0; }
 #sicherungs-zeit-feld[hidden] { display: none; }
 .erinnerung[hidden] { display: none; }

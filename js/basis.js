@@ -79,6 +79,7 @@ export function aendere(aenderung, still = false) {
     return false;
   }
   zustand.daten = daten;
+  document.dispatchEvent(new Event('daten-gespeichert'));
   if (!still) document.dispatchEvent(new Event('daten-geaendert'));
   return true;
 }

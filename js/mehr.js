@@ -2,6 +2,7 @@
 import * as p from './protokoll.js';
 import { $, neu, aendere, teileDatei, melde, zustand, heute, setzeDesign, imBeispiel, zeigeFehler } from './basis.js';
 import { entpacke } from './uebernahme.js';
+import { zeigeOnline, richteOnlineBlattEin } from './onlineblatt.js';
 import { nachObsidian, bereiteVor, oeffneApp, sichere, letzteSicherung } from './sicherung.js';
 import { GERAETE, SCHEIBEN } from './geraeteliste.js';
 
@@ -12,6 +13,7 @@ export function zeigeMehr() {
   $('sicherungs-ordner').value = zustand.daten.einstellungen.sicherungsOrdner;
   $('sicherungs-zeit').value = String(zustand.daten.einstellungen.sicherungsZeit ?? '');
   zeigeSicherung();
+  zeigeOnline();
   $('pause-dauer').value = String(pauseSekunden);
   for (const k of document.querySelectorAll('[data-geraet]')) k.checked = zustand.daten.einstellungen.geraete.includes(k.dataset.geraet);
   const { stangen, scheiben, baender, design } = zustand.daten.einstellungen;
@@ -80,6 +82,7 @@ export function richteMehrEin() {
     oeffneApp(p.vaultAdresse($('vault').value));
   });
   $('export-datei').addEventListener('click', exportiere);
+  richteOnlineBlattEin(async (text) => uebernimm(await entpacke(text)));
   $('sicherungs-zeit').addEventListener('change', (e) => {
     if (aendere((d) => { d.einstellungen.sicherungsZeit = e.target.value === '' ? null : Number(e.target.value); })) melde('Erinnerung gespeichert');
   });

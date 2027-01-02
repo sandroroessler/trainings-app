@@ -579,3 +579,10 @@ test('Obsidian: Ein Leerzeichen am Ende des Vault-Namens bleibt erhalten', () =>
   assert.equal(p.fuehreZusammen(mit('Anderer'), s).daten.einstellungen.vault, 'Anderer', 'ein anderer Vault bleibt');
   assert.equal(p.fuehreZusammen(mit('Mein '), s).anderes, 0);
 });
+
+test('Sehr grosse Sicherungen lassen sich packen und wieder lesen', async () => {
+  const d = { ...m.leer(), essen: Array.from({ length: 20000 }, (_, i) => ({ id: `${i}-${Math.random()}`, name: `Test ${Math.random()}` })) };
+  const text = await packe(d);
+  assert.ok(text.length > 300000);
+  assert.equal(JSON.parse(await entpacke(text)).essen.length, 20000);
+});
