@@ -4,6 +4,7 @@ import { schliesseAb } from './modell.js';
 import { zeigeListe, zeigeUebung, zeigeSaetze, verlasseUebung, richteUebungEin } from './uebungen.js';
 import { zeigeWorkouts, zeigeWorkout, neuesWorkout } from './workouts.js';
 import { zeigeTraining, zeigeBericht, richteTrainingEin, haltWach } from './training.js';
+import { richteOnlineEin } from './online.js';
 import { ANFANG } from './uebernahme.js';
 import { beispielDaten } from './beispiel.js';
 import { zeigeStart, richteStartEin } from './start.js';
@@ -146,6 +147,7 @@ async function start() {
   if (link) history.replaceState(null, '', '#/start');
   wechsle(true);
   richteOfflineEin();
+  richteOnlineEin();
   if (link) danach = () => uebernimmLink(link);
 }
 

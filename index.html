@@ -2,8 +2,8 @@
 <html lang="de-CH">
 <head>
   <meta charset="utf-8">
-  <!-- Sicherheitsregel: Die App lädt nur Dateien von ihrer eigenen Adresse. Einzige Ausnahme: Beim Scannen fragt sie Open Food Facts nach der Nummer des Strichcodes. «wasm-unsafe-eval» braucht der Barcode-Leser in lib/. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- Sicherheitsregel: Die App lädt nur Dateien von ihrer eigenen Adresse. Zwei Ausnahmen: Beim Scannen fragt sie Open Food Facts nach der Nummer des Strichcodes. Wer die Online-Sicherung einschaltet, sichert in den eigenen privaten Speicher bei GitHub. «wasm-unsafe-eval» braucht der Barcode-Leser in lib/. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://world.openfoodfacts.org https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stemmo</title>
   <meta name="theme-color" content="#fafafa">
@@ -338,6 +338,21 @@
         <p id="import-ergebnis" role="status"></p>
         <p class="hinweis">Deine Einträge liegen nur auf diesem Gerät. Löschst du die App vom Home-Bildschirm, können sie weg sein. Erstelle darum regelmässig eine Sicherung. Beim Einlesen wird nur ergänzt, nie überschrieben.</p>
       </section>
+      <section class="flaeche" id="online-bereich">
+        <h2>Online-Sicherung</h2>
+        <form id="online-formular" novalidate>
+          <p class="hinweis">Sichert nach jeder Änderung von selbst in deinen eigenen, privaten Speicher «stemmo-sicherung» bei GitHub. Deine Einträge liegen dann auch online.</p>
+          <div class="feld"><label for="online-schluessel">Schlüssel von GitHub</label><input type="password" id="online-schluessel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300"></div>
+          <p class="fehler" id="online-fehler" role="alert"></p>
+          <button type="submit" class="zweit" id="online-verbinden">Verbinden</button>
+        </form>
+        <div id="online-an" hidden>
+          <p id="online-stand" role="status"></p>
+          <button type="button" class="zweit" id="online-jetzt">Jetzt online sichern</button>
+          <button type="button" class="zweit" id="online-holen">Neuste Sicherung zurückholen</button>
+          <button type="button" class="leise" id="online-trennen">Verbindung trennen</button>
+        </div>
+      </section>
       <section class="flaeche">
       <form id="einstellungen" novalidate>
         <h2>Obsidian-Ziel</h2>
@@ -362,7 +377,7 @@
       <section class="flaeche">
         <h2>Über Stemmo</h2>
       <p class="hinweis">Figur: verändert nach <a href="https://github.com/Charleeh/ecorche">Écorché</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de">CC BY-SA 4.0</a>. Grundlage: BodyParts3D, © The Database Center for Life Science, und Z-Anatomy.</p>
-        <p class="hinweis">Nährwerte: <a href="https://naehrwertdaten.ch">Schweizer Nährwertdatenbank</a>, Version 7.1, Bundesamt für Lebensmittelsicherheit und Veterinärwesen BLV. Gescannte Produkte: © <a href="https://world.openfoodfacts.org">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. Beim Scannen geht nur die Nummer des Strichcodes ins Internet, sonst bleibt alles auf deinem Gerät.</p>
+        <p class="hinweis">Nährwerte: <a href="https://naehrwertdaten.ch">Schweizer Nährwertdatenbank</a>, Version 7.1, Bundesamt für Lebensmittelsicherheit und Veterinärwesen BLV. Gescannte Produkte: © <a href="https://world.openfoodfacts.org">Open Food Facts</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. Beim Scannen geht nur die Nummer des Strichcodes ins Internet, sonst bleibt alles auf deinem Gerät, ausser du schaltest die Online-Sicherung ein.</p>
         <p class="hinweis" id="offline-status" role="status">Offline-Betrieb wird vorbereitet …</p>
       </section>
     </div>

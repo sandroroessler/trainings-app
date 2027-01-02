@@ -2,6 +2,7 @@
 // Eine Web-App läuft auf dem iPhone nicht im Hintergrund. Darum erinnert die Startseite, statt selbst zu sichern.
 import * as p from './protokoll.js';
 import { $, neu, aendere, melde, zustand, heute, imBeispiel } from './basis.js';
+import { onlineStand, fehlerText } from './online.js';
 import { ANFANG, packe } from './uebernahme.js';
 
 const LANG = 30000; // Längere Notizen gehen über die Zwischenablage, sonst wird die Adresse zu lang
@@ -62,6 +63,14 @@ export const letzteSicherung = () => {
 
 export function zeigeErinnerung() {
   const { daten } = zustand;
+  // Läuft die Online-Sicherung, braucht es keine Erinnerung. Stockt sie, schon.
+  const online = onlineStand();
+  if (online) {
+    const stockt = online.offen && !daten.training && (Boolean(online.fehler) && online.fehler !== 'netz' || (online.zuletzt && Date.now() - Date.parse(online.zuletzt) > 3 * 86400e3));
+    $('start-sicherung').hidden = !stockt;
+    if (stockt) $('start-sicherung').replaceChildren(neu('p', {}, neu('strong', {}, 'Online-Sicherung stockt'), neu('small', {}, fehlerText(online.fehler))), neu('a', { class: 'zweit', href: '#/mehr' }, 'Ansehen'));
+    return;
+  }
   const faellig = nachObsidian() && !daten.training && (daten.saetze.length > 0 || daten.essen.length > 0) && p.sicherungFaellig(daten.einstellungen);
   $('start-sicherung').hidden = !faellig;
   if (!faellig) return;
